@@ -184,8 +184,8 @@ export function WizardProgress({ step, total, accent }: { step: number; total: n
 
 // Left-hand panel copy per timing lane. Colours match the homepage lane tokens.
 const LANE_PANELS: { match: string; accent: string; headline: string; sub: string }[] = [
-  { match: "rapid",       accent: "#FF2340", headline: "Support in the next 60 minutes.",       sub: "Tell us what you need. We’ll show it to matched workers straight away." },
-  { match: "urgent",      accent: "#FF8500", headline: "Support in 1 to 4 hours.",              sub: "Tell us what you need. We’ll show it to matched workers while there’s still time." },
+  { match: "rapid",       accent: "#FF2340", headline: "Support in the next 2 hours.",       sub: "Tell us what you need. We’ll show it to matched workers straight away." },
+  { match: "urgent",      accent: "#FF8500", headline: "Support in 2 to 6 hours.",              sub: "Tell us what you need. We’ll show it to matched workers while there’s still time." },
   { match: "last-minute", accent: "#00A06A", headline: "Support in 4 to 48 hours.",             sub: "Tell us what you need. We’ll show it to matched workers on the live board." },
   { match: "routine",     accent: "#547FC4", headline: "One-time or recurring support.",        sub: "Tell us what you need and when. We’ll show it to matched workers on the live board." },
 ];
@@ -252,10 +252,8 @@ export function ModalShell({ title, subtitle, onClose, children, wide }: { title
 }
 
 export function WizardScreen({
-  tierLabel, screenTitle, step, total, error, belowError, children, onBack, onNext, nextLabel, nextDisabled, saving, modal, hidePanel, backAtStart,
+  tierLabel, screenTitle, step, total, error, belowError, children, onBack, onNext, nextLabel, nextDisabled, saving, modal, backAtStart,
 }: {
-  /** Single centred column (no branded side panel) — Provider flow. */
-  hidePanel?: boolean;
   /** Keep Back enabled on the first step (the parent decides where it goes). */
   backAtStart?: boolean;
   /** Render as a popup: header, step tabs, scrolling body and a Back / Continue footer. */
@@ -274,6 +272,33 @@ export function WizardScreen({
   saving?: boolean;
 }) {
   const accent = LANE_PANELS.find((l) => tierLabel.toLowerCase().includes(l.match))?.accent;
+  const { activeRole } = useAuth();
+  const pd = activeRole === "PROVIDER";
+  if (modal && pd) {
+    // Provider workspace: the demo's labelled, underlined step bar and form title.
+    return (
+      <ModalShell title={modal.title} subtitle={modal.subtitle} onClose={modal.onClose}>
+        <ol className="pd-steps">
+          {modal.tabs.map((t, i) => (
+            <li key={t} aria-current={i === step ? "step" : undefined} className={cn("pd-step", i === step ? "active" : i < step ? "done" : "")}>{i + 1}. {t}</li>
+          ))}
+        </ol>
+        <div className="pd-modal-body">
+          <div className="pd-form-title"><h3>{screenTitle}</h3></div>
+          {error && !belowError && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+          {belowError && <div className="mb-4">{belowError}</div>}
+          {children}
+        </div>
+        <div className="pd-modal-foot">
+          <Button variant="outline" onClick={step === 0 ? (modal.firstBack ?? modal.onClose) : onBack}>{step === 0 ? (modal.firstBack ? "Back" : "Close") : "Back"}</Button>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-slate-400">{step + 1} of {total}</span>
+            <Button onClick={onNext} disabled={nextDisabled || saving} loading={saving}>{nextLabel}</Button>
+          </div>
+        </div>
+      </ModalShell>
+    );
+  }
   if (modal) {
     return (
       <ModalShell title={modal.title} subtitle={modal.subtitle} onClose={modal.onClose}>
@@ -306,10 +331,10 @@ export function WizardScreen({
   return (
     <>
       <PageHeader title={tierLabel} description={screenTitle} />
-      <div className={cn("mx-auto px-5 py-6", hidePanel ? "max-w-3xl" : "grid max-w-6xl gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-10")}>
-        {hidePanel ? null : <WizardSidePanel tierLabel={tierLabel} />}
-        <div className={cn("mx-auto w-full", hidePanel ? "" : "max-w-2xl")}>
+      <div className="mx-auto max-w-3xl px-5 py-6">
+        <div className="mx-auto w-full">
           <WizardProgress step={step} total={total} accent={accent} />
+          <p className="mb-4 text-xs text-slate-500">{PANEL_POINTS[1]}.</p>
           {error && !belowError && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
           {belowError && <div className="mb-4">{belowError}</div>}
           <Card><CardContent className="py-6">{children}</CardContent></Card>

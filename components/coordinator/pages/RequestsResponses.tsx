@@ -121,7 +121,7 @@ export function CoordinatorRequestsResponses() {
                 <PrimaryButton href="/jobs/post" className="mt-4">Post support request</PrimaryButton>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[#e4e6ed]">
                 {shown.map((j) => {
                   const who = j.forParticipantUserId ? nameById.get(j.forParticipantUserId) : undefined;
                   const responsesCount = j._count?.applications ?? 0;

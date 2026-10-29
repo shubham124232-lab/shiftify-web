@@ -95,11 +95,11 @@ export function CoordinatorMessages() {
 
   return (
     <WorkspacePage title="Messages" description="Conversations linked to participant requests.">
-      <SubTabs items={[
+      {(view !== "INBOX" || (inquiries?.length ?? 0) > 0) && <SubTabs items={[
         { label: "Inbox", active: view === "INBOX", onClick: () => setView("INBOX") },
         { label: "Archived", active: view === "ARCHIVED", onClick: () => setView("ARCHIVED") },
         { label: unreadDirect ? `Direct messages (${unreadDirect})` : "Direct messages", active: view === "DIRECT", onClick: () => setView("DIRECT") },
-      ]} />
+      ]} />}
       {error && <ErrorNote>{error}</ErrorNote>}
 
       {view === "DIRECT" ? (
@@ -123,22 +123,18 @@ export function CoordinatorMessages() {
           )}
         </Panel>
       ) : threads === null ? <Empty>Loading…</Empty> : !threads.length ? (
-        <Panel><Empty>{archived ? "Conversations you archive show up here." : "Each request gets its own thread once someone responds."}</Empty></Panel>
+        <Panel><Empty>{archived ? "Conversations you archive show up here." : "No authorised conversations yet. Start from a request response or an accepted invitation."}</Empty></Panel>
       ) : (
         <section className={`grid min-h-[560px] grid-cols-1 overflow-hidden rounded-xl border ${BORDER} bg-white md:grid-cols-[320px_minmax(0,1fr)]`}>
           <div className={`flex flex-col border-b ${BORDER} md:border-b-0 md:border-r`}>
-            <div className={`border-b ${BORDER} p-3`}>
-              <input className={`${fieldClass} w-full`} placeholder="Search conversations…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
             <div className="flex-1 overflow-y-auto">
               {shown.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setSelected(t.id)}
-                  className={`flex w-full items-start gap-3 border-b ${BORDER} px-4 py-3.5 text-left ${t.id === selected ? "bg-brand-50" : "hover:bg-slate-50"}`}
+                  className={`flex w-full items-start gap-3 border-b ${BORDER} px-4 py-4 text-left ${t.id === selected ? "bg-brand-50" : "hover:bg-slate-50"}`}
                 >
-                  <Avatar name={t.lastMessage?.senderName ?? t.title} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-bold text-slate-900">{t.lastMessage?.senderName ?? t.title}</span>
@@ -155,7 +151,6 @@ export function CoordinatorMessages() {
             <div className={`flex items-center justify-between gap-3 border-b ${BORDER} px-5 py-3`}>
               <div className="min-w-0">
                 <p className="truncate text-base font-extrabold text-slate-900">{current?.title ?? "Select a conversation"}</p>
-                {current && <p className="text-xs text-slate-500">{sub(current) || "Request"}</p>}
               </div>
               {current && (
                 <div className="flex gap-2">
@@ -164,13 +159,12 @@ export function CoordinatorMessages() {
                 </div>
               )}
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-5">
+            <div className="flex-1 space-y-3 overflow-y-auto bg-white p-5">
               {!chat.length ? <p className="text-sm text-slate-500">No messages yet</p> : chat.map((m) => {
                 const mine = m.senderId === user?.id;
                 return (
-                  <div key={m.id} className={`max-w-[75%] rounded-xl px-4 py-2.5 text-sm ${mine ? "ml-auto bg-brand-600 text-white" : `border ${BORDER} bg-white text-slate-800`}`}>
+                  <div key={m.id} className={`max-w-[75%] rounded-xl px-4 py-2.5 text-sm ${mine ? "ml-auto bg-brand-600 text-white" : "bg-[#eef0f4] text-slate-800"}`}>
                     <p className="whitespace-pre-wrap">{m.body}</p>
-                    <p className={`mt-1 text-[11px] ${mine ? "text-white/80" : "text-slate-500"}`}>{mine ? "You" : m.senderName} · {clock(m.createdAt)}</p>
                   </div>
                 );
               })}

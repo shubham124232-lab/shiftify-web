@@ -4,7 +4,6 @@
 // Same /refer-and-earn/me data as the Provider page.
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { api } from "@/lib/api";
 import {
   WorkspacePage, Panel, Chip, Empty, ErrorNote, OutlineButton, PrimaryButton, BORDER,
@@ -41,13 +40,13 @@ export default function CoordinatorReferAndEarnPage() {
   return (
     <WorkspacePage title="Refer & Earn" description="Help more independent professionals join Shiftify.">
       {error && <ErrorNote>{error}</ErrorNote>}
-      {!data ? (!error && <Empty>Loading…</Empty>) : (
+      {!data ? (!error && <Empty>Loading…</Empty>) : !data.eligible ? (
+        <Panel title="Refer & Earn is for subscribers">
+          <p className="m-0 text-sm text-slate-600">Activate Pro to earn referral rewards. Free, Shift Pass and pay-as-you-go users do not earn rewards.</p>
+          <PrimaryButton href="/subscription" className="mt-4">View Pro subscription</PrimaryButton>
+        </Panel>
+      ) : (
         <>
-          {!data.eligible && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              {data.ineligibleReason} <Link href="/subscription" className="font-semibold underline">View plans</Link>
-            </div>
-          )}
           <div className="grid grid-cols-1 gap-[22px] md:grid-cols-2">
             <Panel title={data.rewardUnlocked ? "Your free Pro month is unlocked" : "Your progress"}>
               <p className="text-sm text-slate-600">One combined counter across Providers, Independent Support Workers and Support Coordinators.</p>

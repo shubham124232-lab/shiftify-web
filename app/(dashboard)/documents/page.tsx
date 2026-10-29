@@ -81,6 +81,20 @@ export default function DocumentsRoute() {
   return activeRole === "PROVIDER" ? <ProviderDocuments /> : <DocumentsPage />;
 }
 
+function DocModal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-[520px] rounded-xl bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-[#e4e6ed] px-6 py-4">
+          <h2 className="m-0 text-lg font-bold text-slate-900">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg border border-[#e4e6ed] text-slate-600 hover:bg-slate-50">×</button>
+        </div>
+        <div className="space-y-4 p-6">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 function DocumentsPage() {
   const { activeRole } = useAuth();
   const isProvider = activeRole === "PROVIDER";
@@ -95,6 +109,9 @@ function DocumentsPage() {
   // The role can load after first render, so fall back to the first type that role may upload.
   const selType = docTypes.some(t => t.value === pickedType) ? pickedType : docTypes[0].value;
   const [expiryDate, setExpiryDate] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [pickedFile, setPickedFile] = useState<File | null>(null);
+  const [viewDoc, setViewDoc] = useState<Doc | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function load() {
@@ -110,6 +127,10 @@ function DocumentsPage() {
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    await uploadFile(file);
+  }
+
+  async function uploadFile(file: File): Promise<boolean> {
     setUploading(true);
     setError(null);
     try {
@@ -140,8 +161,10 @@ function DocumentsPage() {
       }
       setExpiryDate("");
       load();
+      return true;
     } catch (err: any) {
       setError(err?.message ?? "Upload failed.");
+      return false;
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -165,21 +188,9 @@ function DocumentsPage() {
       <WorkspacePage
         title="Documents"
         description="Professional evidence and review status. Participant files stay in their case workspace."
-        actions={<PrimaryButton onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? "Uploading…" : "Add document"}</PrimaryButton>}
+        actions={<PrimaryButton onClick={() => setAddOpen(true)}>Add document</PrimaryButton>}
       >
         {error && <ErrorNote>{error}</ErrorNote>}
-        <FilterBar>
-          <select value={selType} onChange={e => setSelType(e.target.value)} className={`${fieldClass} min-w-[14rem]`} aria-label="Document type">
-            {docTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            Expiry date
-            <input type="date" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} className={fieldClass} />
-          </label>
-          <OutlineButton onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? "Uploading…" : "Choose file & upload"}</OutlineButton>
-          <span className="text-xs text-slate-500">PDF, JPG or PNG. Max 10 MB.</span>
-          <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={handleUpload} />
-        </FilterBar>
         <Panel title="Professional documents" bodyClassName="px-5">
           {loading ? <Empty>Loading…</Empty> : !sorted.length ? <Empty>No documents uploaded yet. Add your insurance and qualifications to get started.</Empty> : (
             <div className="divide-y divide-[#e4e6ed]">
@@ -202,7 +213,7 @@ function DocumentsPage() {
                     </div>
                     <div className="flex items-center gap-3">
                       {chip}
-                      <OutlineButton onClick={() => handleDelete(doc.id)}>Remove</OutlineButton>
+                      <OutlineButton onClick={() => setViewDoc(doc)}>View record</OutlineButton>
                     </div>
                   </div>
                 );
@@ -210,6 +221,34 @@ function DocumentsPage() {
             </div>
           )}
         </Panel>
+        {addOpen && (
+          <DocModal title="Add professional document" onClose={() => { setAddOpen(false); setPickedFile(null); }}>
+            <label className="block text-xs text-[#69707e]">Choose document *
+              <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className={`${fieldClass} mt-1.5 w-full py-1.5`} onChange={(e) => setPickedFile(e.target.files?.[0] ?? null)} />
+            </label>
+            <p className="m-0 text-xs text-[#69707e]">PDF, JPG or PNG. Max 10 MB.</p>
+            <label className="block text-xs text-[#69707e]">Document type
+              <select value={selType} onChange={e => setSelType(e.target.value)} className={`${fieldClass} mt-1.5 w-full`} aria-label="Document type">
+                {docTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs text-[#69707e]">Expiry date
+              <input type="date" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} className={`${fieldClass} mt-1.5 w-full`} />
+            </label>
+            <div><PrimaryButton disabled={!pickedFile || uploading} onClick={async () => { if (pickedFile && await uploadFile(pickedFile)) { setAddOpen(false); setPickedFile(null); } }}>{uploading ? "Submitting…" : "Submit for review"}</PrimaryButton></div>
+          </DocModal>
+        )}
+        {viewDoc && (
+          <DocModal title="Document record" onClose={() => setViewDoc(null)}>
+            <dl className="m-0 grid grid-cols-[110px_1fr] gap-y-3 text-sm">
+              <dt className="text-[#69707e]">File</dt><dd className="m-0 font-semibold text-slate-900">{viewDoc.fileName}</dd>
+              <dt className="text-[#69707e]">Type</dt><dd className="m-0 text-slate-900">{ALL_LABELS.find(t => t.value === viewDoc.docType)?.label ?? viewDoc.docType}</dd>
+              <dt className="text-[#69707e]">Review status</dt><dd className="m-0 text-slate-900">{STATUS_STYLE[viewDoc.status]?.label ?? viewDoc.status}</dd>
+            </dl>
+            <p className="m-0 text-xs text-[#69707e]">An upload remains pending until an authorised review.</p>
+            <div><OutlineButton onClick={() => { const id = viewDoc.id; setViewDoc(null); void handleDelete(id); }}>Remove</OutlineButton></div>
+          </DocModal>
+        )}
       </WorkspacePage>
     );
   }

@@ -158,6 +158,12 @@ export default function FindDirectlyPage() {
 
   useEffect(() => { load(appliedFilters, searchType, participantId, page); }, [appliedFilters, searchType, participantId, page, load]);
 
+  // Filters apply as they change (as in the approved workspace), after a short pause while typing.
+  useEffect(() => {
+    const t = setTimeout(() => { setAppliedFilters((prev) => (JSON.stringify(prev) === JSON.stringify(filters) ? prev : { ...filters })); }, 400);
+    return () => clearTimeout(t);
+  }, [filters]);
+
   function applyFilters() { setAppliedFilters({ ...filters }); setPage(1); }
   function resetFilters() { setFilters(EMPTY_FILTERS); setAppliedFilters(EMPTY_FILTERS); setPage(1); }
 
@@ -244,7 +250,7 @@ export default function FindDirectlyPage() {
         onChange: (v) => { setParticipantId(v === "ALL" ? "" : v); setPage(1); },
         participants: participants.map((c) => c.participant),
       }}
-      actions={<PrimaryButton href="/jobs/post">Post Support Request</PrimaryButton>}
+      actions={<OutlineButton href="/jobs/alerts">Save search</OutlineButton>}
     >
       <SubTabs items={FIND_TABS("FIND")} />
       {upgradeMessage && <UpgradePrompt message={upgradeMessage} />}
@@ -253,7 +259,7 @@ export default function FindDirectlyPage() {
       {/* SC-F01 / SC-F03 — who to find and filters */}
       <div className="space-y-3 rounded-xl border border-[#e4e6ed] bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <input className={`${fieldClass} w-44`} placeholder="Search suburb or area" value={filters.suburb}
+          <input className={`${fieldClass} w-44`} placeholder="Search name or area" value={filters.suburb}
             onChange={(e) => setFilters((f) => ({ ...f, suburb: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") applyFilters(); }} />
           <select className={fieldClass} value={searchType} onChange={(e) => { setSearchType(e.target.value as SearchType); setPage(1); }} aria-label="Who would you like to find?">
             <option value="BOTH">All</option>
@@ -266,7 +272,6 @@ export default function FindDirectlyPage() {
             <input type="checkbox" checked={filters.rapidAvailability} onChange={(e) => setFilters((f) => ({ ...f, rapidAvailability: e.target.checked }))} />
             Available Now · Speed
           </label>
-          <PrimaryButton onClick={applyFilters}>Show matches</PrimaryButton>
           <OutlineButton onClick={() => setMoreFilters((m) => !m)}>{moreFilters ? "Fewer filters" : "More filters"}</OutlineButton>
           <button type="button" onClick={resetFilters} className="text-sm font-semibold text-slate-500 hover:text-slate-900">Reset</button>
         </div>
@@ -297,7 +302,7 @@ export default function FindDirectlyPage() {
         <>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {results.map((r) => (
-              <ResultCard key={`${r.kind}-${r.userId}`} result={r} onInvite={() => openInvite(r)} onMessage={() => openMessage(r)} />
+              <ResultCard key={`${r.kind}-${r.userId}`} result={r} onInvite={() => openInvite(r)} />
             ))}
           </div>
           {total > PAGE_SIZE && (
@@ -372,7 +377,7 @@ export default function FindDirectlyPage() {
   );
 }
 
-function ResultCard({ result, onInvite, onMessage }: { result: SearchResult; onInvite: () => void; onMessage: () => void }) {
+function ResultCard({ result, onInvite }: { result: SearchResult; onInvite: () => void }) {
   const isWorker = result.kind === "SUPPORT_WORKER";
   const name = isWorker ? result.user.name : (result.businessName ?? result.user.name);
   const services = (isWorker ? result.servicesOffered : result.coreServices) ?? [];
@@ -410,7 +415,6 @@ function ResultCard({ result, onInvite, onMessage }: { result: SearchResult; onI
       )}
       <div className="mt-5 flex flex-wrap gap-2">
         <OutlineButton href={`/profile/${result.userId}`}>View profile</OutlineButton>
-        <OutlineButton onClick={onMessage}>Message first</OutlineButton>
         <OutlineButton onClick={onInvite}>Save</OutlineButton>
         <PrimaryButton onClick={onInvite}>Invite to request</PrimaryButton>
       </div>

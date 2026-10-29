@@ -8,10 +8,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { getDashboard, type CoordinatorDashboard } from "@/lib/api/dashboard";
 import { listSavedSearches, type SavedSearch } from "@/lib/api/saved-searches";
 import { api } from "@/lib/api";
-import { URGENCY_STYLE } from "@/lib/constants/job-filters";
 import {
-  Panel, HeaderLink, OutlineButton, PrimaryButton, Chip, Empty, Avatar, ParticipantViewSelect, useParticipantScope, TierTabs, TIER_LABEL, shortName, when,
+  Panel, HeaderLink, ExplainButton, HowItWorksButton, OutlineButton, PrimaryButton, Chip, Empty, Avatar, ParticipantViewSelect, useParticipantScope, TierTabs, TIER_LABEL, tierStyle, shortName, when,
 } from "@/components/coordinator/workspace-ui";
+import { AddParticipantModal } from "@/components/coordinator/AddParticipantModal";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { Users, FileText, MessageSquare, CalendarDays } from "lucide-react";
 
@@ -55,6 +55,12 @@ export default function CoordinatorDashboard() {
   const [error,        setError]        = useState<string | null>(null);
   const [participant,  setParticipant]  = useParticipantScope();
   const [tier,         setTier]         = useState<string>("ALL");
+  const [addOpen,      setAddOpen]      = useState(false);
+  const [allowance,    setAllowance]   = useState<{ applies: boolean; limit: number; remaining: number } | null>(null);
+  useEffect(() => {
+    api.get<{ allowance: { applies: boolean; limit: number; remaining: number } }>("/subscriptions/me/allowance")
+      .then((r) => setAllowance(r.allowance ?? null)).catch(() => setAllowance(null));
+  }, []);
   // SC-A02 — the first thing the coordinator chose at sign-up, offered once until dismissed.
   const [goal, setGoal] = useState<{ title: string; href: string } | null>(null);
   useEffect(() => {
@@ -128,18 +134,23 @@ export default function CoordinatorDashboard() {
         <div className="flex flex-wrap items-center gap-3">
           <ParticipantViewSelect value={participant} onChange={setParticipant} participants={participants} />
           <PrimaryButton href="/jobs/post">Post Support Request</PrimaryButton>
-          <Link href="/help-safety" aria-label="Help" className="px-2 text-sm font-semibold text-slate-500 hover:text-slate-900">?</Link>
+          <ExplainButton title="My Dashboard" />
         </div>
       </div>
 
       <SetupBanner />
+      {addOpen && <AddParticipantModal onClose={() => setAddOpen(false)} />}
 
       {/* ── Plan strip ── */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2.5 text-[13px] text-slate-800">
-        <span>Shiftify plan · Manage your support-request posts and add-ons</span>
+        <span>
+          {allowance?.applies
+            ? `${allowance.remaining} / ${allowance.limit} free support-request posts remaining · No expiry`
+            : allowance ? "Shiftify Pro · Membership" : "Shiftify plan · Manage your support-request posts and add-ons"}
+        </span>
         <span className="flex items-center gap-2">
-          <HeaderLink href="/help-safety">How it works</HeaderLink>
-          <OutlineButton href="/subscription" className="px-2.5 py-1.5 text-xs">View plans</OutlineButton>
+          <HowItWorksButton />
+          {allowance && !allowance.applies ? <OutlineButton href="/subscription" className="px-2.5 py-1.5 text-xs">Manage plan</OutlineButton> : <OutlineButton href="/subscription" className="px-2.5 py-1.5 text-xs">View plans</OutlineButton>}
         </span>
       </div>
 
@@ -181,14 +192,14 @@ export default function CoordinatorDashboard() {
           <div className="py-6 text-center">
             <p className="text-sm text-slate-500">No open support requests yet.</p>
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex justify-center"><OutlineButton href="/participants/connect">Add or connect participant</OutlineButton></div>
+              <div className="flex justify-center"><OutlineButton onClick={() => setAddOpen(true)}>Add or connect participant</OutlineButton></div>
               <div className="flex justify-center"><PrimaryButton href="/jobs/post">Post support request</PrimaryButton></div>
             </div>
           </div>
         ) : (
           <div className="mt-4 space-y-2.5">
             {shownJobs.map((j) => {
-              const style = URGENCY_STYLE[j.urgency] ?? URGENCY_STYLE.ROUTINE;
+              const style = tierStyle(j.urgency);
               const who = participantName(j);
               return (
                 <div key={j.id} className="flex items-center justify-between gap-4 rounded-lg border-l-2 bg-slate-50 px-3.5 py-3.5" style={{ borderLeftColor: style.solid }}>
@@ -225,7 +236,7 @@ export default function CoordinatorDashboard() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap gap-1.5">
                           <Chip tone={tone}>{chip}</Chip>
-                          <Chip tone={URGENCY_STYLE[job.urgency] ?? URGENCY_STYLE.ROUTINE}>{TIER_LABEL[job.urgency] ?? "Routine"}</Chip>
+                          <Chip tone={tierStyle(job.urgency)}>{TIER_LABEL[job.urgency] ?? "Routine"}</Chip>
                         </div>
                         <p className="mt-2 truncate text-sm font-bold text-slate-900">{job.title}</p>
                         <p className="mt-1 text-xs text-slate-500">{[who && shortName(who), job.suburb, when(job.scheduledStartAt)].filter(Boolean).join(" · ")}</p>

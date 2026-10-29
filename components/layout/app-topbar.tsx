@@ -122,22 +122,25 @@ export function AppTopbar() {
         <div className="flex-1" />
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {isProviderUser && <BranchWorkspaceSelect />}
-          <button
-            type="button"
-            onClick={() => router.push("/notifications")}
-            className="relative grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
-            aria-label="Notifications"
-          >
-            <Bell className="h-[18px] w-[18px]" />
-            {hasUnread && <span className="absolute right-[7px] top-[5px] h-1.5 w-1.5 rounded-full bg-[#c91355]" />}
-          </button>
-          <Link
-            href="/messages"
-            className="grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
-            aria-label="Messages"
-          >
-            <MessageCircle className="h-[18px] w-[18px]" />
-          </Link>
+          {/* Coordinator demo order: Messages, then Notifications (Provider keeps Notifications first). */}
+          <div className={cn("flex items-center gap-2 sm:gap-3", isCoordinatorUser && "flex-row-reverse")}>
+            <button
+              type="button"
+              onClick={() => router.push("/notifications")}
+              className="relative grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
+              aria-label="Notifications"
+            >
+              <Bell className="h-[18px] w-[18px]" />
+              {hasUnread && <span className="absolute right-[7px] top-[5px] h-1.5 w-1.5 rounded-full bg-[#c91355]" />}
+            </button>
+            <Link
+              href="/messages"
+              className="grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
+              aria-label="Messages"
+            >
+              <MessageCircle className="h-[18px] w-[18px]" />
+            </Link>
+          </div>
           {isCoordinatorUser ? (
             <WorkspaceProfileMenu name={displayName} title={displayName} subtitle="Support Coordinator" items={COORDINATOR_MENU} onSignOut={handleLogout} />
           ) : (

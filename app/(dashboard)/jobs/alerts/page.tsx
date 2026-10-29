@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { UserRole } from "@/lib/types";
+import { CoordinatorSavedSearches } from "@/components/coordinator/pages/SavedSearches";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import {
   listSavedSearches,
@@ -38,6 +41,12 @@ function FilterChips({ filters }: { filters: SavedSearch["filters"] }) {
 }
 
 export default function JobAlertsPage() {
+  const { activeRole } = useAuth();
+  if (activeRole === UserRole.COORDINATOR) return <CoordinatorSavedSearches />;
+  return <WorkerJobAlerts />;
+}
+
+function WorkerJobAlerts() {
   const [searches, setSearches] = useState<SavedSearch[]>([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState<string | null>(null);

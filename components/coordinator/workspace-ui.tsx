@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, Users } from "lucide-react";
 import { api } from "@/lib/api";
-import { URGENCY_STYLE } from "@/lib/constants/job-filters";
 
 export const BORDER = "border-[#e4e6ed]";
 
@@ -102,6 +101,72 @@ function SharedParticipantView() {
 
 // ── Page frame ───────────────────────────────────────────────────────────────
 
+// "Explain this page" popups, keyed by page title (only pages the approved workspace explains).
+const EXPLAIN: Record<string, { heading: string; body: string }> = {
+  "My Dashboard": { heading: "Your work overview", body: "Open requests are published needs still seeking support. Responses are professional proposals. Confirmed support has passed acceptance and readiness checks. Counts follow the selected participant view." },
+  "Participants": { heading: "Participant portfolio", body: "Connect an existing participant by permission request, or record current authority for a managed case. Posting, review, messaging and confirmation are separate permissions." },
+  "Requests & Responses": { heading: "Requests and responses", body: "Post for an authorised participant, keep drafts, review responses, pause or close requests, duplicate needs and record external fulfilment. A new published request uses one introductory action; managing its responses does not." },
+  "Find Workers & Providers": { heading: "Find support", body: "Browse and save profiles. Growth adds request-specific Direct Invite. Speed adds the Available Now filter. Neither a saved profile nor an invitation reserves capacity." },
+  "Confirmed Support": { heading: "Confirmed support", body: "Only agreed arrangements appear here. Manage messages, cancellation and replacement while preserving the original history. Completion review must follow the agreed authority." },
+  "Refer & Earn": { heading: "Refer and earn", body: "Subscribed SCs can share a code or link. Ten qualifying registrations unlock one Pro month. This counter is separate from your 10 introductory actions." },
+  "Post Support Request": { heading: "Publish a support request", body: "The nine steps collect participant authority, tasks, timing, location, safety, professional requirements, funding, visibility and final review. Drafts are free. The timing label follows the actual start." },
+  "Subscription & Billing": { heading: "Subscriptions and purchases", body: "Pro provides core coordination. Growth and Speed are separate optional add-ons. Shift Blast is another separate SMS option; its packages and prices remain undecided." },
+  "Your 10 free support-request posts": { heading: "Your introductory allowance", body: "Ten actions are issued once per verified SC, with no expiry and no monthly reset. An action is deducted only after successful new-request publication. Adding or connecting a participant is free. Direct Invite requires Pro and Growth and never uses an introductory post." },
+};
+
+/** The "?" button: opens the page's explanation popup (nothing for pages the workspace does not explain). */
+export function ExplainButton({ title }: { title: string }) {
+  const [open, setOpen] = useState(false);
+  const info = EXPLAIN[title];
+  if (!info) return null;
+  return (
+    <>
+      <button type="button" aria-label="Explain this page" onClick={() => setOpen(true)} className="px-2 text-sm font-semibold text-slate-500 hover:text-slate-900">?</button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label={info.heading} className="w-full max-w-[520px] rounded-xl bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+            <div className={`flex items-center justify-between border-b ${BORDER} px-6 py-4`}>
+              <h2 className="m-0 text-lg font-bold text-slate-900">{info.heading}</h2>
+              <button type="button" aria-label="Close" onClick={() => setOpen(false)} className={`grid h-8 w-8 place-items-center rounded-lg border ${BORDER} text-slate-600 hover:bg-slate-50`}>×</button>
+            </div>
+            <div className="space-y-4 p-6">
+              <p className="m-0 text-sm leading-relaxed text-slate-600">{info.body}</p>
+              <Link href="/help-safety" className="text-sm font-semibold text-brand-600 underline" onClick={() => setOpen(false)}>Read the feature guide</Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** "How it works" popup for the free-actions allowance (dashboard plan strip). */
+export function HowItWorksButton({ className = "" }: { className?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={`px-2 text-sm font-semibold text-slate-500 hover:text-slate-900 ${className}`}>How it works</button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Your free actions" className="w-full max-w-[560px] rounded-xl bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+            <div className={`flex items-center justify-between border-b ${BORDER} px-6 py-4`}>
+              <h2 className="m-0 text-lg font-bold text-slate-900">Your free actions</h2>
+              <button type="button" aria-label="Close" onClick={() => setOpen(false)} className={`grid h-8 w-8 place-items-center rounded-lg border ${BORDER} text-slate-600 hover:bg-slate-50`}>×</button>
+            </div>
+            <div className="space-y-3 p-6 text-sm leading-relaxed text-slate-600">
+              <p className="m-0 font-bold text-slate-900">10 free support-request posts, once only</p>
+              <p className="m-0">One free post is used when a new participant support request is successfully published. Adding or connecting a participant, drafts, browsing, reviewing responses, messages and confirming or managing that request do not use a post. There is no expiry or monthly reset.</p>
+              <p className="m-0">Direct Invite is a separate paid feature requiring active Pro + Growth. It is not included in the 10 free posts or a Shift Pass, and does not use a free post.</p>
+              <p className="m-0">When all ten are used, existing matters remain accessible. A new request needs Pro or one $19.99 Shift Pass. Receiving an invitation never uses a participant’s allowance.</p>
+              <Link href="/subscription" onClick={() => setOpen(false)} className="inline-flex min-h-[38px] items-center rounded-lg border border-[#e4e6ed] px-4 text-[13px] font-semibold text-slate-900 hover:bg-slate-50">View plans</Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function WorkspacePage({ title, description, actions, participantView, children }: {
   title: string; description: string; actions?: ReactNode;
   /** Pass to show the Participant view selector next to the actions. */
@@ -118,7 +183,7 @@ export function WorkspacePage({ title, description, actions, participantView, ch
         <div className="flex flex-wrap items-center gap-3">
           {participantView ? <ParticipantViewSelect {...participantView} /> : <SharedParticipantView />}
           {actions}
-          <Link href="/help-safety" aria-label="Help" className="px-2 text-sm font-semibold text-slate-500 hover:text-slate-900">?</Link>
+          <ExplainButton title={title} />
         </div>
       </div>
       {children}
@@ -257,13 +322,22 @@ export function Avatar({ name, tone = "pink" }: { name: string; tone?: "pink" | 
 // ── Request timing ───────────────────────────────────────────────────────────
 
 export const TIERS: { key: string; label: string; range: string }[] = [
-  { key: "RAPID",       label: "Rapid",       range: "Within 2 hours" },
-  { key: "URGENT",      label: "Urgent",      range: "Within 6 hours" },
-  { key: "LAST_MINUTE", label: "Last-Minute", range: "6–48 hours" },
-  { key: "ROUTINE",     label: "Routine",     range: "Over 48 hours" },
+  { key: "RAPID",       label: "Last Min",     range: "Now–2 hours" },
+  { key: "URGENT",      label: "Urgent",       range: "Over 2–6 hours" },
+  { key: "LAST_MINUTE", label: "Short Notice", range: "Over 6–48 hours" },
+  { key: "ROUTINE",     label: "Routine",      range: "Over 48 hours" },
 ];
 export const TIER_LABEL: Record<string, string> = Object.fromEntries(TIERS.map((t) => [t.key, t.label]));
-export const tierStyle = (urgency?: string) => URGENCY_STYLE[urgency || "ROUTINE"] ?? URGENCY_STYLE.ROUTINE;
+
+// Coordinator-workspace palette (display only; stored urgency values are unchanged).
+const TIER_STYLE: Record<string, { bg: string; color: string; solid: string }> = {
+  ALL:         { bg: "#fdeef2", color: "#d62056", solid: "#d62056" },
+  RAPID:       { bg: "#fdeef2", color: "#d62056", solid: "#d62056" },
+  URGENT:      { bg: "#fbf3e6", color: "#b87414", solid: "#d58b22" },
+  LAST_MINUTE: { bg: "#e9f5f4", color: "#2a7d75", solid: "#3a9d94" },
+  ROUTINE:     { bg: "#ecf1fa", color: "#43639a", solid: "#587cc1" },
+};
+export const tierStyle = (urgency?: string) => TIER_STYLE[urgency || "ROUTINE"] ?? TIER_STYLE.ROUTINE;
 
 /** The five timing cards with a coloured top edge and a count. */
 export function TierTabs({ value, onChange, count, loading }: { value: string; onChange: (k: string) => void; count: (k: string) => number; loading?: boolean }) {
@@ -271,7 +345,7 @@ export function TierTabs({ value, onChange, count, loading }: { value: string; o
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
       {[{ key: "ALL", label: "All", range: "All timings" }, ...TIERS].map((t) => {
         const active = value === t.key;
-        const solid = t.key === "ALL" ? "var(--td-pink)" : URGENCY_STYLE[t.key]?.solid;
+        const solid = tierStyle(t.key).solid;
         return (
           <button
             key={t.key}
@@ -295,10 +369,10 @@ export function TierTabs({ value, onChange, count, loading }: { value: string; o
 /** A request row with a coloured left edge, chips, title, meta lines and actions on the right. */
 export function RequestRow({ urgency, chips, title, meta, detail, actions }: { urgency?: string; chips: ReactNode; title: string; meta?: string; detail?: string; actions: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border-l-2 bg-slate-50 px-3.5 py-3.5" style={{ borderLeftColor: tierStyle(urgency).solid }}>
+    <div className="flex items-center justify-between gap-4 py-4">
       <div className="min-w-0">
         <div className="flex flex-wrap gap-1.5">{chips}</div>
-        <p className="mt-2 truncate text-sm font-bold text-slate-900">{title}</p>
+        <p className="mt-2 truncate text-sm font-extrabold text-slate-900">{title}</p>
         {meta && <p className="mt-1 text-xs text-slate-500">{meta}</p>}
         {detail && <p className="mt-1.5 text-xs text-slate-500">{detail}</p>}
       </div>

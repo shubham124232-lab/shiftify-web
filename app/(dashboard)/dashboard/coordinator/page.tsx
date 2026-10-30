@@ -12,6 +12,7 @@ import {
   Panel, HeaderLink, ExplainButton, HowItWorksButton, OutlineButton, PrimaryButton, Chip, Empty, Avatar, ParticipantViewSelect, useParticipantScope, TierTabs, TIER_LABEL, tierStyle, shortName, when,
 } from "@/components/coordinator/workspace-ui";
 import { AddParticipantModal } from "@/components/coordinator/AddParticipantModal";
+import { useCoordinatorPlan } from "@/components/coordinator/useCoordinatorPlan";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { Users, FileText, MessageSquare, CalendarDays } from "lucide-react";
 
@@ -56,9 +57,15 @@ export default function CoordinatorDashboard() {
   const [participant,  setParticipant]  = useParticipantScope();
   const [tier,         setTier]         = useState<string>("ALL");
   const [addOpen,      setAddOpen]      = useState(false);
-  const [allowance,    setAllowance]   = useState<{ applies: boolean; limit: number; remaining: number } | null>(null);
+  const plan = useCoordinatorPlan();
+  const [referral, setReferral] = useState<{ eligible: boolean; qualified: number; target: number } | null>(null);
   useEffect(() => {
-    api.get<{ allowance: { applies: boolean; limit: number; remaining: number } }>("/subscriptions/me/allowance")
+    api.get<{ eligible: boolean; qualified: number; target: number }>("/refer-and-earn/me").then(setReferral).catch(() => setReferral(null));
+  }, []);
+  type AllowanceState ={ applies: boolean; limit: number; remaining: number; unconsumedShiftPass?: boolean; shiftPassPriceAud?: number | null };
+  const [allowance,    setAllowance]   = useState<AllowanceState | null>(null);
+  useEffect(() => {
+    api.get<{ allowance: AllowanceState }>("/subscriptions/me/allowance")
       .then((r) => setAllowance(r.allowance ?? null)).catch(() => setAllowance(null));
   }, []);
   // SC-A02 — the first thing the coordinator chose at sign-up, offered once until dismissed.
@@ -105,11 +112,12 @@ export default function CoordinatorDashboard() {
   const expiringSoon = openJobs
     .filter((j) => j.applicationDeadlineAt && new Date(j.applicationDeadlineAt).getTime() - Date.now() < 1000 * 60 * 60 * 24 * 7)
     .sort((a, b) => new Date(a.applicationDeadlineAt!).getTime() - new Date(b.applicationDeadlineAt!).getTime());
-  const attention: { key: string; job: MyJob; chip: string; tone: "red" | "blue" | "slate" }[] = [
-    ...openJobs.filter((j) => (j.urgency === "RAPID" || j.urgency === "URGENT") && j._count.applications === 0)
-      .map((j) => ({ key: "waiting-" + j.id, job: j, chip: "Waiting for responses", tone: "red" as const })),
-    ...openJobs.filter((j) => j.urgency === "URGENT" && j._count.applications > 0)
-      .map((j) => ({ key: "responses-" + j.id, job: j, chip: "New responses", tone: "blue" as const })),
+  const attention: { key: string; job: MyJob; chip: string; tone: "red" | "blue" | "slate" | "green" }[] = [
+    // Demo: every open request inside the 48-hour tiers, shown with its live / service-gap status.
+    ...openJobs.filter((j) => (j.urgency || "ROUTINE") !== "ROUTINE")
+      .map((j) => j._count.applications === 0
+        ? { key: "gap-" + j.id, job: j, chip: "Service gap", tone: "red" as const }
+        : { key: "live-" + j.id, job: j, chip: "Live", tone: "green" as const }),
     ...jobs.filter((j) => j.cancelledByRole === "SUPPORT_WORKER" && j.cancelledAt && new Date(j.cancelledAt).getTime() > weekAgo)
       .map((j) => ({ key: "cancel-" + j.id, job: j, chip: "Replacement needed", tone: "red" as const })),
     ...expiringSoon.slice(0, 3)
@@ -128,8 +136,8 @@ export default function CoordinatorDashboard() {
       {/* ── Title row ── */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-extrabold leading-tight text-slate-900">My Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">Keep participant needs, responses and upcoming support in view.</p>
+          <h1 className="text-[28px] font-extrabold leading-tight text-[#17181d]">My Dashboard</h1>
+          <p className="mt-1 text-[13px] text-[#69707e]">Keep participant needs, responses and upcoming support in view.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <ParticipantViewSelect value={participant} onChange={setParticipant} participants={participants} />
@@ -142,15 +150,18 @@ export default function CoordinatorDashboard() {
       {addOpen && <AddParticipantModal onClose={() => setAddOpen(false)} />}
 
       {/* ── Plan strip ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2.5 text-[13px] text-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ead4de] bg-[#fff7fa] px-3 py-2 text-xs text-[#17181d]">
         <span>
-          {allowance?.applies
+          {allowance?.applies && allowance.remaining <= 0 && allowance.unconsumedShiftPass
+            ? `Pay-as-you-go · $${Number(allowance.shiftPassPriceAud ?? 19.99).toFixed(2)} per request`
+            : allowance?.applies
             ? `${allowance.remaining} / ${allowance.limit} free support-request posts remaining · No expiry`
             : allowance ? "Shiftify Pro · Membership" : "Shiftify plan · Manage your support-request posts and add-ons"}
         </span>
         <span className="flex items-center gap-2">
           <HowItWorksButton />
-          {allowance && !allowance.applies ? <OutlineButton href="/subscription" className="px-2.5 py-1.5 text-xs">Manage plan</OutlineButton> : <OutlineButton href="/subscription" className="px-2.5 py-1.5 text-xs">View plans</OutlineButton>}
+          {plan?.hasSpeed && <OutlineButton href="/find/replacement-desk" size="xs">Replacement workspace</OutlineButton>}
+          {allowance && !allowance.applies ? <OutlineButton href="/subscription" size="xs">Manage plan</OutlineButton> : <OutlineButton href="/subscription" size="xs">View plans</OutlineButton>}
         </span>
       </div>
 
@@ -169,15 +180,15 @@ export default function CoordinatorDashboard() {
       )}
 
       {/* ── Stat cards ── */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl border border-[#e4e6ed] bg-white p-6">
             <div className="flex items-start justify-between">
-              <span className="text-[13px] text-slate-600">{s.label}</span>
-              <s.icon className="h-[18px] w-[18px] text-brand-600" />
+              <span className="text-xs text-[#69707e]">{s.label}</span>
+              <s.icon className="h-[18px] w-[18px] text-[#c91355]" />
             </div>
-            <div className="mt-3 text-[30px] font-extrabold leading-none text-slate-900">{loading ? "…" : s.value}</div>
-            <div className="mt-3 text-xs text-slate-500">{s.note}</div>
+            <div className="mt-3 text-[30px] font-extrabold leading-none text-[#17181d]">{loading ? "…" : s.value}</div>
+            <div className="mt-3 text-[11px] text-[#69707e]">{s.note}</div>
           </div>
         ))}
       </div>
@@ -202,16 +213,16 @@ export default function CoordinatorDashboard() {
               const style = tierStyle(j.urgency);
               const who = participantName(j);
               return (
-                <div key={j.id} className="flex items-center justify-between gap-4 rounded-lg border-l-2 bg-slate-50 px-3.5 py-3.5" style={{ borderLeftColor: style.solid }}>
+                <div key={j.id} className="flex items-center justify-between gap-4 rounded-[7px] border-l-[3px] bg-[#fafbfd] px-3 py-3" style={{ borderLeftColor: style.solid }}>
                   <div className="min-w-0">
                     <div className="flex flex-wrap gap-1.5">
                       {j._count.applications === 0 ? <Chip tone="red">Service gap</Chip> : <Chip tone="green">Live</Chip>}
                       <Chip tone={style}>{TIER_LABEL[j.urgency] ?? "Routine"}</Chip>
                       {j.isRecurring && <Chip tone="blue">Recurring</Chip>}
                     </div>
-                    <p className="mt-2 truncate text-sm font-bold text-slate-900">{j.title}</p>
-                    <p className="mt-1 text-xs text-slate-500">{[who && shortName(who), j.suburb, when(j.scheduledStartAt)].filter(Boolean).join(" · ")}</p>
-                    <p className="mt-1.5 text-xs text-slate-500">
+                    <p className="mt-2 truncate text-[13px] font-extrabold text-[#17181d]">{j.title}</p>
+                    <p className="mt-[5px] text-[11px] text-[#69707e]">{[who && shortName(who), j.suburb, when(j.scheduledStartAt)].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-[5px] text-[11px] text-[#69707e]">
                       {j._count.applications} {j._count.applications === 1 ? "response" : "responses"}{j.category ? ` · ${CATEGORY_LABEL[j.category] ?? j.category}` : ""}
                     </p>
                   </div>
@@ -238,9 +249,9 @@ export default function CoordinatorDashboard() {
                           <Chip tone={tone}>{chip}</Chip>
                           <Chip tone={tierStyle(job.urgency)}>{TIER_LABEL[job.urgency] ?? "Routine"}</Chip>
                         </div>
-                        <p className="mt-2 truncate text-sm font-bold text-slate-900">{job.title}</p>
-                        <p className="mt-1 text-xs text-slate-500">{[who && shortName(who), job.suburb, when(job.scheduledStartAt)].filter(Boolean).join(" · ")}</p>
-                        <p className="mt-1.5 text-xs text-slate-500">{job._count.applications} {job._count.applications === 1 ? "response" : "responses"}{job.category ? ` · ${CATEGORY_LABEL[job.category] ?? job.category}` : ""}</p>
+                        <p className="mt-2 truncate text-[13px] font-extrabold text-[#17181d]">{job.title}</p>
+                        <p className="mt-[5px] text-[11px] text-[#69707e]">{[who && shortName(who), job.suburb, when(job.scheduledStartAt)].filter(Boolean).join(" · ")}</p>
+                        <p className="mt-[5px] text-[11px] text-[#69707e]">{job._count.applications} {job._count.applications === 1 ? "response" : "responses"}{job.category ? ` · ${CATEGORY_LABEL[job.category] ?? job.category}` : ""}</p>
                       </div>
                       <OutlineButton href={`/jobs/${job.id}`}>Manage</OutlineButton>
                     </div>
@@ -257,7 +268,7 @@ export default function CoordinatorDashboard() {
                   <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 py-5">
                     <div className="min-w-0">
                       <Chip tone="green">Confirmed</Chip>
-                      <p className="mt-2 truncate text-sm font-bold text-slate-900">{s.title}</p>
+                      <p className="mt-2 truncate text-sm font-bold text-[#17181d]">{s.title}</p>
                       <p className="mt-1 text-xs text-slate-500">{[s.suburb, s.selectedApplicant?.name].filter(Boolean).join(" · ")}</p>
                       <p className="mt-1 text-xs text-slate-500">{when(s.scheduledStartAt)}</p>
                     </div>
@@ -280,7 +291,7 @@ export default function CoordinatorDashboard() {
                       <div className="flex items-center gap-3">
                         <Avatar name={r.applicant.name} />
                         <div>
-                          <p className="text-base font-bold text-slate-900">{r.applicant.name}</p>
+                          <p className="text-base font-bold text-[#17181d]">{r.applicant.name}</p>
                           <p className="text-xs text-slate-500">{r.applicantType}</p>
                         </div>
                       </div>
@@ -305,7 +316,7 @@ export default function CoordinatorDashboard() {
           <Panel title="Find support nearby">
             <div className="relative">
               <NearbyMap origin={SERVICE_CENTRE} radiusKm={8} pins={[]} />
-              <Link href="/live-dashboard" className="absolute bottom-3 left-3 z-[400] rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-brand-600">Open full map ↗</Link>
+              <Link href="/live-dashboard" className="absolute bottom-3 left-3 z-[400] rounded-[7px] border border-[#e4e6ed] bg-white px-3 py-[7px] text-[11px] font-normal text-[#c91355]">Open full map ↗</Link>
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-slate-500">Service-area centre. Public suburb centres only. Participant addresses are never mapped publicly. Listings below remain available if the map cannot load.</p>
             <OutlineButton href="/find" className="mt-3">Find local support</OutlineButton>
@@ -317,7 +328,7 @@ export default function CoordinatorDashboard() {
                 {pendingConnections.slice(0, 5).map((c) => (
                   <div key={c.id} className="flex items-center justify-between gap-3 py-5">
                     <div>
-                      <p className="text-sm font-bold text-slate-900">{shortName(c.participant.name)}</p>
+                      <p className="text-sm font-bold text-[#17181d]">{shortName(c.participant.name)}</p>
                       <p className="mt-1 text-xs text-slate-500">{c.initiatedBy === "PARTICIPANT" ? "Waiting for your response" : "Awaiting permission approval"}</p>
                     </div>
                     <OutlineButton href="/participants">View</OutlineButton>
@@ -335,7 +346,7 @@ export default function CoordinatorDashboard() {
                   return (
                     <div key={s.id} className="flex items-center justify-between gap-3 py-5">
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{s.label || s.filters.category || "Saved search"}</p>
+                        <p className="text-sm font-bold text-[#17181d]">{s.label || s.filters.category || "Saved search"}</p>
                         <p className="mt-1 text-xs text-slate-500">{[s.filters.suburb, s.isActive ? "Alerts on" : "Alerts off"].filter(Boolean).join(" · ")}</p>
                       </div>
                       <OutlineButton href={`/find?${q.toString()}`}>Run</OutlineButton>
@@ -351,8 +362,18 @@ export default function CoordinatorDashboard() {
       {/* ── Bottom row ── */}
       <div className="grid grid-cols-1 gap-[22px] md:grid-cols-2">
         <Panel title="Refer & Earn">
-          <p className="text-sm text-slate-600">A Pro subscriber benefit: refer 10 qualifying professionals and earn a free Pro month.</p>
-          <OutlineButton href="/referrals" className="mt-3">How it works</OutlineButton>
+          {referral?.eligible ? (
+            <>
+              <p className="text-sm font-bold text-[#17181d]">{referral.qualified} / {referral.target} qualifying registrations</p>
+              <p className="mt-1 text-sm text-slate-600">Share your referral code and work towards a free Pro month.</p>
+              <OutlineButton href="/refer-and-earn" className="mt-3">Your code &amp; progress</OutlineButton>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-slate-600">A Pro subscriber benefit: refer 10 qualifying professionals and earn a free Pro month.</p>
+              <OutlineButton href="/refer-and-earn" className="mt-3">How it works</OutlineButton>
+            </>
+          )}
         </Panel>
         <Panel title="Optional tools">
           <p className="text-sm leading-relaxed text-slate-600">Growth for Direct Invite. Speed for Available Now and a focused replacement desk. Shift Blast for optional SMS outreach.</p>

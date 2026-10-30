@@ -51,7 +51,7 @@ export function CoordinatorSavedSearches() {
             {searches.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 py-5">
                 <div className="min-w-0">
-                  <p className="m-0 text-sm font-extrabold text-slate-900">{s.label || "Saved search"}</p>
+                  <p className="m-0 text-sm font-extrabold text-[#17181d]">{s.label || "Saved search"}</p>
                   <p className="mt-1 text-xs text-slate-500">{summary(s)}</p>
                   <p className="mt-1.5 text-xs text-slate-500">Matching alerts: {s.isActive ? "In-app and email on" : "Off"}</p>
                 </div>
@@ -60,7 +60,7 @@ export function CoordinatorSavedSearches() {
                   <OutlineButton disabled={busy === s.id} onClick={() => run(s.id, () => updateSavedSearch(s.id, { isActive: !s.isActive }), "Could not update this alert.")}>
                     {s.isActive ? "Turn alerts off" : "Turn alerts on"}
                   </OutlineButton>
-                  <OutlineButton className="!border-brand-100 !bg-brand-50 !text-brand-600" disabled={busy === s.id} onClick={() => run(s.id, () => deleteSavedSearch(s.id), "Could not delete this alert.")}>Delete</OutlineButton>
+                  <OutlineButton className="!border-brand-100 !bg-brand-50 !text-[#c91355]" disabled={busy === s.id} onClick={() => run(s.id, () => deleteSavedSearch(s.id), "Could not delete this alert.")}>Delete</OutlineButton>
                 </div>
               </div>
             ))}

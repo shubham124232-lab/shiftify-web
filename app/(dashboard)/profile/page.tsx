@@ -124,6 +124,7 @@ export default function ProfilePage() {
   const [coordLevel,     setCoordLevel]     = useState("");
   const [languagesText,  setLanguagesText]  = useState("");
   const [serviceMode,    setServiceMode]    = useState("");
+  const [previewOpen,    setPreviewOpen]    = useState(false);
   const [acceptingEnq,   setAcceptingEnq]   = useState(true);
   const [generatingCode,         setGeneratingCode]         = useState(false);
 
@@ -824,8 +825,28 @@ export default function ProfilePage() {
       <WorkspacePage
         title="My Profile"
         description="Your Support Coordination profile and professional details."
-        actions={username ? <OutlineButton href={`/profile/${user.id}`}>Preview public profile</OutlineButton> : undefined}
+        actions={<OutlineButton onClick={() => setPreviewOpen(true)}>Preview public profile</OutlineButton>}
       >
+        {previewOpen && (
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setPreviewOpen(false)}>
+            <div className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-base font-extrabold text-slate-900">Public coordinator profile</h3>
+                <button type="button" aria-label="Close" className="text-xl leading-none text-slate-500" onClick={() => setPreviewOpen(false)}>×</button>
+              </div>
+              <p className="mt-4 text-lg font-extrabold text-slate-900">{name || user.name}</p>
+              {businessName && <p className="text-sm text-slate-600">{businessName}</p>}
+              {coordLevel && <p className="text-sm text-slate-600">{{ SUPPORT_CONNECTION: "Level 1 — Support Connection", SUPPORT_COORDINATION: "Level 2 — Support Coordination", SPECIALIST_SUPPORT_COORD: "Level 3 — Specialist Support Coordination" }[coordLevel] ?? coordLevel}</p>}
+              {acceptingEnq && <p className="mt-2 text-sm font-semibold text-emerald-700">Accepting participant enquiries</p>}
+              {bio && <p className="mt-3 text-sm text-slate-700">{bio}</p>}
+              <p className="mt-3 text-sm text-slate-600">
+                {[suburb, { IN_PERSON: "In person", TELEHEALTH: "Online", PHONE: "Phone", HYBRID: "In person and online" }[serviceMode]].filter(Boolean).join(" · ")}
+              </p>
+              {languagesText && <p className="text-sm text-slate-600">{languagesText}</p>}
+              <p className="mt-4 text-xs text-slate-500">Participant case records, authority documents and private notes are never part of the public profile.</p>
+            </div>
+          </div>
+        )}
         <div className="sc-workspace grid grid-cols-1 items-start gap-[22px]">
           {form}
           <Panel title="Participant enquiries">

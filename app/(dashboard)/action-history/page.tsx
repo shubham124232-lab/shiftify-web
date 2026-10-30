@@ -9,7 +9,7 @@ import {
   WorkspacePage, Panel, Note, Empty, OutlineButton, BORDER, TIER_LABEL, when,
 } from "@/components/coordinator/workspace-ui";
 
-interface Allowance { applies: boolean; limit: number; used: number; remaining: number; exhausted: boolean }
+interface Allowance { applies: boolean; limit: number; used: number; remaining: number; exhausted: boolean; shiftPassPriceAud?: number | null }
 interface Job { id: string; title: string; status: string; urgency: string; postedAt: string | null }
 
 export default function ActionHistoryPage() {
@@ -42,7 +42,8 @@ export default function ActionHistoryPage() {
               </div>
             )}
             <p className="text-[13px]">No expiry. No monthly reset. One allowance across your participant portfolio.</p>
-            <Note>Pro includes unlimited eligible publishing. Your unused introductory balance is not spent while Pro is active.</Note>
+            {!unlimited && remaining <= 0 && <Note>Your next new publication needs Pro or a ${(allowance?.shiftPassPriceAud ?? 19.99).toFixed(2)} Shift Pass. Existing work and messages remain accessible.</Note>}
+            {unlimited && <Note>Pro includes unlimited eligible publishing. Your unused introductory balance is not spent while Pro is active.</Note>}
           </div>
         )}
       </Panel>
@@ -62,7 +63,7 @@ export default function ActionHistoryPage() {
         </div>
       </Panel>
 
-      <Panel title="Publication history" action={<OutlineButton href="/subscription">Subscription &amp; billing</OutlineButton>}>
+      <Panel title="Publication history">
         {jobs === null ? <Empty>Loading…</Empty> : !jobs.length ? <Empty>No new requests published yet.</Empty> : (
           <div className="divide-y divide-[#e4e6ed]">
             {jobs.map((j) => (
@@ -71,7 +72,7 @@ export default function ActionHistoryPage() {
                   <span className="block truncate font-semibold">{j.title}</span>
                   <span className="text-xs text-[#69707e]">{TIER_LABEL[j.urgency] ?? "Routine"} · published {when(j.postedAt)}</span>
                 </span>
-                <OutlineButton href={`/jobs/${j.id}`} className="!min-h-[32px] !py-1.5">View</OutlineButton>
+                <OutlineButton href={`/jobs/${j.id}`} size="xs">View</OutlineButton>
               </div>
             ))}
           </div>

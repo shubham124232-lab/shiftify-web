@@ -4,7 +4,7 @@
 // headings). Every coordinator sidebar page is laid out with these so the pages match.
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, Users } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -111,6 +111,8 @@ const EXPLAIN: Record<string, { heading: string; body: string }> = {
   "Refer & Earn": { heading: "Refer and earn", body: "Subscribed SCs can share a code or link. Ten qualifying registrations unlock one Pro month. This counter is separate from your 10 introductory actions." },
   "Post Support Request": { heading: "Publish a support request", body: "The nine steps collect participant authority, tasks, timing, location, safety, professional requirements, funding, visibility and final review. Drafts are free. The timing label follows the actual start." },
   "Subscription & Billing": { heading: "Subscriptions and purchases", body: "Pro provides core coordination. Growth and Speed are separate optional add-ons. Shift Blast is another separate SMS option; its packages and prices remain undecided." },
+  "Add-ons": { heading: "Choose optional tools", body: "Growth, the existing Speed add-on and Shift Blast are independent options for Pro subscribers. Shift Blast does not require purchase of the existing Speed add-on." },
+  "Shift Blast SMS": { heading: "Shift Blast SMS", body: "Select an active request and opted-in, eligible recipients. SCs may target workers, Providers or both. Preview the SMS and count before recording a simulated send. Packages and charges are not final." },
   "Your 10 free support-request posts": { heading: "Your introductory allowance", body: "Ten actions are issued once per verified SC, with no expiry and no monthly reset. An action is deducted only after successful new-request publication. Adding or connecting a participant is free. Direct Invite requires Pro and Growth and never uses an introductory post." },
 };
 
@@ -121,17 +123,17 @@ export function ExplainButton({ title }: { title: string }) {
   if (!info) return null;
   return (
     <>
-      <button type="button" aria-label="Explain this page" onClick={() => setOpen(true)} className="px-2 text-sm font-semibold text-slate-500 hover:text-slate-900">?</button>
+      <button type="button" aria-label="Explain this page" onClick={() => setOpen(true)} className="grid h-7 w-7 place-items-center rounded-full text-xs font-bold text-[#69707e] hover:bg-slate-100">?</button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label={info.heading} className="w-full max-w-[520px] rounded-xl bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
             <div className={`flex items-center justify-between border-b ${BORDER} px-6 py-4`}>
-              <h2 className="m-0 text-lg font-bold text-slate-900">{info.heading}</h2>
+              <h2 className="m-0 text-lg font-bold text-[#17181d]">{info.heading}</h2>
               <button type="button" aria-label="Close" onClick={() => setOpen(false)} className={`grid h-8 w-8 place-items-center rounded-lg border ${BORDER} text-slate-600 hover:bg-slate-50`}>×</button>
             </div>
             <div className="space-y-4 p-6">
               <p className="m-0 text-sm leading-relaxed text-slate-600">{info.body}</p>
-              <Link href="/help-safety" className="text-sm font-semibold text-brand-600 underline" onClick={() => setOpen(false)}>Read the feature guide</Link>
+              <Link href="/help-safety" className="text-sm font-semibold text-[#c91355] underline" onClick={() => setOpen(false)}>Read the feature guide</Link>
             </div>
           </div>
         </div>
@@ -145,20 +147,20 @@ export function HowItWorksButton({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`px-2 text-sm font-semibold text-slate-500 hover:text-slate-900 ${className}`}>How it works</button>
+      <button type="button" onClick={() => setOpen(true)} className={`min-h-[28px] rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#69707e] hover:text-[#17181d] ${className}`}>How it works</button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label="Your free actions" className="w-full max-w-[560px] rounded-xl bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
             <div className={`flex items-center justify-between border-b ${BORDER} px-6 py-4`}>
-              <h2 className="m-0 text-lg font-bold text-slate-900">Your free actions</h2>
+              <h2 className="m-0 text-lg font-bold text-[#17181d]">Your free actions</h2>
               <button type="button" aria-label="Close" onClick={() => setOpen(false)} className={`grid h-8 w-8 place-items-center rounded-lg border ${BORDER} text-slate-600 hover:bg-slate-50`}>×</button>
             </div>
             <div className="space-y-3 p-6 text-sm leading-relaxed text-slate-600">
-              <p className="m-0 font-bold text-slate-900">10 free support-request posts, once only</p>
+              <p className="m-0 font-bold text-[#17181d]">10 free support-request posts, once only</p>
               <p className="m-0">One free post is used when a new participant support request is successfully published. Adding or connecting a participant, drafts, browsing, reviewing responses, messages and confirming or managing that request do not use a post. There is no expiry or monthly reset.</p>
               <p className="m-0">Direct Invite is a separate paid feature requiring active Pro + Growth. It is not included in the 10 free posts or a Shift Pass, and does not use a free post.</p>
               <p className="m-0">When all ten are used, existing matters remain accessible. A new request needs Pro or one $19.99 Shift Pass. Receiving an invitation never uses a participant’s allowance.</p>
-              <Link href="/subscription" onClick={() => setOpen(false)} className="inline-flex min-h-[38px] items-center rounded-lg border border-[#e4e6ed] px-4 text-[13px] font-semibold text-slate-900 hover:bg-slate-50">View plans</Link>
+              <Link href="/subscription" onClick={() => setOpen(false)} className="inline-flex min-h-[38px] items-center rounded-lg border border-[#e4e6ed] px-4 text-[13px] font-semibold text-[#17181d] hover:bg-slate-50">View plans</Link>
             </div>
           </div>
         </div>
@@ -177,7 +179,7 @@ export function WorkspacePage({ title, description, actions, participantView, ch
     <div className="container-page space-y-6 py-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-extrabold leading-tight text-slate-900">{title}</h1>
+          <h1 className="text-[28px] font-extrabold leading-tight text-[#17181d]">{title}</h1>
           <p className="mt-1 text-[13px] text-[#69707e]">{description}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -191,17 +193,22 @@ export function WorkspacePage({ title, description, actions, participantView, ch
   );
 }
 
+// Buttons inside a panel use the demo's compact "row" size unless they pass `size`.
+const ButtonSizeContext = createContext<"md" | "row">("md");
+
 export function Panel({ title, action, children, bodyClassName = "p-5" }: { title?: string; action?: ReactNode; children: ReactNode; bodyClassName?: string }) {
   return (
-    <section className={`rounded-xl border ${BORDER} bg-white`}>
-      {title && (
-        <header className={`flex min-h-[64px] items-center justify-between gap-3 border-b ${BORDER} px-5 py-4`}>
-          <h2 className="text-base font-extrabold text-slate-900">{title}</h2>
-          {action}
-        </header>
-      )}
-      <div className={bodyClassName}>{children}</div>
-    </section>
+    <ButtonSizeContext.Provider value="row">
+      <section className={`rounded-xl border ${BORDER} bg-white`}>
+        {title && (
+          <header className={`flex items-center justify-between gap-3 border-b ${BORDER} px-5 py-[17px]`}>
+            <h2 className="text-base font-extrabold leading-[1.35] tracking-normal text-[#17181d]">{title}</h2>
+            {action}
+          </header>
+        )}
+        <div className={bodyClassName}>{children}</div>
+      </section>
+    </ButtonSizeContext.Provider>
   );
 }
 
@@ -210,25 +217,35 @@ export function FilterBar({ children }: { children: ReactNode }) {
   return <div className={`flex flex-wrap items-center gap-3 rounded-xl border ${BORDER} bg-white p-4`}>{children}</div>;
 }
 
-export const fieldClass = `h-10 rounded-lg border ${BORDER} bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-600`;
+export const fieldClass = `h-10 rounded-lg border ${BORDER} bg-white px-3 text-sm text-[#17181d] outline-none focus:border-brand-600`;
 
 // ── Buttons and links ────────────────────────────────────────────────────────
 
 export function HeaderLink({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href} className="px-2 text-sm font-semibold text-slate-500 hover:text-slate-900">{children}</Link>;
+  return <Link href={href} className="inline-flex min-h-[36px] items-center rounded-lg px-3 py-[7px] text-sm font-semibold text-[#69707e] hover:text-[#17181d]">{children}</Link>;
 }
 
-const outline = `inline-flex min-h-[38px] items-center justify-center gap-[7px] rounded-lg border ${BORDER} bg-white px-[14px] py-[9px] text-[13px] font-semibold text-[#17181d] hover:border-[#bfc3ce] hover:bg-[#f5f6f9] disabled:opacity-50`;
-const primary = "inline-flex min-h-[38px] items-center justify-center gap-[7px] rounded-lg border border-[#c91355] bg-[#c91355] px-[14px] py-[9px] text-[13px] font-semibold text-white hover:bg-[#a10e43] disabled:opacity-50";
+const outlineBase = `inline-flex items-center justify-center gap-[7px] rounded-lg border ${BORDER} bg-white font-semibold text-[#17181d] hover:border-[#bfc3ce] hover:bg-[#f5f6f9] disabled:opacity-50`;
+const primaryBase = "inline-flex items-center justify-center gap-[7px] rounded-lg border border-[#c91355] bg-[#c91355] font-semibold text-white hover:bg-[#a10e43] disabled:opacity-50";
+const SIZE = {
+  md: "min-h-[38px] px-[14px] py-[9px] text-[13px]",
+  row: "min-h-[36px] px-3 py-[7px] text-sm",
+  xs: "min-h-[28px] px-[10px] py-1 text-[11px]",
+} as const;
+type ButtonSize = keyof typeof SIZE;
 
-export function OutlineButton({ href, onClick, children, className = "", disabled }: { href?: string; onClick?: () => void; children: ReactNode; className?: string; disabled?: boolean }) {
-  if (href) return <Link href={href} className={`${outline} ${className}`}>{children}</Link>;
-  return <button type="button" onClick={onClick} disabled={disabled} className={`${outline} ${className}`}>{children}</button>;
+export function OutlineButton({ href, onClick, children, className = "", disabled, size }: { href?: string; onClick?: () => void; children: ReactNode; className?: string; disabled?: boolean; size?: ButtonSize }) {
+  const ctx = useContext(ButtonSizeContext);
+  const cls = `${outlineBase} ${SIZE[size ?? ctx]} ${className}`;
+  if (href) return <Link href={href} className={cls}>{children}</Link>;
+  return <button type="button" onClick={onClick} disabled={disabled} className={cls}>{children}</button>;
 }
 
-export function PrimaryButton({ href, onClick, children, className = "", disabled, type = "button" }: { href?: string; onClick?: () => void; children: ReactNode; className?: string; disabled?: boolean; type?: "button" | "submit" }) {
-  if (href) return <Link href={href} className={`${primary} ${className}`}>{children}</Link>;
-  return <button type={type} onClick={onClick} disabled={disabled} className={`${primary} ${className}`}>{children}</button>;
+export function PrimaryButton({ href, onClick, children, className = "", disabled, type = "button", size }: { href?: string; onClick?: () => void; children: ReactNode; className?: string; disabled?: boolean; type?: "button" | "submit"; size?: ButtonSize }) {
+  const ctx = useContext(ButtonSizeContext);
+  const cls = `${primaryBase} ${SIZE[size ?? ctx]} ${className}`;
+  if (href) return <Link href={href} className={cls}>{children}</Link>;
+  return <button type={type} onClick={onClick} disabled={disabled} className={cls}>{children}</button>;
 }
 
 /** Pill-style section tabs ("All requests · Responses · Post support request"). */
@@ -236,7 +253,7 @@ export function SubTabs({ items }: { items: { label: string; href?: string; onCl
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((t) => {
-        const cls = `rounded-lg border px-3 py-2 text-[13px] font-semibold ${t.active ? "border-brand-100 bg-brand-50 text-brand-600" : `${BORDER} bg-white text-slate-900 hover:bg-slate-50`}`;
+        const cls = `rounded-lg border px-3 py-2 text-[13px] font-semibold ${t.active ? "border-[#e5a5be] bg-[#fff0f5] text-[#c91355]" : `${BORDER} bg-white text-[#17181d] hover:bg-slate-50`}`;
         return t.href
           ? <Link key={t.label} href={t.href} className={cls}>{t.label}</Link>
           : <button key={t.label} type="button" onClick={t.onClick} className={cls}>{t.label}</button>;
@@ -251,10 +268,10 @@ export type ChipTone = "green" | "red" | "blue" | "amber" | "slate" | { bg: stri
 
 export function Chip({ tone, children }: { tone: ChipTone; children: ReactNode }) {
   const cls = typeof tone === "string"
-    ? { green: "bg-emerald-50 text-emerald-700", red: "bg-red-50 text-red-700", blue: "bg-blue-50 text-blue-700", amber: "bg-amber-50 text-amber-700", slate: "bg-slate-100 text-slate-600" }[tone]
+    ? { green: "bg-[#e8f8f1] text-[#087c5b]", red: "bg-[#fff0f3] text-[#c51e44]", blue: "bg-[#edf2ff] text-[#476ac0]", amber: "bg-[#fff5e7] text-[#b96608]", slate: "bg-[#edf0f5] text-[#66717f]" }[tone]
     : "";
   const style = typeof tone === "string" ? undefined : { background: tone.bg, color: tone.color };
-  return <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${cls}`} style={style}>{children}</span>;
+  return <span className={`rounded-md px-2 py-1 text-[10px] font-bold leading-[13px] ${cls}`} style={style}>{children}</span>;
 }
 
 /** Number card: small muted label above a large figure. */
@@ -313,7 +330,7 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 export function Avatar({ name, tone = "pink" }: { name: string; tone?: "pink" | "blue" }) {
   const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (
-    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tone === "pink" ? "bg-brand-50 text-brand-600" : "bg-blue-50 text-blue-700"}`}>
+    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tone === "pink" ? "bg-[#fde8f0] text-[#c91355]" : "bg-[#e9f1ff] text-[#315aa0]"}`}>
       {letters || "?"}
     </span>
   );
@@ -331,11 +348,11 @@ export const TIER_LABEL: Record<string, string> = Object.fromEntries(TIERS.map((
 
 // Coordinator-workspace palette (display only; stored urgency values are unchanged).
 const TIER_STYLE: Record<string, { bg: string; color: string; solid: string }> = {
-  ALL:         { bg: "#fdeef2", color: "#d62056", solid: "#d62056" },
-  RAPID:       { bg: "#fdeef2", color: "#d62056", solid: "#d62056" },
-  URGENT:      { bg: "#fbf3e6", color: "#b87414", solid: "#d58b22" },
-  LAST_MINUTE: { bg: "#e9f5f4", color: "#2a7d75", solid: "#3a9d94" },
-  ROUTINE:     { bg: "#ecf1fa", color: "#43639a", solid: "#587cc1" },
+  ALL:         { bg: "#ffeaed", color: "#b71d3e", solid: "#d62056" },
+  RAPID:       { bg: "#ffeaed", color: "#b71d3e", solid: "#d62056" },
+  URGENT:      { bg: "#fff5e7", color: "#b96608", solid: "#d58b22" },
+  LAST_MINUTE: { bg: "#e9f1ff", color: "#315aa0", solid: "#3a9d94" },
+  ROUTINE:     { bg: "#edf2ff", color: "#476ac0", solid: "#587cc1" },
 };
 export const tierStyle = (urgency?: string) => TIER_STYLE[urgency || "ROUTINE"] ?? TIER_STYLE.ROUTINE;
 
@@ -351,14 +368,14 @@ export function TierTabs({ value, onChange, count, loading }: { value: string; o
             key={t.key}
             type="button"
             onClick={() => onChange(t.key)}
-            className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left ${active ? "border-brand-600 bg-brand-50" : `${BORDER} bg-white hover:bg-slate-50`}`}
-            style={{ borderTopColor: solid, borderTopWidth: 2 }}
+            className={`flex items-center justify-between rounded-[9px] border px-3 py-2.5 text-left text-xs font-medium ${active ? "border-[#f0b8cc] bg-[#fff0f6]" : "border-[#dfe3eb] bg-white hover:bg-slate-50"}`}
+            style={{ borderTopColor: solid, borderTopWidth: 3 }}
           >
             <span>
-              <span className={`block text-[13px] font-semibold ${active ? "text-brand-600" : "text-slate-900"}`}>{t.label}</span>
-              <span className="block text-[11px] text-slate-500">{t.range}</span>
+              <span className={`block text-xs font-medium ${active ? "text-[#ae1a50]" : "text-[#252a34]"}`}>{t.label}</span>
+              <span className="mt-1.5 block text-[10px] font-normal text-[#8993a1]">{t.range}</span>
             </span>
-            <span className={`text-sm font-bold ${active ? "text-brand-600" : "text-slate-900"}`}>{loading ? "…" : count(t.key)}</span>
+            <span className={`text-xs font-bold ${active ? "text-[#ae1a50]" : "text-[#252a34]"}`}>{loading ? "…" : count(t.key)}</span>
           </button>
         );
       })}
@@ -372,9 +389,9 @@ export function RequestRow({ urgency, chips, title, meta, detail, actions }: { u
     <div className="flex items-center justify-between gap-4 py-4">
       <div className="min-w-0">
         <div className="flex flex-wrap gap-1.5">{chips}</div>
-        <p className="mt-2 truncate text-sm font-extrabold text-slate-900">{title}</p>
-        {meta && <p className="mt-1 text-xs text-slate-500">{meta}</p>}
-        {detail && <p className="mt-1.5 text-xs text-slate-500">{detail}</p>}
+        <p className="mt-2 truncate text-sm font-extrabold text-[#17181d]">{title}</p>
+        {meta && <p className="mt-[5px] text-xs text-[#69707e]">{meta}</p>}
+        {detail && <p className="mt-[5px] text-xs text-[#69707e]">{detail}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>
     </div>

@@ -111,7 +111,7 @@ export function CoordinatorMessages() {
                   <div className="flex min-w-0 gap-3">
                     <Avatar name={inq.sender.name} />
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900">{inq.sender.name} {!inq.readAt && <Chip tone="red">New</Chip>}</p>
+                      <p className="text-sm font-bold text-[#17181d]">{inq.sender.name} {!inq.readAt && <Chip tone="red">New</Chip>}</p>
                       <p className="mt-1 text-xs text-slate-500">{clock(inq.createdAt)}</p>
                       <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">{inq.body}</p>
                     </div>
@@ -137,7 +137,7 @@ export function CoordinatorMessages() {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-bold text-slate-900">{t.lastMessage?.senderName ?? t.title}</span>
+                      <span className="truncate text-sm font-bold text-[#17181d]">{t.lastMessage?.senderName ?? t.title}</span>
                       {t.unreadCount > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[11px] font-bold text-white">{t.unreadCount > 99 ? "99+" : t.unreadCount}</span>}
                     </span>
                     <span className="block truncate text-xs font-semibold text-slate-600">{t.title}</span>
@@ -150,7 +150,7 @@ export function CoordinatorMessages() {
           <div className="flex min-h-[480px] flex-col">
             <div className={`flex items-center justify-between gap-3 border-b ${BORDER} px-5 py-3`}>
               <div className="min-w-0">
-                <p className="truncate text-base font-extrabold text-slate-900">{current?.title ?? "Select a conversation"}</p>
+                <p className="truncate text-base font-extrabold text-[#17181d]">{current?.title ?? "Select a conversation"}</p>
               </div>
               {current && (
                 <div className="flex gap-2">

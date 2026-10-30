@@ -37,7 +37,14 @@ export default function AddOnsPage() {
   const base = subs.find((s) => !s.plan.isAddOn);
   const hasPro = !!base && !isFree(base.plan) && !base.cancelledAt;
   const owned = new Set(subs.filter((s) => s.plan.isAddOn).map((s) => stem(s.plan.key)));
-  const monthly = (plans ?? []).filter((p) => p.isAddOn && !isAnnual(p.key));
+  // Demo order and wording: Growth first, then Speed.
+  const COPY: Record<string, { name: string; blurb: string; note: string }> = {
+    growth: { name: "Growth", blurb: "Direct Invite, expanded professional network access and enhanced profile visibility.", note: "" },
+    speed: { name: "Speed", blurb: "Available Now filtering, a focused replacement desk and urgent sourcing preferences.", note: " Matching and replacement remain core functions." },
+  };
+  const copyOf = (p: ApiPlan) => (/speed/i.test(p.name) ? COPY.speed : COPY.growth);
+  const monthly = (plans ?? []).filter((p) => p.isAddOn && !isAnnual(p.key))
+    .sort((a, b) => Number(/speed/i.test(a.name)) - Number(/speed/i.test(b.name)));
   const annualOf = (p: ApiPlan) => (plans ?? []).find((a) => a.key === `${p.key}_ANNUAL`);
 
   async function add(plan: ApiPlan) {
@@ -57,17 +64,16 @@ export default function AddOnsPage() {
           {monthly.map((p) => {
             const annual = annualOf(p);
             const isOwned = owned.has(stem(p.key));
-            const blurb = (p.features ?? []).filter((f) => !/^(Billed annually|Requires)/.test(f)).join(", ");
+            const c = copyOf(p);
             return (
               <section key={p.id} className={`flex flex-col rounded-xl border ${isOwned ? "border-[#c91355]" : BORDER} bg-white p-6`}>
-                <h2 className="text-lg">{p.name}</h2>
+                <h2 className="text-lg">{c.name}</h2>
                 <p className="mt-1 font-display text-[26px] font-extrabold leading-tight">{money(p.amountAud)}<span className="text-sm font-semibold text-[#69707e]"> / month</span></p>
-                {blurb && <p className="mt-3 flex-1 text-[13px] leading-relaxed text-[#525766]">{blurb}.</p>}
-                <p className="mt-3 text-xs text-[#69707e]">{annual ? `Annual: ${money(annual.amountAud)}. ` : ""}Requires Pro.</p>
+                <p className="mt-3 flex-1 text-[13px] leading-relaxed text-[#525766]">{c.blurb}</p>
+                <p className="mt-3 text-xs text-[#69707e]">{annual ? `Annual: ${money(annual.amountAud)}. ` : ""}Requires Pro.{c.note}</p>
                 <div className="mt-5">
-                  {isOwned ? <Chip tone="green">Active</Chip>
-                    : <PrimaryButton onClick={() => void add(p)} disabled={!hasPro || !!working}>{working === p.id ? "Adding…" : `Add ${p.name}`}</PrimaryButton>}
-                  {!hasPro && !isOwned && <p className="mt-2 text-xs text-[#c91355]">Requires an active Shiftify Pro subscription.</p>}
+                  {isOwned ? (/speed/i.test(p.name) ? <OutlineButton href="/find/replacement-desk">Open replacement desk</OutlineButton> : <Chip tone="green">Active</Chip>)
+                    : <PrimaryButton onClick={() => void add(p)} disabled={!hasPro || !!working}>{working === p.id ? "Adding…" : `Add ${c.name}`}</PrimaryButton>}
                 </div>
               </section>
             );

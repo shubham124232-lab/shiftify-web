@@ -58,7 +58,7 @@ function Chips({ options, value, onToggle }: { options: string[]; value: string[
     <span className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button key={o} type="button" onClick={() => onToggle(o)}
-          className={`rounded-lg border px-3 py-2 text-[13px] font-semibold ${value.includes(o) ? "border-brand-100 bg-brand-50 text-brand-600" : `${BORDER} bg-white text-slate-900 hover:bg-slate-50`}`}>{o}</button>
+          className={`rounded-lg border px-3 py-2 text-[13px] font-semibold ${value.includes(o) ? "border-[#e5a5be] bg-[#fff0f5] text-[#c91355]" : `${BORDER} bg-white text-[#17181d] hover:bg-slate-50`}`}>{o}</button>
       ))}
     </span>
   );
@@ -85,6 +85,7 @@ export function CoordinatorPostWizard() {
   const [title, setTitle] = useState("");
   const [service, setService] = useState(SERVICE_CATALOGUE[0].id as string);
   const [tasks, setTasks] = useState<string[]>([]);
+  const [assist, setAssist] = useState("");
   const [publicDesc, setPublicDesc] = useState("");
   // 3
   const [start, setStart] = useState("");
@@ -148,9 +149,11 @@ export function CoordinatorPostWizard() {
       if (!authorised) return "Confirm your authority before continuing.";
     }
     if (s === 1 && (title.trim().length < 3 || !tasks.length)) return "Add a title and at least one essential task.";
+    if (s === 1 && !assist) return "Choose the assistance / transfer requirement.";
     if (s === 2) {
       if (!start || !end) return "Add the first support start and end.";
-      if (new Date(end) <= new Date(start)) return "The end must be after the start.";
+      if (new Date(start).getTime() <= Date.now() || new Date(end) <= new Date(start)) return "Choose a future start and an end after the start.";
+      if (latest && (new Date(latest) < new Date(start) || new Date(latest) >= new Date(end))) return "Latest arrival must be at or after the preferred start and before the finish.";
       if (repeat !== "ONE_TIME" && !repeatUntil) return "Choose when the repeat ends.";
     }
     if (s === 3 && (!suburb.trim() || !postcode.trim() || !privateAddress.trim())) return "Add the suburb, postcode and private address instructions.";
@@ -207,7 +210,7 @@ export function CoordinatorPostWizard() {
       postcode: postcode.trim() || undefined,
       addressLine: privateAddress.trim() || undefined,
       serviceDeliveryMode: delivery === "IN_PERSON" ? setting : "ONLINE",
-      selectedTasks: { primaryCategory: category.id, categories: [{ id: category.id, label: category.label, tasks, answers: {} }] },
+      selectedTasks: { primaryCategory: category.id, categories: [{ id: category.id, label: category.label, tasks, answers: assist ? { assistanceRequirement: assist } : {} }] },
       requestPurposeCategory: purpose || undefined,
       caseReference: caseRef.trim() || undefined,
       forParticipantUserId: participantId,
@@ -262,7 +265,7 @@ export function CoordinatorPostWizard() {
   if (done) return <LiveRequestScreen tier={done.tier as "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE"} tierLabel={TIER_LABEL[done.tier] ?? "Support"} jobId={done.id} isDraft={done.draft} audience="COORDINATOR" />;
 
   const row = (k: string, v: ReactNode) => (
-    <div className="grid grid-cols-[130px_1fr] gap-3 border-b border-[#e4e6ed] py-2.5 text-sm last:border-0"><span className="text-[#69707e]">{k}</span><span className="text-slate-900">{v}</span></div>
+    <div className="grid grid-cols-[130px_1fr] gap-3 border-b border-[#e4e6ed] py-2.5 text-sm last:border-0"><span className="text-[#69707e]">{k}</span><span className="text-[#17181d]">{v}</span></div>
   );
   const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -282,7 +285,7 @@ export function CoordinatorPostWizard() {
         <Panel title="Post support request" bodyClassName="p-3">
           <ol className="m-0 list-none space-y-1 p-0">
             {STEPS.map((s, i) => (
-              <li key={s} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] ${i === step ? "bg-brand-50 font-bold text-brand-600" : i < step ? "text-slate-900" : "text-[#69707e]"}`}>
+              <li key={s} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] ${i === step ? "bg-brand-50 font-bold text-[#c91355]" : i < step ? "text-[#17181d]" : "text-[#69707e]"}`}>
                 <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-bold ${i <= step ? "border-brand-600 bg-brand-600 text-white" : `${BORDER} bg-white`}`}>{i + 1}</span>{s}
               </li>
             ))}
@@ -319,6 +322,12 @@ export function CoordinatorPostWizard() {
                 </select>
               </Field>
               <Field label="Essential tasks *"><Chips options={category.tasks} value={tasks} onToggle={(o) => setTasks(toggle(tasks, o))} /></Field>
+              <Field label="Assistance / transfer requirement *">
+                <select className={ctl} value={assist} onChange={(e) => setAssist(e.target.value)}>
+                  <option value="">Choose</option>
+                  {["Prompting / supervision", "One-person assistance", "Two-person assistance", "Hoist / equipment"].map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </Field>
               <Field label="Additional public support description" hint="Optional. Keep the public description free of identifying or clinical information."><textarea className={`${ctl} h-24 py-2`} value={publicDesc} onChange={(e) => setPublicDesc(e.target.value)} maxLength={2000} /></Field>
             </>)}
 
@@ -431,7 +440,7 @@ export function CoordinatorPostWizard() {
               <p className="m-0 text-xs text-[#69707e]">Full names, exact addresses, contact details, clinical plans, funding identifiers and internal notes are not published. Detailed instructions are shared privately after authority and professional eligibility checks.</p>
               <div className={`rounded-lg border ${BORDER} p-4`}>
                 <p className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#69707e]">Public board preview</p>
-                <p className="mt-2 text-sm font-extrabold text-slate-900">{title || "Request title"}</p>
+                <p className="mt-2 text-sm font-extrabold text-[#17181d]">{title || "Request title"}</p>
                 <p className="mt-1 text-xs text-slate-500">{identity === "ANONYMOUS" ? "Participant" : shortName(participantName)} · {suburb || "Suburb"} · {TIER_LABEL[tier]}</p>
                 <p className="mt-1 text-xs text-slate-500">{category.label}{tasks.length ? ` · ${tasks.join(", ")}` : ""}</p>
               </div>
@@ -461,7 +470,7 @@ export function CoordinatorPostWizard() {
               </div>
               <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={confirmPrivacy} onChange={(e) => setConfirmPrivacy(e.target.checked)} />I confirm the public summary protects participant identity and I have consent to share necessary private information with authorised professionals.</label>
               <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={confirmAccurate} onChange={(e) => setConfirmAccurate(e.target.checked)} />I confirm this request reflects the participant’s needs and the essential support and safety information is accurate.</label>
-              <p className="m-0 text-xs text-[#69707e]">{allowance?.applies ? `Publishing uses one of your ${allowance.remaining} remaining free support-request posts.` : "Included in Shiftify Pro. Publishing uses no introductory action."}</p>
+              <p className="m-0 text-xs text-[#69707e]">{allowance?.applies && allowance.remaining <= 0 ? "Your free actions are used. Choose a subscription or a one-request Shift Pass before publishing." : allowance?.applies ? `Publishing uses one of your ${allowance.remaining} remaining free support-request posts.` : "Included in Shiftify Pro. Publishing uses no introductory action."}</p>
             </>)}
           </div>
 

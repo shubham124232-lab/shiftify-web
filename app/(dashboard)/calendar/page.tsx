@@ -80,16 +80,16 @@ export default function CalendarPage() {
               <div key={k} className={`min-h-[150px] border-b lg:border-b-0 lg:border-r last:border-r-0 ${BORDER} bg-white`}>
                 <div className="flex items-baseline justify-between bg-[#f5f6f9] px-3 py-3">
                   <span className="text-xs font-semibold text-slate-600">{d.toLocaleDateString("en-AU", { weekday: "short" })}</span>
-                  <span className="text-sm font-extrabold text-brand-600">{d.getDate()}</span>
+                  <span className="text-sm font-extrabold text-[#c91355]">{d.getDate()}</span>
                 </div>
                 <div className="space-y-2 p-3">
                   {!items.length ? <p className="text-[11px] text-slate-400">No confirmed support</p> : items.map((j) => (
                     <Link key={j.id} href={`/jobs/${j.id}`} className="block rounded-md bg-brand-50 p-2 hover:bg-brand-100">
-                      <span className="block text-[11px] font-bold text-brand-600">
+                      <span className="block text-[11px] font-bold text-[#c91355]">
                         {new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ })}
                       </span>
-                      <span className="block text-[11px] text-brand-600">{j.title}</span>
-                      <span className="block text-[11px] text-brand-600">{[j.participantName && shortName(j.participantName), j.deliveredByName].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-[11px] text-[#c91355]">{j.title}</span>
+                      <span className="block text-[11px] text-[#c91355]">{[j.participantName && shortName(j.participantName), j.deliveredByName].filter(Boolean).join(" · ")}</span>
                     </Link>
                   ))}
                 </div>

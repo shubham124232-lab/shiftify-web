@@ -54,7 +54,7 @@ export function CoordinatorConfirmedSupport() {
               <div key={j.id} className="flex flex-wrap items-center justify-between gap-4 py-5">
                 <div className="min-w-0">
                   <Chip tone={CHIP[j.status].tone}>{CHIP[j.status].chip}</Chip>
-                  <p className="mt-2 truncate text-sm font-bold text-slate-900">{j.title}</p>
+                  <p className="mt-2 truncate text-sm font-bold text-[#17181d]">{j.title}</p>
                   <p className="mt-1 text-xs text-slate-500">{[j.participantName && shortName(j.participantName), j.deliveredByName, j.suburb].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 text-xs text-slate-500">{when(j.scheduledStartAt)}{j.scheduledEndAt ? ` — ${when(j.scheduledEndAt)}` : ""}</p>
                 </div>

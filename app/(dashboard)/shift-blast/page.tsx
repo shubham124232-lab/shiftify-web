@@ -56,8 +56,8 @@ export default function ShiftBlastPage() {
       <Note>Interactive demonstration only. No SMS is sent, no real package is active and no charge is taken. Rates and packages are still to be decided.</Note>
 
       {hasPro === false && (
-        <Panel title="Available with Pro" action={<PrimaryButton href="/subscription">View Pro</PrimaryButton>}>
-          <p className="text-[13px] text-[#525766]">Shift Blast is a separate optional add-on under Speed tools. It does not require the existing Speed add-on. You can continue ordinary matching under your current access.</p>
+        <Panel title="Available with Pro" action={<PrimaryButton size="md" href="/subscription">View Pro</PrimaryButton>}>
+          <p className="text-sm text-[#17181d]">Shift Blast is a separate optional add-on under Speed tools. It does not require the existing Speed add-on. You can continue ordinary matching under your current access.</p>
         </Panel>
       )}
 

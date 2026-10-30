@@ -7,10 +7,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
 import {
-  WorkspacePage, Panel, SubTabs, useParticipantScope, fieldClass, Chip, Avatar, Empty, ErrorNote, OutlineButton, PrimaryButton, HeaderLink,
+  WorkspacePage, Panel, SubTabs, useParticipantScope, fieldClass, Chip, Avatar, Empty, ErrorNote, OutlineButton, PrimaryButton,
 } from "@/components/coordinator/workspace-ui";
 import { FIND_TABS } from "@/components/coordinator/pages/find-tabs";
 import { SERVICE_CATALOGUE } from "@/lib/constants/support-catalogue";
@@ -297,9 +298,12 @@ export default function FindDirectlyPage() {
         )}
       </div>
 
-      <Panel title="Nearby service areas" action={<HeaderLink href="/live-dashboard">Open full map ↗</HeaderLink>}>
-        <NearbyMap origin={SERVICE_CENTRE} radiusKm={25} pins={[]} />
-        <p className="mt-3 text-[11px] leading-relaxed text-slate-500">Service-area centre. Public suburb centres only. Participant addresses are never mapped publicly. Listings below remain available if the map cannot load.</p>
+      <Panel title="Nearby service areas">
+        <div className="relative">
+          <NearbyMap origin={SERVICE_CENTRE} radiusKm={25} pins={[]} />
+          <Link href="/live-dashboard" className="absolute bottom-3 left-3 z-[400] rounded-[7px] border border-[#e4e6ed] bg-white px-3 py-[7px] text-[11px] font-normal text-[#c91355]">Open full map ↗</Link>
+        </div>
+        <p className="mt-3 text-[10px] leading-relaxed text-[#69707e]">Service-area centre. Public suburb centres only. Participant addresses are never mapped publicly. Listings below remain available if the map cannot load.</p>
       </Panel>
 
       {/* SC-F04 — results */}

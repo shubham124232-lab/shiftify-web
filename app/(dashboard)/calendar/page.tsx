@@ -69,7 +69,7 @@ export default function CalendarPage() {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <OutlineButton onClick={() => shift(-1)}>←</OutlineButton>
           <OutlineButton onClick={() => setWeekStart(startOfWeek(new Date()))}>Today</OutlineButton>
-          <span className="px-2 text-sm font-semibold text-slate-700">{range}</span>
+          <span className="px-2 text-[13px] text-[#17181d]">{range}</span>
           <OutlineButton onClick={() => shift(1)}>→</OutlineButton>
         </div>
         <div className={`grid grid-cols-1 overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-7 ${BORDER}`}>
@@ -79,11 +79,11 @@ export default function CalendarPage() {
             return (
               <div key={k} className={`min-h-[150px] border-b lg:border-b-0 lg:border-r last:border-r-0 ${BORDER} bg-white`}>
                 <div className="flex items-baseline justify-between bg-[#f5f6f9] px-3 py-3">
-                  <span className="text-xs font-semibold text-slate-600">{d.toLocaleDateString("en-AU", { weekday: "short" })}</span>
-                  <span className="text-sm font-extrabold text-[#c91355]">{d.getDate()}</span>
+                  <span className="text-[13px] text-[#17181d]">{d.toLocaleDateString("en-AU", { weekday: "short" })}</span>
+                  <span className="text-[13px] font-bold text-[#c91355]">{d.getDate()}</span>
                 </div>
                 <div className="space-y-2 p-3">
-                  {!items.length ? <p className="text-[11px] text-slate-400">No confirmed support</p> : items.map((j) => (
+                  {!items.length ? <p className="text-[11px] text-[#a1a6b1]">No confirmed support</p> : items.map((j) => (
                     <Link key={j.id} href={`/jobs/${j.id}`} className="block rounded-md bg-brand-50 p-2 hover:bg-brand-100">
                       <span className="block text-[11px] font-bold text-[#c91355]">
                         {new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ })}

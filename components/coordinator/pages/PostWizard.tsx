@@ -46,7 +46,7 @@ export function tierForStart(startIso: string): "RAPID" | "URGENT" | "LAST_MINUT
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block text-[13px] font-semibold text-slate-800">
+    <label className="block text-[13px] font-medium text-[#17181d]">
       {label}
       <span className="mt-1.5 block font-normal">{children}</span>
       {hint && <span className="mt-1 block text-xs font-normal text-[#69707e]">{hint}</span>}
@@ -274,7 +274,7 @@ export function CoordinatorPostWizard() {
       title="Post Support Request"
       description="Case-linked support, with private information kept separate."
       participantView={{ value: scope, onChange: setScope, participants }}
-      actions={<OutlineButton onClick={() => void submit(true)} disabled={busy}>Save draft</OutlineButton>}
+      actions={<OutlineButton size="md" onClick={() => void submit(true)} disabled={busy}>Save draft</OutlineButton>}
     >
       <SubTabs items={[
         { label: "All requests", href: "/jobs/my" },
@@ -285,15 +285,15 @@ export function CoordinatorPostWizard() {
         <Panel title="Post support request" bodyClassName="p-3">
           <ol className="m-0 list-none space-y-1 p-0">
             {STEPS.map((s, i) => (
-              <li key={s} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] ${i === step ? "bg-brand-50 font-bold text-[#c91355]" : i < step ? "text-[#17181d]" : "text-[#69707e]"}`}>
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-bold ${i <= step ? "border-brand-600 bg-brand-600 text-white" : `${BORDER} bg-white`}`}>{i + 1}</span>{s}
+              <li key={s} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-xs ${i === step ? "bg-brand-50 font-bold text-[#c91355]" : i < step ? "text-[#17181d]" : "text-[#69707e]"}`}>
+                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${i === step ? "font-bold" : "font-normal"} ${i <= step ? "border-brand-600 bg-brand-600 text-white" : `${BORDER} bg-white`}`}>{i + 1}</span>{s}
               </li>
             ))}
           </ol>
-          <p className="mt-3 px-3 text-xs text-[#69707e]">Progress saves on each step.</p>
+          <p className="mt-3 px-3 text-[11px] text-[#69707e]">Progress saves on each step.</p>
         </Panel>
 
-        <Panel title={`${step + 1}. ${STEPS[step]}`} action={<span className="text-xs font-semibold text-[#69707e]">{step + 1} / 9</span>} bodyClassName="p-6">
+        <Panel title={`${step + 1}. ${STEPS[step]}`} action={<span className="text-xs font-normal text-[#69707e]">{step + 1} / 9</span>} bodyClassName="p-6">
           {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
           <div className="space-y-5">
             {step === 0 && (<>
@@ -476,11 +476,11 @@ export function CoordinatorPostWizard() {
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#e4e6ed] pt-5">
             <div className="flex gap-2">
-              {step === 0 ? <OutlineButton href="/jobs/my">Cancel</OutlineButton> : <OutlineButton onClick={() => { setError(null); setStep(step - 1); }}>Back</OutlineButton>}
+              {step === 0 ? <OutlineButton size="md" href="/jobs/my">Cancel</OutlineButton> : <OutlineButton size="md" onClick={() => { setError(null); setStep(step - 1); }}>Back</OutlineButton>}
             </div>
             <div className="flex gap-2">
-              <OutlineButton onClick={() => void submit(true)} disabled={busy}>Save draft</OutlineButton>
-              {step < 8 ? <PrimaryButton onClick={next}>Continue</PrimaryButton> : <PrimaryButton onClick={() => void submit(false)} disabled={busy}>{busy ? "Publishing…" : "Publish support request"}</PrimaryButton>}
+              <OutlineButton size="md" onClick={() => void submit(true)} disabled={busy}>Save draft</OutlineButton>
+              {step < 8 ? <PrimaryButton size="md" onClick={next}>Continue</PrimaryButton> : <PrimaryButton size="md" onClick={() => void submit(false)} disabled={busy}>{busy ? "Publishing…" : "Publish support request"}</PrimaryButton>}
             </div>
           </div>
         </Panel>

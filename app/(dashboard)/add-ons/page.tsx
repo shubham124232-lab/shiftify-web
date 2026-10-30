@@ -67,10 +67,10 @@ export default function AddOnsPage() {
             const c = copyOf(p);
             return (
               <section key={p.id} className={`flex flex-col rounded-xl border ${isOwned ? "border-[#c91355]" : BORDER} bg-white p-6`}>
-                <h2 className="text-lg">{c.name}</h2>
-                <p className="mt-1 font-display text-[26px] font-extrabold leading-tight">{money(p.amountAud)}<span className="text-sm font-semibold text-[#69707e]"> / month</span></p>
-                <p className="mt-3 flex-1 text-[13px] leading-relaxed text-[#525766]">{c.blurb}</p>
-                <p className="mt-3 text-xs text-[#69707e]">{annual ? `Annual: ${money(annual.amountAud)}. ` : ""}Requires Pro.{c.note}</p>
+                <h2 className="text-base">{c.name}</h2>
+                <p className="mt-1 font-display text-[29px] font-extrabold leading-tight">{money(p.amountAud)}<span className="text-xs font-normal text-[#69707e]"> / month</span></p>
+                <p className="mt-3 flex-1 text-sm leading-relaxed text-[#17181d]">{c.blurb}</p>
+                <p className="mt-3 text-sm text-[#69707e]">{annual ? `Annual: ${money(annual.amountAud)}. ` : ""}Requires Pro.{c.note}</p>
                 <div className="mt-5">
                   {isOwned ? (/speed/i.test(p.name) ? <OutlineButton href="/find/replacement-desk">Open replacement desk</OutlineButton> : <Chip tone="green">Active</Chip>)
                     : <PrimaryButton onClick={() => void add(p)} disabled={!hasPro || !!working}>{working === p.id ? "Adding…" : `Add ${c.name}`}</PrimaryButton>}
@@ -84,13 +84,13 @@ export default function AddOnsPage() {
 
       <section className={`flex flex-wrap items-center justify-between gap-5 rounded-xl border ${BORDER} bg-white p-6`}>
         <div className="max-w-[750px]">
-          <p className="text-[11px] font-bold uppercase tracking-[1px] text-[#c91355]">Speed tools · Separate optional add-on</p>
+          <p className="text-xs font-bold uppercase tracking-[1px] text-[#69707e]">Speed tools · Separate optional add-on</p>
           <h2 className="my-2 text-[22px]">Shift Blast SMS</h2>
-          <p className="text-[13px] leading-relaxed text-[#525766]">Send an active request to selected eligible Support Workers, Providers or both.</p>
-          <p className="mt-2 text-[13px] text-[#525766]"><strong className="font-semibold text-[#17181d]">Pro subscribers</strong> · Packages &amp; rates to be decided</p>
-          <p className="mt-2 text-xs text-[#69707e]">Separate from the existing Speed add-on. No Speed purchase is required. Ordinary matching continues without SMS.</p>
+          <p className="text-[13px] leading-relaxed text-[#17181d]">Send an active request to selected eligible Support Workers, Providers or both.</p>
+          <div className="mt-2 flex flex-wrap gap-2"><Chip tone={{ bg: "#fff0f5", color: "#c91355" }}>Pro subscribers</Chip><Chip tone="blue">Packages &amp; rates to be decided</Chip></div>
+          <p className="mt-2 text-[13px] text-[#69707e]">Separate from the existing Speed add-on. No Speed purchase is required. Ordinary matching continues without SMS.</p>
         </div>
-        <OutlineButton href="/shift-blast">Explore Shift Blast</OutlineButton>
+        <PrimaryButton href="/shift-blast">Explore Shift Blast</PrimaryButton>
       </section>
 
       <p className="text-xs text-[#69707e]">Prices shown include GST. Shift Blast has no final package or price. Pro, Growth and Speed are separate subscriptions; an add-on never grants participant authority.</p>

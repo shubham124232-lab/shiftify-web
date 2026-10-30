@@ -423,8 +423,8 @@ export default function ProfilePage() {
 
           {activeRole === UserRole.COORDINATOR && (
             <div className="rounded-xl border border-[#e4e6ed] bg-white">
-              <div className="border-b border-[#e4e6ed] px-6 py-4"><h2 className="m-0 text-base font-bold text-slate-900">Professional profile</h2></div>
-              <div className="grid grid-cols-1 gap-x-6 gap-y-4 p-6 md:grid-cols-2">
+              <div className="border-b border-[#e4e6ed] px-6 py-4"><h2 className="m-0 text-base font-extrabold text-[#17181d]">Professional profile</h2></div>
+              <div className="grid grid-cols-1 gap-x-6 gap-y-4 p-6 md:grid-cols-2 [&_label]:!mb-1.5 [&_label]:!text-[13px] [&_label]:!font-medium [&_label]:!text-[#17181d]">
                 <Field label="Full name *"><input className={twInp} value={name} onChange={e => setName(e.target.value)} /></Field>
                 <Field label="Work email *"><div className={`${twInp} flex items-center bg-slate-50 text-slate-600`}>{email || "—"}</div></Field>
                 <Field label="Work setup">
@@ -466,7 +466,7 @@ export default function ProfilePage() {
                 <div className="md:col-span-2">
                   <Field label="Professional introduction"><Textarea value={bio} onChange={setBio} placeholder="Helping participants find the right support…" /></Field>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-slate-700 md:col-span-2">
+                <label className="flex items-center gap-2 text-[13px] text-[#17181d] md:col-span-2">
                   <input type="checkbox" checked={acceptingEnq} onChange={e => setAcceptingEnq(e.target.checked)} />
                   Accepting enquiries from new participants
                 </label>
@@ -476,7 +476,7 @@ export default function ProfilePage() {
                 {success && <span className="ml-3 text-[13px] text-slate-600">Saved successfully</span>}
                 {error && <span className="ml-3 text-[13px] text-[var(--td-pink)]">{error}</span>}
               </div>
-              <div className="border-t border-[#e4e6ed] px-6 pt-4"><h2 className="m-0 text-base font-bold text-slate-900">Verification &amp; compliance</h2></div>
+              <div className="border-t border-[#e4e6ed] px-6 pt-4"><h2 className="m-0 text-base font-extrabold text-[#17181d]">Verification &amp; compliance</h2></div>
             </div>
           )}
 
@@ -850,11 +850,11 @@ export default function ProfilePage() {
         <div className="sc-workspace grid grid-cols-1 items-start gap-[22px]">
           {form}
           <Panel title="Participant enquiries">
-            <p className="text-sm leading-relaxed text-slate-600">
+            <p className="text-xs leading-relaxed text-[#69707e]">
               Participants may enquire through your public Support Coordination profile. A conversation does not establish
               authority to act. Connect the participant and obtain the required permissions first.
             </p>
-            <OutlineButton href="/coordinator-connections" className="mt-4">View enquiry</OutlineButton>
+            <OutlineButton href="/coordinator-connections" size="xs" className="mt-4">View enquiry</OutlineButton>
           </Panel>
         </div>
       </WorkspacePage>

@@ -209,15 +209,15 @@ export default function SubscriptionPage() {
       const locked = kind === 'ADD_ON' && (!paidBase || cancelled);
       return (
         <div key={plan.id} className={`flex flex-col rounded-xl border bg-white p-6 ${isCurrent ? 'border-brand-600' : 'border-[#e4e6ed]'}`}>
-          <p className="text-[11px] font-extrabold uppercase tracking-[1px] text-slate-500">
+          <p className="text-xs font-bold uppercase tracking-[1px] text-[#69707e]">
             {kind === 'BASE' ? 'Core membership' : 'Optional · requires Pro'}
           </p>
-          <p className="mt-2 text-lg font-extrabold text-slate-900">{short(plan)}</p>
-          <p className="mt-1 text-[26px] font-extrabold leading-tight text-slate-900">
+          <p className="mt-2 text-xl font-extrabold text-[#17181d]">{short(plan)}</p>
+          <p className="mt-1 text-[32px] font-extrabold leading-tight text-[#17181d]">
             {money(plan.amountAud)}
-            <span className="text-sm font-semibold text-slate-500"> / {isAnnual(plan.key) ? 'year' : 'month'}</span>
+            <span className="text-xs font-normal text-[#69707e]"> / {isAnnual(plan.key) ? 'year' : 'month'}</span>
           </p>
-          <ul className="mt-4 flex-1 space-y-1.5 text-sm text-slate-700">
+          <ul className="mt-4 flex-1 space-y-1.5 text-[13px] text-[#69707e]">
             {DEMO_COPY[stem(plan)].map(f => <li key={f} className="flex gap-2"><span className="text-brand-600">✓</span>{f}</li>)}
           </ul>
           <div className="mt-5">
@@ -278,36 +278,38 @@ export default function SubscriptionPage() {
           Prices include GST. Available Now is self-reported worker status, not a paid worker ranking. Rapid matching and ordinary replacement support are core features. Add-ons do not guarantee a match or faster care.
         </p>
 
-        <Panel title="Pay as you go" action={<WsPrimary href="/jobs/post">Start support request</WsPrimary>}>
-          <p className="text-sm font-semibold text-slate-900">Shift Pass · {money(allowance?.shiftPassPriceAud ?? 19.99)}</p>
-          <p className="mt-1 text-sm text-slate-700">Publish one new participant support request after the free actions are used. Request responses, messaging and resulting support management remain accessible.</p>
+        <Panel title="Pay as you go" action={<WsOutline href="/jobs/post">Start support request</WsOutline>}>
+          <p className="text-base font-extrabold text-[#17181d]">Shift Pass · {money(allowance?.shiftPassPriceAud ?? 19.99)}</p>
+          <p className="mt-1 text-sm text-[#69707e]">Publish one new participant support request after the free actions are used. Request responses, messaging and resulting support management remain accessible.</p>
         </Panel>
 
         <Panel title="Current membership">
-          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-            <div><dt className="text-slate-500">Access</dt><dd className="font-semibold text-slate-900">{currentLabel}</dd></div>
-            <div><dt className="text-slate-500">Billing cycle</dt><dd className="font-semibold text-slate-900">{base && paidBase && isAnnual(base.plan.key) ? 'annual' : 'monthly'}</dd></div>
-            <div><dt className="text-slate-500">Paid through</dt><dd className="font-semibold text-slate-900">{paidBase ? fmtDate(base!.currentPeriodEnd) : 'Not subscribed'}</dd></div>
-            <div><dt className="text-slate-500">Renewal</dt><dd className="font-semibold text-slate-900">{paidBase && !cancelled ? 'Automatic renewal' : 'No scheduled renewal'}</dd></div>
-            <div><dt className="text-slate-500">Add-ons</dt><dd className="font-semibold text-slate-900">{addOns.length ? addOns.map(a => a.plan.name).join(', ') : 'None'}</dd></div>
+          <dl className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-2">
+            <div><dt className="text-[#69707e]">Access</dt><dd className="text-[#17181d]">{currentLabel}</dd></div>
+            <div><dt className="text-[#69707e]">Billing cycle</dt><dd className="text-[#17181d]">{base && paidBase && isAnnual(base.plan.key) ? 'annual' : 'monthly'}</dd></div>
+            <div><dt className="text-[#69707e]">Paid through</dt><dd className="text-[#17181d]">{paidBase ? fmtDate(base!.currentPeriodEnd) : 'Not subscribed'}</dd></div>
+            <div><dt className="text-[#69707e]">Renewal</dt><dd className="text-[#17181d]">{paidBase && !cancelled ? 'Automatic renewal' : 'No scheduled renewal'}</dd></div>
+            <div><dt className="text-[#69707e]">Add-ons</dt><dd className="text-[#17181d]">{addOns.length ? addOns.map(a => a.plan.name).join(', ') : 'None'}</dd></div>
           </dl>
           {paidBase && <div className="mt-4"><WsOutline onClick={() => setManageOpen(true)}>Manage renewal</WsOutline></div>}
         </Panel>
 
         <Panel title="Platform receipts">
-          <p className="text-sm text-slate-600">Platform subscription and pass receipts will appear here. Support-service payments are arranged outside Shiftify.</p>
+          <p className="text-[13px] text-[#69707e]">Platform subscription and pass receipts will appear here. Support-service payments are arranged outside Shiftify.</p>
           <div className="mt-3"><BillingHistoryCard /></div>
         </Panel>
 
-        <Panel title="Shift Blast SMS" action={<WsOutline href="/shift-blast">Explore Shift Blast</WsOutline>}>
-          <p className="text-[11px] font-extrabold uppercase tracking-[1px] text-slate-500">Speed tools · separate optional add-on</p>
-          <p className="mt-2 text-sm text-slate-700">Send an active request to selected eligible Support Workers, Providers or both.</p>
-          <p className="mt-1 text-sm text-slate-700">Pro subscribers · Packages &amp; rates to be decided</p>
-          <p className="mt-1 text-xs text-slate-500">Separate from the existing Speed add-on. No Speed purchase is required. Ordinary matching continues without SMS.</p>
-        </Panel>
+        <div className="rounded-xl border border-[#e4e6ed] bg-white p-6">
+          <p className="text-xs font-bold uppercase tracking-[1px] text-[#69707e]">Speed tools · separate optional add-on</p>
+          <h2 className="m-0 mt-2 text-[22px] font-extrabold text-[#17181d]">Shift Blast SMS</h2>
+          <p className="mt-2 text-[13px] text-[#17181d]">Send an active request to selected eligible Support Workers, Providers or both.</p>
+          <div className="mt-2 flex flex-wrap gap-2"><Chip tone={{ bg: "#fff0f5", color: "#c91355" }}>Pro subscribers</Chip><Chip tone="blue">Packages &amp; rates to be decided</Chip></div>
+          <p className="mt-2 text-[13px] text-[#69707e]">Separate from the existing Speed add-on. No Speed purchase is required. Ordinary matching continues without SMS.</p>
+          <div className="mt-4"><WsPrimary href="/shift-blast">Explore Shift Blast</WsPrimary></div>
+        </div>
 
         <Panel title="Add-on renewal dates">
-          <p className="text-sm text-slate-600">{addOns.length ? addOns.map(a => `${a.plan.name.replace(/ add-on$/i, '')} · ${a.cancelledAt ? `Ends ${fmtDate(a.currentPeriodEnd)}` : 'Active · Existing paid term'}`).join(' | ') : 'No active add-ons.'}</p>
+          <p className="text-[13px] text-[#69707e]">{addOns.length ? addOns.map(a => `${a.plan.name.replace(/ add-on$/i, '')} · ${a.cancelledAt ? `Ends ${fmtDate(a.currentPeriodEnd)}` : 'Active · Existing paid term'}`).join(' | ') : 'No active add-ons.'}</p>
         </Panel>
         <p className="text-[11px] text-slate-500">Test mode — changes take effect immediately. Stripe billing will be connected in Phase 2.</p>
 

@@ -33,15 +33,15 @@ export default function ActionHistoryPage() {
         {allowance === undefined ? <Empty>Loading…</Empty> : (
           <div className="space-y-4">
             <p className="flex items-baseline gap-3">
-              <span className="font-display text-[44px] font-extrabold leading-none text-[#c91355]">{unlimited ? "∞" : remaining}</span>
-              <span className="text-[13px] text-[#69707e]">{unlimited ? "Unlimited eligible publishing on your plan" : `of ${limit} actions remaining`}</span>
+              <span className="font-display text-[46px] font-bold leading-none text-[#bd1952]">{unlimited ? "∞" : remaining}</span>
+              <span className="text-[15px] text-[#69707e]">{unlimited ? "Unlimited eligible publishing on your plan" : `of ${limit} actions remaining`}</span>
             </p>
             {!unlimited && (
               <div className="h-1 max-w-[420px] rounded-full bg-[#f1f3f7]">
                 <div className="h-1 rounded-full bg-[#c91355]" style={{ width: `${Math.max(0, Math.min(100, (remaining / limit) * 100))}%` }} />
               </div>
             )}
-            <p className="text-[13px]">No expiry. No monthly reset. One allowance across your participant portfolio.</p>
+            <p className="text-sm">No expiry. No monthly reset. One allowance across your participant portfolio.</p>
             {!unlimited && remaining <= 0 && <Note>Your next new publication needs Pro or a ${(allowance?.shiftPassPriceAud ?? 19.99).toFixed(2)} Shift Pass. Existing work and messages remain accessible.</Note>}
             {unlimited && <Note>Pro includes unlimited eligible publishing. Your unused introductory balance is not spent while Pro is active.</Note>}
           </div>

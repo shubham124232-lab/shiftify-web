@@ -67,7 +67,7 @@ export function CoordinatorHelpTickets() {
         <Panel title="Raise a ticket">
           {done ? (
             <div>
-              <p className="text-sm font-bold text-slate-900">Ticket {done} submitted</p>
+              <p className="text-sm font-bold text-[#17181d]">Ticket {done} submitted</p>
               <p className="mt-1 text-sm text-slate-600">Quote this reference if you contact support. You can follow its status under My tickets.</p>
               <OutlineButton onClick={() => { setDone(null); setRaising(false); }} className="mt-3">Done</OutlineButton>
             </div>
@@ -98,7 +98,7 @@ export function CoordinatorHelpTickets() {
             {tickets.map((t) => (
               <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-900">{t.reference} · {t.subject}</p>
+                  <p className="truncate text-sm font-bold text-[#17181d]">{t.reference} · {t.subject}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Chip tone="slate">{t.category}</Chip>
                     <Chip tone={STATUS[t.status]?.tone ?? "slate"}>{STATUS[t.status]?.label ?? t.status}</Chip>

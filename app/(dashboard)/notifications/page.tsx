@@ -168,7 +168,7 @@ export default function NotificationsPage() {
         actions={<OutlineButton onClick={markAllRead} disabled={unreadCount === 0}>Mark all read</OutlineButton>}
       >
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Panel title="Your notifications" bodyClassName="px-5" action={<OutlineButton href="/settings">Preferences</OutlineButton>}>
+        <Panel title="Your notifications" bodyClassName="px-5">
           {loading ? <Empty>Loading…</Empty> : notifs.length === 0 ? <Empty>No notifications yet</Empty> : (
             <div className="divide-y divide-[#e4e6ed]">
               {notifs.map((n) => (

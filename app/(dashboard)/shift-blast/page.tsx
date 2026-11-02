@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useCoordinatorPlan } from "@/components/coordinator/useCoordinatorPlan";
 import {
   WorkspacePage, Panel, Note, PrimaryButton, OutlineButton, Empty, fieldClass, BORDER,
   useCoordinatorParticipants, shortName, when,
@@ -24,6 +25,11 @@ export default function ShiftBlastPage() {
   const [radius, setRadius] = useState(10);
   const [reviewing, setReviewing] = useState(false);
   const [history, setHistory] = useState<Blast[]>([]);
+
+  // Shift Blast is a Pro-subscriber tool; without Pro the page shows the "Available with Pro" gate.
+  const plan = useCoordinatorPlan();
+  const hasPro = plan ? plan.hasPro : null;
+  const [availableNow, setAvailableNow] = useState(false);
 
   useEffect(() => {
     api.get<{ jobs: Job[] }>("/jobs/my").then((r) => setJobs((r.jobs ?? []).filter((j) => j.status === "OPEN"))).catch(() => setJobs([]));
@@ -49,7 +55,13 @@ export default function ShiftBlastPage() {
     >
       <Note>Interactive demonstration only. No SMS is sent, no real package is active and no charge is taken. Rates and packages are still to be decided.</Note>
 
-      <Panel title="Choose a request">
+      {hasPro === false && (
+        <Panel title="Available with Pro" action={<PrimaryButton size="md" href="/subscription">View Pro</PrimaryButton>}>
+          <p className="text-sm text-[#17181d]">Shift Blast is a separate optional add-on under Speed tools. It does not require the existing Speed add-on. You can continue ordinary matching under your current access.</p>
+        </Panel>
+      )}
+
+      {hasPro && <Panel title="Choose a request">
         <div className="space-y-5">
           <label className="block space-y-1.5 text-xs text-[#69707e]">Active participant request *
             <select className={`${fieldClass} w-full`} value={jobId} onChange={(e) => { setJobId(e.target.value); setReviewing(false); }}>
@@ -82,7 +94,9 @@ export default function ShiftBlastPage() {
             </div>
           </div>
 
-          <p className="text-xs text-[#69707e]">Available Now filtering is an existing Speed feature. Ordinary eligible SMS recipients remain available without Speed.</p>
+          {plan?.hasSpeed
+            ? <label className="flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" checked={availableNow} onChange={(e) => setAvailableNow(e.target.checked)} />Filter to Available Now professionals</label>
+            : <p className="text-xs text-[#69707e]">Available Now filtering is an existing Speed feature. Ordinary eligible SMS recipients remain available without Speed.</p>}
 
           {reviewing && chosen ? (
             <div className={`space-y-3 rounded-lg border ${BORDER} bg-[#f8f9fb] p-4 text-[13px]`}>
@@ -97,7 +111,7 @@ export default function ShiftBlastPage() {
             <PrimaryButton onClick={() => setReviewing(true)} disabled={!chosen}>Review eligible recipients</PrimaryButton>
           )}
         </div>
-      </Panel>
+      </Panel>}
 
       <Panel title="Recent simulated blasts">
         {!history.length ? <Empty>No simulated SMS outreach recorded.</Empty> : (

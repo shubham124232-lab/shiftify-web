@@ -78,6 +78,7 @@ export default function SubscriptionPage() {
   const [working,    setWorking]    = useState<string | null>(null);
   const [error,      setError]      = useState<string | null>(null);
   const [notice,     setNotice]     = useState<string | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!activeRole) return;
@@ -189,87 +190,154 @@ export default function SubscriptionPage() {
   const shiftPassCopy = SHIFT_PASS_COPY[activeRole ?? ''];
   const canBuyPass = allowance?.shiftPassPriceAud != null && shiftPassCopy;
 
-  // Support Coordinator workspace layout — same plan / add-on / Shift Pass actions as below.
+  // Support Coordinator workspace layout (approved SC demo) — same plan / add-on / Shift Pass actions as below.
   if (activeRole === 'COORDINATOR') {
+    // Demo copy per plan; DB feature strings are not the approved wording.
+    const DEMO_COPY: Record<string, string[]> = {
+      pro: ['Unlimited genuine support-request posts', 'Multiple-participant workspace', 'Response review, shortlists and messaging', 'Core matching and replacement management', 'Weekly calendar and coordination tools'],
+      growth: ['Request-specific Direct Invite', 'Broader professional sourcing workflow', 'Expanded public profile presentation'],
+      speed: ['Available Now discovery filter', 'Focused replacement workspace', 'Saved urgent sourcing preferences'],
+    };
+    const stem = (p: ApiPlan) => (/growth/i.test(p.name) ? 'growth' : /speed/i.test(p.name) ? 'speed' : 'pro');
+    const short = (p: ApiPlan) => (/growth/i.test(p.name) ? 'Growth' : /speed/i.test(p.name) ? 'Speed' : 'Shiftify Pro');
+    const ORDER = ['pro', 'growth', 'speed'];
+    const ownedSub = (plan: ApiPlan) => addOns.find(a => a.plan.key.replace(/_ANNUAL$/, '') === plan.key.replace(/_ANNUAL$/, ''));
+    const removeAddOn = (sub: Sub) => run('rm-' + sub.id, async () => { await api.post(`/subscriptions/add-on/${sub.id}/cancel`, {}); },
+      `${sub.plan.name} will end at the close of its paid period.`);
     const planCard = (plan: ApiPlan, kind: 'BASE' | 'ADD_ON') => {
       const isCurrent = kind === 'BASE' ? base?.plan.key === plan.key && !cancelled : ownedAddOnStems.has(plan.key.replace(/_ANNUAL$/, ''));
       const locked = kind === 'ADD_ON' && (!paidBase || cancelled);
-      const features = (plan.features ?? []).filter(f => !/^(Billed annually|Requires)/.test(f));
       return (
         <div key={plan.id} className={`flex flex-col rounded-xl border bg-white p-6 ${isCurrent ? 'border-brand-600' : 'border-[#e4e6ed]'}`}>
-          <p className="text-[11px] font-extrabold uppercase tracking-[1px] text-slate-500">
-            {kind === 'BASE' ? (isFree(plan) ? 'Free' : 'Core membership') : `Optional · requires ${ADD_ON_REQUIRES.COORDINATOR.replace('Shiftify ', '')}`}
+          <p className="text-xs font-bold uppercase tracking-[1px] text-[#69707e]">
+            {kind === 'BASE' ? 'Core membership' : 'Optional · requires Pro'}
           </p>
-          <p className="mt-2 text-lg font-extrabold text-slate-900">{plan.name}</p>
-          <p className="mt-1 text-[26px] font-extrabold leading-tight text-slate-900">
-            {isFree(plan) ? 'Free' : money(plan.amountAud)}
-            {!isFree(plan) && <span className="text-sm font-semibold text-slate-500"> / {isAnnual(plan.key) ? 'year' : 'month'}</span>}
+          <p className="mt-2 text-xl font-extrabold text-[#17181d]">{short(plan)}</p>
+          <p className="mt-1 text-[32px] font-extrabold leading-tight text-[#17181d]">
+            {money(plan.amountAud)}
+            <span className="text-xs font-normal text-[#69707e]"> / {isAnnual(plan.key) ? 'year' : 'month'}</span>
           </p>
-          {features.length > 0 && (
-            <ul className="mt-4 flex-1 space-y-1.5 text-sm text-slate-700">
-              {features.map(f => <li key={f} className="flex gap-2"><span className="text-brand-600">✓</span>{f}</li>)}
-            </ul>
-          )}
-          {locked && !isCurrent && <p className="mt-3 text-xs text-brand-600">Requires an active {ADD_ON_REQUIRES.COORDINATOR} subscription.</p>}
+          <ul className="mt-4 flex-1 space-y-1.5 text-[13px] text-[#69707e]">
+            {DEMO_COPY[stem(plan)].map(f => <li key={f} className="flex gap-2"><span className="text-brand-600">✓</span>{f}</li>)}
+          </ul>
           <div className="mt-5">
             {isCurrent
               ? (kind === 'BASE' && paidBase
-                  ? <WsOutline onClick={cancelRenewal} disabled={working === 'cancel'} className="w-full">{working === 'cancel' ? 'Cancelling…' : 'Manage subscription · Cancel renewal'}</WsOutline>
-                  : <Chip tone="green">Active</Chip>)
+                  ? <WsOutline onClick={() => setManageOpen(true)} className="w-full">Manage subscription</WsOutline>
+                  : kind === 'ADD_ON' && ownedSub(plan)
+                    ? (ownedSub(plan)!.cancelledAt
+                        ? <Chip tone="slate">Ends {fmtDate(ownedSub(plan)!.currentPeriodEnd)}</Chip>
+                        : <WsOutline onClick={() => removeAddOn(ownedSub(plan)!)} disabled={working === 'rm-' + ownedSub(plan)!.id} className="w-full">{working === 'rm-' + ownedSub(plan)!.id ? 'Removing…' : 'Remove at renewal'}</WsOutline>)
+                    : <Chip tone="green">Active</Chip>)
               : <WsPrimary
                   className="w-full"
                   disabled={!!working || locked}
                   onClick={() => (kind === 'BASE' ? selectPlan(plan) : selectAddOn(plan))}
                 >
-                  {working === plan.id ? 'Working…' : kind === 'ADD_ON' ? 'Add' : base ? 'Switch to this plan' : 'Choose plan'}
+                  {working === plan.id ? 'Working…' : kind === 'ADD_ON' ? `Add ${short(plan)}` : 'Choose Pro'}
                 </WsPrimary>}
           </div>
         </div>
       );
     };
+    const paidPlans = [...basePlans.filter(p => !isFree(p)), ...addOnPlans].sort((x, y) => ORDER.indexOf(stem(x)) - ORDER.indexOf(stem(y)));
+    const currentLabel = !base || isFree(base.plan)
+      ? (allowance && allowance.remaining <= 0 && allowance.unconsumedShiftPass ? 'Pay-as-you-go' : 'Introductory')
+      : base.plan.name;
 
     return (
       <WorkspacePage title="Subscription & Billing" description="Choose the access that fits your coordination work.">
         {error && <ErrorNote>{error}</ErrorNote>}
         {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2.5 text-[13px] text-slate-800">
-          <span>
-            {base
-              ? `${base.plan.name} · ${isFree(base.plan) ? 'Free' : isAnnual(base.plan.key) ? 'Annual membership' : 'Monthly membership'}`
-              : 'No active plan — choose one below. Existing requests, connections, messages and confirmed work stay accessible.'}
-            {paidBase && (cancelled ? ` · Paid through ${fmtDate(base!.currentPeriodEnd)}, will not renew` : ` · Renews ${fmtDate(base!.currentPeriodEnd)}`)}
-            {addOns.map(a => ` · + ${a.plan.name}`).join('')}
-          </span>
-          {showAllowance && allowance && <span className="font-semibold">{allowance.remaining} / {allowance.limit} free support-request posts remaining · No expiry</span>}
-        </div>
+        {paidBase && base && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2.5 text-[13px] text-slate-800">
+            <span>{base.status === 'EXPIRED' ? 'Subscription ended' : `${base.plan.name} · ${isAnnual(base.plan.key) ? 'Annual' : 'Monthly'} membership`}</span>
+            <span className="flex items-center gap-3"><span>How it works</span><WsOutline href="/subscription">{base.status === 'EXPIRED' ? 'View plans' : 'Manage plan'}</WsOutline></span>
+          </div>
+        )}
+        {allowance && showAllowance && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2.5 text-[13px] text-slate-800">
+            <span>{allowance.remaining <= 0 && allowance.unconsumedShiftPass
+              ? `Pay-as-you-go · ${money(allowance.shiftPassPriceAud ?? 19.99)} per request`
+              : `${allowance.remaining} / ${allowance.limit} free support-request posts remaining · No expiry`}</span>
+            <span className="flex items-center gap-3"><span>How it works</span><WsOutline href="/subscription">View plans</WsOutline></span>
+          </div>
+        )}
 
         {hasAnnual && (
           <SubTabs items={(['MONTHLY', 'ANNUAL'] as Billing[]).map(b => ({ label: b === 'MONTHLY' ? 'Monthly' : 'Annual · save 35%', active: billing === b, onClick: () => setBilling(b) }))} />
         )}
 
-        {(basePlans.length > 0 || addOnPlans.length > 0) && (
+        {paidPlans.length > 0 && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {basePlans.map(p => planCard(p, 'BASE'))}
-            {addOnPlans.map(p => planCard(p, 'ADD_ON'))}
+            {paidPlans.map(p => planCard(p, p.isAddOn ? 'ADD_ON' : 'BASE'))}
           </div>
         )}
-        {!basePlans.every(isFree) && (
-          <p className="text-xs leading-relaxed text-slate-500">
-            Plans renew automatically each {periodWord} until cancelled. Cancellation takes effect at the end of the paid period and access continues until then.
-            Paying provides access to Shiftify&apos;s technology and marketplace; it does not guarantee responses or a confirmed worker, provider or shift.
-          </p>
-        )}
+        <p className="text-xs leading-relaxed text-slate-500">
+          Prices include GST. Available Now is self-reported worker status, not a paid worker ranking. Rapid matching and ordinary replacement support are core features. Add-ons do not guarantee a match or faster care.
+        </p>
 
-        {canBuyPass && (
-          <Panel title="Pay as you go" action={<WsPrimary onClick={buyShiftPass} disabled={!!working}>{working === 'shift-pass' ? 'Purchasing…' : `Buy Shift Pass · ${money(allowance!.shiftPassPriceAud!)}`}</WsPrimary>}>
-            <p className="text-sm text-slate-700">{shiftPassCopy}</p>
-            <p className="mt-1 text-xs text-slate-500">One-time payment, no subscription. Activity that follows from the action stays free.</p>
-          </Panel>
-        )}
+        <Panel title="Pay as you go" action={<WsOutline href="/jobs/post">Start support request</WsOutline>}>
+          <p className="text-base font-extrabold text-[#17181d]">Shift Pass · {money(allowance?.shiftPassPriceAud ?? 19.99)}</p>
+          <p className="mt-1 text-sm text-[#69707e]">Publish one new participant support request after the free actions are used. Request responses, messaging and resulting support management remain accessible.</p>
+        </Panel>
 
-        <BillingHistoryCard />
+        <Panel title="Current membership">
+          <dl className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-2">
+            <div><dt className="text-[#69707e]">Access</dt><dd className="text-[#17181d]">{currentLabel}</dd></div>
+            <div><dt className="text-[#69707e]">Billing cycle</dt><dd className="text-[#17181d]">{base && paidBase && isAnnual(base.plan.key) ? 'annual' : 'monthly'}</dd></div>
+            <div><dt className="text-[#69707e]">Paid through</dt><dd className="text-[#17181d]">{paidBase ? fmtDate(base!.currentPeriodEnd) : 'Not subscribed'}</dd></div>
+            <div><dt className="text-[#69707e]">Renewal</dt><dd className="text-[#17181d]">{paidBase && !cancelled ? 'Automatic renewal' : 'No scheduled renewal'}</dd></div>
+            <div><dt className="text-[#69707e]">Add-ons</dt><dd className="text-[#17181d]">{addOns.length ? addOns.map(a => a.plan.name).join(', ') : 'None'}</dd></div>
+          </dl>
+          {paidBase && <div className="mt-4"><WsOutline onClick={() => setManageOpen(true)}>Manage renewal</WsOutline></div>}
+        </Panel>
+
+        <Panel title="Platform receipts">
+          <p className="text-[13px] text-[#69707e]">Platform subscription and pass receipts will appear here. Support-service payments are arranged outside Shiftify.</p>
+          <div className="mt-3"><BillingHistoryCard /></div>
+        </Panel>
+
+        <div className="rounded-xl border border-[#e4e6ed] bg-white p-6">
+          <p className="text-xs font-bold uppercase tracking-[1px] text-[#69707e]">Speed tools · separate optional add-on</p>
+          <h2 className="m-0 mt-2 text-[22px] font-extrabold text-[#17181d]">Shift Blast SMS</h2>
+          <p className="mt-2 text-[13px] text-[#17181d]">Send an active request to selected eligible Support Workers, Providers or both.</p>
+          <div className="mt-2 flex flex-wrap gap-2"><Chip tone={{ bg: "#fff0f5", color: "#c91355" }}>Pro subscribers</Chip><Chip tone="blue">Packages &amp; rates to be decided</Chip></div>
+          <p className="mt-2 text-[13px] text-[#69707e]">Separate from the existing Speed add-on. No Speed purchase is required. Ordinary matching continues without SMS.</p>
+          <div className="mt-4"><WsPrimary href="/shift-blast">Explore Shift Blast</WsPrimary></div>
+        </div>
+
+        <Panel title="Add-on renewal dates">
+          <p className="text-[13px] text-[#69707e]">{addOns.length ? addOns.map(a => `${a.plan.name.replace(/ add-on$/i, '')} · ${a.cancelledAt ? `Ends ${fmtDate(a.currentPeriodEnd)}` : 'Active · Existing paid term'}`).join(' | ') : 'No active add-ons.'}</p>
+        </Panel>
         <p className="text-[11px] text-slate-500">Test mode — changes take effect immediately. Stripe billing will be connected in Phase 2.</p>
+
+        {manageOpen && (
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setManageOpen(false)}>
+            <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-base font-extrabold text-slate-900">Manage renewal</h3>
+                <button type="button" aria-label="Close" className="text-xl leading-none text-slate-500" onClick={() => setManageOpen(false)}>×</button>
+              </div>
+              <p className="mt-3 text-sm text-slate-600">Changes take effect at the end of the paid period. Access continues until then, and existing requests, messages and confirmed support stay accessible.</p>
+              <div className="mt-4 divide-y divide-[#e4e6ed] text-sm">
+                {base && paidBase && (
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <span><strong>{base.plan.name}</strong><br /><span className="text-xs text-slate-500">{cancelled ? `Ends ${fmtDate(base.currentPeriodEnd)}` : 'Automatic renewal'}</span></span>
+                    {!cancelled && <WsOutline onClick={() => { setManageOpen(false); cancelRenewal(); }}>Cancel everything</WsOutline>}
+                  </div>
+                )}
+                {addOns.map(a => (
+                  <div key={a.id} className="flex items-center justify-between gap-3 py-3">
+                    <span><strong>{a.plan.name}</strong><br /><span className="text-xs text-slate-500">{a.cancelledAt ? `Ends ${fmtDate(a.currentPeriodEnd)}` : 'Automatic renewal'}</span></span>
+                    {!a.cancelledAt && <WsOutline onClick={() => { setManageOpen(false); removeAddOn(a); }}>Remove at renewal</WsOutline>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </WorkspacePage>
     );
   }

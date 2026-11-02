@@ -122,7 +122,7 @@ export default function OrganisationTeamPage() {
               m.role,
               m.access.length ? m.access.map(nameOf).join(", ") : "None yet",
               <Chip key="s" tone="slate">Invited</Chip>,
-              <OutlineButton key="a" onClick={() => save(members.filter((_, j) => j !== i))} className="!min-h-[32px] !py-1.5">Remove</OutlineButton>,
+              <OutlineButton key="a" onClick={() => save(members.filter((_, j) => j !== i))} size="xs">Remove</OutlineButton>,
             ]),
           ]}
         />

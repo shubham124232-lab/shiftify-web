@@ -4,7 +4,6 @@
 // Same /refer-and-earn/me data as the Provider page.
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { api } from "@/lib/api";
 import {
   WorkspacePage, Panel, Chip, Empty, ErrorNote, OutlineButton, PrimaryButton, BORDER,
@@ -41,18 +40,18 @@ export default function CoordinatorReferAndEarnPage() {
   return (
     <WorkspacePage title="Refer & Earn" description="Help more independent professionals join Shiftify.">
       {error && <ErrorNote>{error}</ErrorNote>}
-      {!data ? (!error && <Empty>Loading…</Empty>) : (
+      {!data ? (!error && <Empty>Loading…</Empty>) : !data.eligible ? (
+        <Panel title="Refer & Earn is for subscribers">
+          <p className="m-0 text-sm text-slate-600">Activate Pro to earn referral rewards. Free, Shift Pass and pay-as-you-go users do not earn rewards.</p>
+          <PrimaryButton href="/subscription" className="mt-4">View Pro subscription</PrimaryButton>
+        </Panel>
+      ) : (
         <>
-          {!data.eligible && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              {data.ineligibleReason} <Link href="/subscription" className="font-semibold underline">View plans</Link>
-            </div>
-          )}
           <div className="grid grid-cols-1 gap-[22px] md:grid-cols-2">
-            <Panel title={data.rewardUnlocked ? "Your free Pro month is unlocked" : "Your progress"}>
+            <Panel title={data.rewardUnlocked ? "Your free Pro month is unlocked" : `Invite ${data.target} professionals. Get your next Pro month free.`}>
               <p className="text-sm text-slate-600">One combined counter across Providers, Independent Support Workers and Support Coordinators.</p>
               <p className="mt-4 flex items-baseline gap-2">
-                <span className="text-[30px] font-extrabold leading-none text-slate-900">{data.qualified}</span>
+                <span className="text-[30px] font-extrabold leading-none text-[#17181d]">{data.qualified}</span>
                 <span className="text-sm font-semibold text-slate-500">/ {data.target} qualifying registrations</span>
               </p>
               <div className="mt-3 h-1 w-full max-w-md rounded-full bg-slate-100">
@@ -67,7 +66,7 @@ export default function CoordinatorReferAndEarnPage() {
             </Panel>
             <Panel title="Your referral code">
               <div className="flex flex-wrap items-center gap-3">
-                <span className={`rounded-lg border ${BORDER} bg-slate-50 px-3 py-3 font-mono text-lg font-bold tracking-[3px] text-slate-900`}>{data.code}</span>
+                <span className={`rounded-lg border ${BORDER} bg-slate-50 px-3 py-3 font-mono text-lg font-bold tracking-[3px] text-[#17181d]`}>{data.code}</span>
                 <OutlineButton onClick={() => void copy("code")}>{copied === "code" ? "Copied ✓" : "Copy code"}</OutlineButton>
               </div>
               <PrimaryButton onClick={() => void copy("link")} className="mt-4">{copied === "link" ? "Link copied ✓" : "Copy referral link"}</PrimaryButton>
@@ -77,10 +76,11 @@ export default function CoordinatorReferAndEarnPage() {
           <Panel title="Referral activity" bodyClassName="px-5">
             {!data.referrals.length ? <Empty>No referrals yet. Share your code or link to get started.</Empty> : (
               <div className="divide-y divide-[#e4e6ed]">
+                <div className="grid grid-cols-[1fr_auto] gap-3 py-3 text-[11px] font-bold text-[#69707e]"><span>Referred professional</span><span>Role · Registration status</span></div>
                 {data.referrals.map((r) => (
                   <div key={r.id} className="flex items-center justify-between gap-3 py-4">
                     <div>
-                      <p className="text-sm font-bold text-slate-900">{r.name}</p>
+                      <p className="text-sm font-bold text-[#17181d]">{r.name}</p>
                       <p className="mt-1 text-xs text-slate-500">{r.role} · {new Date(r.createdAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}{r.reason ? ` · ${r.reason}` : ""}</p>
                     </div>
                     <Chip tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Chip>
@@ -89,6 +89,9 @@ export default function CoordinatorReferAndEarnPage() {
               </div>
             )}
           </Panel>
+          <p className="text-xs leading-relaxed text-slate-500">
+            Only active subscribed referrers earn rewards. Free, Shift Pass and pay-as-you-go accounts do not earn. Self-referrals, duplicate identities, internal / managed workers, extra branches and Plan Managers do not count. One code or promotional offer per first subscription. Rewards cannot be exchanged for cash. Annual reward application is reviewed separately; annual membership is not shortened automatically.
+          </p>
         </>
       )}
     </WorkspacePage>

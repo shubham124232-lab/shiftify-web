@@ -126,14 +126,13 @@ function navForRole(role: string, managed = false): RoleNav {
         account: [
           { href: "/profile",              label: "Profile & enquiries",       icon: User },
           { href: "/organisation-team",    label: "Organisation & team",       icon: Building2 },
-          // Required documents are a submission gate for Coordinators, so Documents stays reachable.
           { href: "/documents",            label: "Documents",                 icon: FileText },
-          { href: "/reports",              label: "Reports",                   icon: BarChart3 },
+          { href: "/reports",              label: "Reports",                   icon: BarChart2 },
           { href: "/subscription",         label: "Subscription & billing",    icon: CreditCard },
-          { href: "/add-ons",              label: "Add-ons",                   icon: Layers },
-          { href: "/shift-blast",          label: "Shift Blast SMS",           icon: Megaphone },
+          { href: "/add-ons",              label: "Add-ons",                   icon: Plus },
+          { href: "/shift-blast",          label: "Shift Blast SMS",           icon: Send },
           { href: "/action-history",       label: "Free action history",       icon: Clock },
-          NOTIFICATIONS,
+          { href: "/notifications",        label: "Notifications",             icon: Bell },
           { href: "/help-safety",          label: "Help & tickets",            icon: LifeBuoy },
           { href: "/settings",             label: "Settings",                  icon: Settings },
         ],
@@ -188,6 +187,8 @@ export function AppSidebar() {
 
   const isProvider = user?.activeRole === "PROVIDER";
   const isCoordinator = user?.activeRole === "COORDINATOR";
+  // Demo: "Account & tools" stays collapsed unless one of its pages is showing.
+  const coordAccountOpen = ["/profile", "/organisation-team", "/documents", "/reports", "/subscription", "/add-ons", "/shift-blast", "/action-history", "/notifications", "/help-safety", "/settings"].some((p) => (pathname ?? "").startsWith(p));
   // Provider and Coordinator workspaces share the flat demo menu style.
   const isWorkspace = isProvider || isCoordinator;
   // The workspace menus are always expanded (demo shell has no collapse control).
@@ -291,7 +292,7 @@ export function AppSidebar() {
             <Link
               href="/jobs/post"
               onClick={mobile ? () => setMobileOpen(false) : undefined}
-              className="mb-5 flex min-h-[44px] items-center justify-center rounded-lg bg-[#c91355] px-3 text-sm font-bold text-white hover:bg-[#a90f47]"
+              className="mb-5 flex min-h-[44px] items-center justify-center rounded-lg bg-[#c91355] px-3 text-[13px] font-semibold text-white hover:bg-[#a90f47]"
             >
               Post Support Request
             </Link>
@@ -322,7 +323,7 @@ export function AppSidebar() {
           </div>
           )}
           {isCoordinator ? (
-            <details className="sc-account-tools" open>
+            <details key={String(coordAccountOpen)} className="sc-account-tools" open={coordAccountOpen}>
               <summary><Sun className="h-[18px] w-[18px]" strokeWidth={1.7} /> Account &amp; tools</summary>
               <ul className="m-0 list-none p-0">
                 {nav.account.map(item => <NavLink key={item.href} item={item} compact onClick={mobile ? () => setMobileOpen(false) : undefined} />)}

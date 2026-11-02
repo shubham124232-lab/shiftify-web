@@ -58,13 +58,13 @@ export default function CoordinatorSettingsPage() {
               </label>
             ))}
             <label className="block space-y-1.5">
-              <span className="text-xs text-[#69707e]">Display time zone</span>
+              <span className="text-[13px] font-medium text-[#17181d]">Display time zone</span>
               <select className={`${fieldClass} w-full`} value={zone} onChange={(e) => { setZone(e.target.value); setSaved(false); }}>
                 {ZONES.map((z) => <option key={z}>{z}</option>)}
               </select>
             </label>
             <div className="flex items-center gap-3">
-              <PrimaryButton type="submit" disabled={saving}>{saving ? "Saving…" : "Save preferences"}</PrimaryButton>
+              <PrimaryButton size="md" type="submit" disabled={saving}>{saving ? "Saving…" : "Save preferences"}</PrimaryButton>
               {saved && <span className="text-xs text-emerald-700">Preferences saved.</span>}
             </div>
           </form>
@@ -73,10 +73,10 @@ export default function CoordinatorSettingsPage() {
 
       <Panel title="Account">
         <div className="flex flex-wrap gap-2">
-          <OutlineButton href="/profile">My profile</OutlineButton>
-          <OutlineButton href="/subscription">Subscription and billing</OutlineButton>
-          <OutlineButton href="/jobs/alerts">Saved searches and alerts</OutlineButton>
-          <OutlineButton href="/help-safety">Help and Tickets</OutlineButton>
+          <OutlineButton size="md" href="/profile">My profile</OutlineButton>
+          <OutlineButton size="md" href="/subscription">Subscription and billing</OutlineButton>
+          <OutlineButton size="md" href="/jobs/alerts">Saved searches and alerts</OutlineButton>
+          <OutlineButton size="md" href="/help-safety">Help and Tickets</OutlineButton>
         </div>
       </Panel>
     </WorkspacePage>

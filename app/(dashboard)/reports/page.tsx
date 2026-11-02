@@ -75,7 +75,7 @@ export default function CoordinatorReportsPage() {
               <strong key="n" className="font-semibold">{r.name}</strong>,
               r.open,
               r.gaps,
-              <OutlineButton key="a" href={`/participants/${r.id}?source=${r.source}`} className="!min-h-[32px] !py-1.5">Open case</OutlineButton>,
+              <OutlineButton key="a" href={`/participants/${r.id}?source=${r.source}`} size="xs">Open case</OutlineButton>,
             ])}
           />
         )}

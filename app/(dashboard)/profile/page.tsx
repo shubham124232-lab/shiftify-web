@@ -118,6 +118,14 @@ export default function ProfilePage() {
   const [availabilityType,       setAvailabilityType]       = useState("");
   const [maxParticipantLoad,     setMaxParticipantLoad]     = useState("");
   const [orgInviteCode,          setOrgInviteCode]          = useState<string | null>(null);
+  // Demo "Professional profile" fields
+  const [postcode,       setPostcode]       = useState("");
+  const [stateAu,        setStateAu]        = useState("");
+  const [coordLevel,     setCoordLevel]     = useState("");
+  const [languagesText,  setLanguagesText]  = useState("");
+  const [serviceMode,    setServiceMode]    = useState("");
+  const [previewOpen,    setPreviewOpen]    = useState(false);
+  const [acceptingEnq,   setAcceptingEnq]   = useState(true);
   const [generatingCode,         setGeneratingCode]         = useState(false);
 
   // ── Avatar ────────────────────────────────────────────────────────────────
@@ -211,6 +219,12 @@ export default function ProfilePage() {
         setAvailabilityType(p.availabilityType ?? "");
         setMaxParticipantLoad(p.maxParticipantLoad != null ? String(p.maxParticipantLoad) : "");
         setOrgInviteCode(p.orgInviteCode ?? null);
+        setPostcode((u as any).defaultPostcode ?? "");
+        setStateAu((u as any).defaultState ?? "");
+        setCoordLevel(Array.isArray(p.supportCoordinationLevel) ? (p.supportCoordinationLevel[0] ?? "") : "");
+        setLanguagesText(Array.isArray(p.languages) ? p.languages.join(", ") : "");
+        setServiceMode(p.serviceMode ?? "");
+        setAcceptingEnq(p.isPubliclyListed ?? true);
       })
       .catch(() => {})
       .finally(() => setPageLoading(false));
@@ -259,6 +273,10 @@ export default function ProfilePage() {
         name:          name.trim()   || undefined,
         phone:         phone.trim()  || undefined,
         defaultSuburb: suburb.trim() || undefined,
+        ...(activeRole === UserRole.COORDINATOR ? {
+          defaultPostcode: postcode.trim() || undefined,
+          defaultState:    stateAu || undefined,
+        } : {}),
       });
       updateProfile(base.user);
 
@@ -279,6 +297,11 @@ export default function ProfilePage() {
         profilePayload.currentCapacityStatus  = currentCapacityStatus || undefined;
         profilePayload.availabilityType       = availabilityType || undefined;
         profilePayload.maxParticipantLoad     = maxParticipantLoad ? Number(maxParticipantLoad) : undefined;
+        profilePayload.roleType               = roleType || undefined;
+        profilePayload.supportCoordinationLevel = coordLevel ? [coordLevel] : undefined;
+        profilePayload.languages              = languagesText.split(",").map((l) => l.trim()).filter(Boolean);
+        profilePayload.serviceMode            = serviceMode || undefined;
+        profilePayload.isPubliclyListed       = acceptingEnq;
       } else if (activeRole === UserRole.PLAN_MANAGER) {
         profilePayload.businessName     = businessName || undefined;
         profilePayload.abn              = abn || undefined;
@@ -368,7 +391,7 @@ export default function ProfilePage() {
 
   if (pageLoading && activeRole === UserRole.COORDINATOR) {
     return (
-      <WorkspacePage title="Profile & enquiries" description="Your Support Coordination profile and professional details.">
+      <WorkspacePage title="My Profile" description="Your Support Coordination profile and professional details.">
         <Panel><p className="py-10 text-center text-sm text-slate-500">Loading…</p></Panel>
       </WorkspacePage>
     );
@@ -396,6 +419,66 @@ export default function ProfilePage() {
 
   const form = (
         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+
+
+          {activeRole === UserRole.COORDINATOR && (
+            <div className="rounded-xl border border-[#e4e6ed] bg-white">
+              <div className="border-b border-[#e4e6ed] px-6 py-4"><h2 className="m-0 text-base font-extrabold text-[#17181d]">Professional profile</h2></div>
+              <div className="grid grid-cols-1 gap-x-6 gap-y-4 p-6 md:grid-cols-2 [&_label]:!mb-1.5 [&_label]:!text-[13px] [&_label]:!font-medium [&_label]:!text-[#17181d]">
+                <Field label="Full name *"><input className={twInp} value={name} onChange={e => setName(e.target.value)} /></Field>
+                <Field label="Work email *"><div className={`${twInp} flex items-center bg-slate-50 text-slate-600`}>{email || "—"}</div></Field>
+                <Field label="Work setup">
+                  <select className={twInp} value={roleType} onChange={e => setRoleType(e.target.value)}>
+                    <option value="">Select…</option>
+                    <option value="INDEPENDENT">Independent Support Coordinator</option>
+                    <option value="SC_ORGANISATION">Support Coordination organisation</option>
+                    <option value="NDIS_PROVIDER">NDIS provider</option>
+                    <option value="OTHER_ORGANISATION">Other organisation</option>
+                  </select>
+                </Field>
+                <Field label="Organisation name"><input className={twInp} value={businessName} onChange={e => setBusinessName(e.target.value)} /></Field>
+                <Field label="Coordination level">
+                  <select className={twInp} value={coordLevel} onChange={e => setCoordLevel(e.target.value)}>
+                    <option value="">Select…</option>
+                    <option value="SUPPORT_CONNECTION">Level 1 — Support Connection</option>
+                    <option value="SUPPORT_COORDINATION">Level 2 — Support Coordination</option>
+                    <option value="SPECIALIST_SUPPORT_COORD">Level 3 — Specialist Support Coordination</option>
+                  </select>
+                </Field>
+                <Field label="Suburb *"><input className={twInp} value={suburb} onChange={e => setSuburb(e.target.value)} /></Field>
+                <Field label="Postcode *"><input className={twInp} value={postcode} onChange={e => setPostcode(e.target.value)} maxLength={4} /></Field>
+                <Field label="State / territory">
+                  <select className={twInp} value={stateAu} onChange={e => setStateAu(e.target.value)}>
+                    <option value="">Select…</option>
+                    {["NSW", "VIC", "QLD", "SA", "WA", "TAS", "ACT", "NT"].map((st) => <option key={st} value={st}>{st}</option>)}
+                  </select>
+                </Field>
+                <Field label="Languages"><input className={twInp} value={languagesText} onChange={e => setLanguagesText(e.target.value)} placeholder="English, Hindi" /></Field>
+                <Field label="Delivery">
+                  <select className={twInp} value={serviceMode} onChange={e => setServiceMode(e.target.value)}>
+                    <option value="">Select…</option>
+                    <option value="IN_PERSON">In person</option>
+                    <option value="TELEHEALTH">Online</option>
+                    <option value="PHONE">Phone</option>
+                    <option value="HYBRID">In person and online</option>
+                  </select>
+                </Field>
+                <div className="md:col-span-2">
+                  <Field label="Professional introduction"><Textarea value={bio} onChange={setBio} placeholder="Helping participants find the right support…" /></Field>
+                </div>
+                <label className="flex items-center gap-2 text-[13px] text-[#17181d] md:col-span-2">
+                  <input type="checkbox" checked={acceptingEnq} onChange={e => setAcceptingEnq(e.target.checked)} />
+                  Accepting enquiries from new participants
+                </label>
+              </div>
+              <div className="border-t border-[#e4e6ed] px-6 py-4">
+                <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save profile"}</Button>
+                {success && <span className="ml-3 text-[13px] text-slate-600">Saved successfully</span>}
+                {error && <span className="ml-3 text-[13px] text-[var(--td-pink)]">{error}</span>}
+              </div>
+              <div className="border-t border-[#e4e6ed] px-6 pt-4"><h2 className="m-0 text-base font-extrabold text-[#17181d]">Verification &amp; compliance</h2></div>
+            </div>
+          )}
 
           {/* Profile completion bar */}
           {completion > 0 && (
@@ -454,9 +537,10 @@ export default function ProfilePage() {
           <Card>
             <CardHeader><CardTitle>Contact details</CardTitle></CardHeader>
             <CardContent style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {activeRole !== UserRole.COORDINATOR && (
               <Field label="Full name">
                 <input style={inp} value={name} onChange={e => setName(e.target.value)} placeholder="Jane Smith" />
-              </Field>
+              </Field>)}
               {(username !== null) && (
                 <Field label="Username">
                   <div style={{ ...inp, display: 'flex', alignItems: 'center', background: 'var(--td-grey-tint)', color: 'var(--td-dark-text-soft)', cursor: 'default', userSelect: 'all' as const }}>
@@ -521,24 +605,14 @@ export default function ProfilePage() {
                   )}
                 </div>
               </div>
+              {activeRole !== UserRole.COORDINATOR && (
               <Field label="Default suburb">
                 <input style={inp} value={suburb} onChange={e => setSuburb(e.target.value)} placeholder="e.g. Parramatta" />
-              </Field>
+              </Field>)}
             </CardContent>
           </Card>
 
           {/* Role-specific fields */}
-          {activeRole === UserRole.COORDINATOR && (
-            <Card>
-              <CardHeader><CardTitle>About you</CardTitle></CardHeader>
-              <CardContent style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <Field label="Bio">
-                  <Textarea value={bio} onChange={setBio} placeholder="Tell participants about your experience..." />
-                </Field>
-              </CardContent>
-            </Card>
-          )}
-
           {activeRole === UserRole.SUPPORT_WORKER && (
             <Card>
               <CardHeader><CardTitle>Your Support Worker profile</CardTitle></CardHeader>
@@ -749,18 +823,38 @@ export default function ProfilePage() {
   if (activeRole === UserRole.COORDINATOR) {
     return (
       <WorkspacePage
-        title="Profile & enquiries"
+        title="My Profile"
         description="Your Support Coordination profile and professional details."
-        actions={username ? <OutlineButton href={`/profile/${user.id}`}>Preview public profile</OutlineButton> : undefined}
+        actions={<OutlineButton onClick={() => setPreviewOpen(true)}>Preview public profile</OutlineButton>}
       >
-        <div className="sc-workspace grid grid-cols-1 items-start gap-[22px] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        {previewOpen && (
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setPreviewOpen(false)}>
+            <div className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-base font-extrabold text-slate-900">Public coordinator profile</h3>
+                <button type="button" aria-label="Close" className="text-xl leading-none text-slate-500" onClick={() => setPreviewOpen(false)}>×</button>
+              </div>
+              <p className="mt-4 text-lg font-extrabold text-slate-900">{name || user.name}</p>
+              {businessName && <p className="text-sm text-slate-600">{businessName}</p>}
+              {coordLevel && <p className="text-sm text-slate-600">{{ SUPPORT_CONNECTION: "Level 1 — Support Connection", SUPPORT_COORDINATION: "Level 2 — Support Coordination", SPECIALIST_SUPPORT_COORD: "Level 3 — Specialist Support Coordination" }[coordLevel] ?? coordLevel}</p>}
+              {acceptingEnq && <p className="mt-2 text-sm font-semibold text-emerald-700">Accepting participant enquiries</p>}
+              {bio && <p className="mt-3 text-sm text-slate-700">{bio}</p>}
+              <p className="mt-3 text-sm text-slate-600">
+                {[suburb, { IN_PERSON: "In person", TELEHEALTH: "Online", PHONE: "Phone", HYBRID: "In person and online" }[serviceMode]].filter(Boolean).join(" · ")}
+              </p>
+              {languagesText && <p className="text-sm text-slate-600">{languagesText}</p>}
+              <p className="mt-4 text-xs text-slate-500">Participant case records, authority documents and private notes are never part of the public profile.</p>
+            </div>
+          </div>
+        )}
+        <div className="sc-workspace grid grid-cols-1 items-start gap-[22px]">
           {form}
           <Panel title="Participant enquiries">
-            <p className="text-sm leading-relaxed text-slate-600">
+            <p className="text-xs leading-relaxed text-[#69707e]">
               Participants may enquire through your public Support Coordination profile. A conversation does not establish
               authority to act. Connect the participant and obtain the required permissions first.
             </p>
-            <OutlineButton href="/coordinator-connections" className="mt-4">View enquiry</OutlineButton>
+            <OutlineButton href="/coordinator-connections" size="xs" className="mt-4">View enquiry</OutlineButton>
           </Panel>
         </div>
       </WorkspacePage>

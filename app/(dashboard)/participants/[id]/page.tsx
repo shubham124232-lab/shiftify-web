@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -54,6 +54,7 @@ interface JobSummary {
 export default function ParticipantOverviewPage() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { activeRole } = useAuth();
   const isManaged = searchParams.get("source") !== "CONNECTION";
 
@@ -111,6 +112,14 @@ export default function ParticipantOverviewPage() {
     }
   }
 
+  async function removeParticipant() {
+    if (!confirm(`Remove ${name} from your participants? They will no longer be linked to you.`)) return;
+    try {
+      await api.del(`/linking/participants/${id}`);
+      router.push("/participants");
+    } catch (err: any) { setError(err?.message ?? "Failed to remove participant."); }
+  }
+
   if (activeRole !== UserRole.COORDINATOR) {
     return (
       <>
@@ -128,6 +137,7 @@ export default function ParticipantOverviewPage() {
         actions={
           <div className="flex gap-2">
             {isManaged && <Link href={`/participants/${id}/edit`}><Button variant="outline">Edit</Button></Link>}
+            {isManaged && <Button variant="outline" onClick={removeParticipant}>Remove</Button>}
             <Link href="/jobs/post"><Button>Post a request</Button></Link>
           </div>
         }

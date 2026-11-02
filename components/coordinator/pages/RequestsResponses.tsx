@@ -27,10 +27,14 @@ const STATUS_VIEWS: { key: string; label: string; match: (j: Job) => boolean }[]
   { key: "LIVE",          label: "Live",          match: (j) => j.status === "OPEN" && (j._count?.applications ?? 0) > 0 },
   { key: "UNFILLED",      label: "Service gap",   match: (j) => j.status === "OPEN" && (j._count?.applications ?? 0) === 0 },
   { key: "DRAFT",         label: "Draft",         match: (j) => j.status === "DRAFT" },
-  { key: "SHORTLISTED",   label: "Shortlisted",   match: (j) => (j.shortlistedCount ?? 0) > 0 },
+  // Partially filled / Paused / Expired / Filled externally have no JobStatus value yet — views are listed per the demo and stay empty until the backend adds them.
+  { key: "PARTIAL",       label: "Partially filled", match: () => false },
   { key: "CONFIRMED",     label: "Confirmed",     match: (j) => ["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(j.status) },
   { key: "COMPLETED",     label: "Completed",     match: (j) => j.status === "COMPLETED" },
+  { key: "PAUSED",        label: "Paused",        match: () => false },
   { key: "CANCELLED",     label: "Cancelled",     match: (j) => j.status === "CANCELLED" },
+  { key: "EXPIRED",       label: "Expired",       match: () => false },
+  { key: "FILLED_EXT",    label: "Filled externally", match: () => false },
   { key: "RECURRING",     label: "Recurring",     match: (j) => !!j.isRecurring },
 ];
 
@@ -121,7 +125,7 @@ export function CoordinatorRequestsResponses() {
                 <PrimaryButton href="/jobs/post" className="mt-4">Post support request</PrimaryButton>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[#e4e6ed]">
                 {shown.map((j) => {
                   const who = j.forParticipantUserId ? nameById.get(j.forParticipantUserId) : undefined;
                   const responsesCount = j._count?.applications ?? 0;
@@ -160,7 +164,7 @@ export function CoordinatorRequestsResponses() {
                     <div className="flex items-center gap-3">
                       <Avatar name={r.applicant.name} tone={r.applicantType === "Provider" ? "blue" : "pink"} />
                       <div>
-                        <p className="text-base font-bold text-slate-900">{r.applicant.name}</p>
+                        <p className="text-base font-bold text-[#17181d]">{r.applicant.name}</p>
                         <p className="text-xs text-slate-500">{r.applicantType}</p>
                       </div>
                     </div>

@@ -7,12 +7,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
 import {
-  WorkspacePage, Panel, SubTabs, useParticipantScope, fieldClass, Chip, Avatar, Empty, ErrorNote, OutlineButton, PrimaryButton, HeaderLink,
+  WorkspacePage, Panel, SubTabs, useParticipantScope, fieldClass, Chip, Avatar, Empty, ErrorNote, OutlineButton, PrimaryButton,
 } from "@/components/coordinator/workspace-ui";
 import { FIND_TABS } from "@/components/coordinator/pages/find-tabs";
+import { SERVICE_CATALOGUE } from "@/lib/constants/support-catalogue";
+import { useCoordinatorPlan } from "@/components/coordinator/useCoordinatorPlan";
 
 // Leaflet touches `window` on import, so the map only loads in the browser.
 const NearbyMap = dynamic(() => import("@/components/provider/NearbyMap"), {
@@ -117,6 +120,7 @@ export default function FindDirectlyPage() {
   const [messageSent, setMessageSent] = useState<string | null>(null);
   const [messageError, setMessageError] = useState<string | null>(null);
   const [moreFilters, setMoreFilters] = useState(false);
+  const plan = useCoordinatorPlan();
 
   useEffect(() => {
     api.get<{ connections: Connection[] }>("/coordinator-connections")
@@ -157,6 +161,12 @@ export default function FindDirectlyPage() {
   }, []);
 
   useEffect(() => { load(appliedFilters, searchType, participantId, page); }, [appliedFilters, searchType, participantId, page, load]);
+
+  // Filters apply as they change (as in the approved workspace), after a short pause while typing.
+  useEffect(() => {
+    const t = setTimeout(() => { setAppliedFilters((prev) => (JSON.stringify(prev) === JSON.stringify(filters) ? prev : { ...filters })); }, 400);
+    return () => clearTimeout(t);
+  }, [filters]);
 
   function applyFilters() { setAppliedFilters({ ...filters }); setPage(1); }
   function resetFilters() { setFilters(EMPTY_FILTERS); setAppliedFilters(EMPTY_FILTERS); setPage(1); }
@@ -244,7 +254,7 @@ export default function FindDirectlyPage() {
         onChange: (v) => { setParticipantId(v === "ALL" ? "" : v); setPage(1); },
         participants: participants.map((c) => c.participant),
       }}
-      actions={<PrimaryButton href="/jobs/post">Post Support Request</PrimaryButton>}
+      actions={<OutlineButton href="/jobs/alerts">Save search</OutlineButton>}
     >
       <SubTabs items={FIND_TABS("FIND")} />
       {upgradeMessage && <UpgradePrompt message={upgradeMessage} />}
@@ -253,22 +263,25 @@ export default function FindDirectlyPage() {
       {/* SC-F01 / SC-F03 — who to find and filters */}
       <div className="space-y-3 rounded-xl border border-[#e4e6ed] bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <input className={`${fieldClass} w-44`} placeholder="Search suburb or area" value={filters.suburb}
-            onChange={(e) => setFilters((f) => ({ ...f, suburb: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") applyFilters(); }} />
           <select className={fieldClass} value={searchType} onChange={(e) => { setSearchType(e.target.value as SearchType); setPage(1); }} aria-label="Who would you like to find?">
             <option value="BOTH">All</option>
             <option value="SUPPORT_WORKER">Independent Support Worker</option>
             <option value="PROVIDER">Provider</option>
           </select>
-          <input className={`${fieldClass} w-48`} placeholder="All services" value={filters.service} onChange={(e) => setFilters((f) => ({ ...f, service: e.target.value }))} />
-          <input className={`${fieldClass} w-24`} placeholder="State" value={filters.state} onChange={(e) => setFilters((f) => ({ ...f, state: e.target.value }))} />
+          <select className={fieldClass} value={filters.service} onChange={(e) => setFilters((f) => ({ ...f, service: e.target.value }))} aria-label="Service">
+            <option value="">All services</option>
+            {SERVICE_CATALOGUE.map((c) => <option key={c.id} value={c.label}>{c.label}</option>)}
+          </select>
+          <select className={fieldClass} value={filters.suburb} onChange={(e) => setFilters((f) => ({ ...f, suburb: e.target.value }))} aria-label="Suburb">
+            <option value="">All suburbs</option>
+            {["Parramatta", "Blacktown", "Liverpool"].map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
           <label className="flex h-10 items-center gap-2 rounded-lg border border-[#e4e6ed] px-3 text-sm text-slate-700">
             <input type="checkbox" checked={filters.rapidAvailability} onChange={(e) => setFilters((f) => ({ ...f, rapidAvailability: e.target.checked }))} />
-            Available Now · Speed
+            {plan?.hasSpeed ? "Available Now" : "Available Now · Speed"}
           </label>
-          <PrimaryButton onClick={applyFilters}>Show matches</PrimaryButton>
           <OutlineButton onClick={() => setMoreFilters((m) => !m)}>{moreFilters ? "Fewer filters" : "More filters"}</OutlineButton>
-          <button type="button" onClick={resetFilters} className="text-sm font-semibold text-slate-500 hover:text-slate-900">Reset</button>
+          <button type="button" onClick={resetFilters} className="text-sm font-semibold text-slate-500 hover:text-[#17181d]">Reset</button>
         </div>
         {moreFilters && (
           <div className="grid grid-cols-1 gap-3 border-t border-[#e4e6ed] pt-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -285,9 +298,12 @@ export default function FindDirectlyPage() {
         )}
       </div>
 
-      <Panel title="Nearby service areas" action={<HeaderLink href="/live-dashboard">Open full map ↗</HeaderLink>}>
-        <NearbyMap origin={SERVICE_CENTRE} radiusKm={25} pins={[]} />
-        <p className="mt-3 text-[11px] leading-relaxed text-slate-500">Service-area centre. Public suburb centres only. Participant addresses are never mapped publicly. Listings below remain available if the map cannot load.</p>
+      <Panel title="Nearby service areas">
+        <div className="relative">
+          <NearbyMap origin={SERVICE_CENTRE} radiusKm={25} pins={[]} />
+          <Link href="/live-dashboard" className="absolute bottom-3 left-3 z-[400] rounded-[7px] border border-[#e4e6ed] bg-white px-3 py-[7px] text-[11px] font-normal text-[#c91355]">Open full map ↗</Link>
+        </div>
+        <p className="mt-3 text-[10px] leading-relaxed text-[#69707e]">Service-area centre. Public suburb centres only. Participant addresses are never mapped publicly. Listings below remain available if the map cannot load.</p>
       </Panel>
 
       {/* SC-F04 — results */}
@@ -297,7 +313,7 @@ export default function FindDirectlyPage() {
         <>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {results.map((r) => (
-              <ResultCard key={`${r.kind}-${r.userId}`} result={r} onInvite={() => openInvite(r)} onMessage={() => openMessage(r)} />
+              <ResultCard key={`${r.kind}-${r.userId}`} result={r} onInvite={() => openInvite(r)} />
             ))}
           </div>
           {total > PAGE_SIZE && (
@@ -314,7 +330,7 @@ export default function FindDirectlyPage() {
       {inviteMode && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setInviteMode(null)}>
           <div className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-extrabold text-slate-900">How would you like to connect with {inviteMode.result.user.name}?</h3>
+            <h3 className="text-base font-extrabold text-[#17181d]">How would you like to connect with {inviteMode.result.user.name}?</h3>
             {actionMessage && <p className="mt-2 text-sm text-emerald-700">{actionMessage}</p>}
             <div className="mt-4 space-y-4">
               <div>
@@ -338,7 +354,7 @@ export default function FindDirectlyPage() {
               </div>
             </div>
             <div className="mt-4 text-right">
-              <button type="button" onClick={() => setInviteMode(null)} className="text-sm font-semibold text-slate-500 hover:text-slate-900">Close</button>
+              <button type="button" onClick={() => setInviteMode(null)} className="text-sm font-semibold text-slate-500 hover:text-[#17181d]">Close</button>
             </div>
           </div>
         </div>
@@ -348,7 +364,7 @@ export default function FindDirectlyPage() {
       {messageMode && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setMessageMode(null)}>
           <div className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-[#17181d]">
               Message {messageMode.result.kind === "PROVIDER" ? (messageMode.result.businessName ?? messageMode.result.user.name) : messageMode.result.user.name}
             </h3>
             <p className="mb-3 mt-1 text-xs text-slate-500">A one-off note before any request connects you — they&apos;ll see it in their messages.</p>
@@ -372,7 +388,7 @@ export default function FindDirectlyPage() {
   );
 }
 
-function ResultCard({ result, onInvite, onMessage }: { result: SearchResult; onInvite: () => void; onMessage: () => void }) {
+function ResultCard({ result, onInvite }: { result: SearchResult; onInvite: () => void }) {
   const isWorker = result.kind === "SUPPORT_WORKER";
   const name = isWorker ? result.user.name : (result.businessName ?? result.user.name);
   const services = (isWorker ? result.servicesOffered : result.coreServices) ?? [];
@@ -385,7 +401,7 @@ function ResultCard({ result, onInvite, onMessage }: { result: SearchResult; onI
       <div className="flex items-start gap-3">
         <Avatar name={name} tone={isWorker ? "pink" : "blue"} />
         <div className="min-w-0">
-          <p className="truncate text-base font-bold text-slate-900">{name}</p>
+          <p className="truncate text-base font-bold text-[#17181d]">{name}</p>
           <p className="text-xs text-slate-500">{isWorker ? "Independent Support Worker" : "Provider"}</p>
         </div>
       </div>
@@ -410,7 +426,6 @@ function ResultCard({ result, onInvite, onMessage }: { result: SearchResult; onI
       )}
       <div className="mt-5 flex flex-wrap gap-2">
         <OutlineButton href={`/profile/${result.userId}`}>View profile</OutlineButton>
-        <OutlineButton onClick={onMessage}>Message first</OutlineButton>
         <OutlineButton onClick={onInvite}>Save</OutlineButton>
         <PrimaryButton onClick={onInvite}>Invite to request</PrimaryButton>
       </div>

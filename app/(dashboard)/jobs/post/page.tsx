@@ -110,7 +110,7 @@ const PROVIDER_LANES: Record<PostingTier, { title: string; timing: string; badge
   RAPID:       { title: "Last Min staffing",    timing: "Now–2 hours",           badge: "Last Min",       cls: "pd-badge-rapid",       icon: <Zap /> },
   URGENT:      { title: "Urgent staffing",      timing: "Over 2–6 hours",  badge: "Urgent",      cls: "pd-badge-urgent",   icon: <Clock /> },
   LAST_MINUTE: { title: "Short Notice staffing", timing: "Over 6–48 hours",        badge: "Short Notice", cls: "pd-badge-last-minute", icon: <Timer /> },
-  ROUTINE:     { title: "Routine staffing",     timing: "Beyond 48 hours or recurring", badge: "Routine", cls: "pd-badge-routine",     icon: <CalendarDays /> },
+  ROUTINE:     { title: "Routine staffing",     timing: "More than 48 hours", badge: "Routine", cls: "pd-badge-routine",     icon: <CalendarDays /> },
 };
 
 // Provider "Post a Shift": four lane cards; each opens the staffing wizard as a popup over this page.

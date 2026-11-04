@@ -30,7 +30,7 @@ const money = (v: number | string) => `$${Number(v).toLocaleString("en-AU", { mi
 const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "N/A");
 const BULLETS = ["Unlimited genuine core actions", "Internal and external matching", "Direct Connect included"];
 // Plan limits read the way the approved demo words them.
-const planLine = (f: string) => f.replace(/\bTeam Members\b/, (m, i, str) => (/Internal/.test(str) ? m : "Internal Team Members")).replace(/\bBranches\b/, "Branch Workspaces");
+const planLine = (f: string) => f.replace(/\bTeam Members\b/, (m, i, str) => (/[Ii]nternal/.test(str) ? m : "internal Team Members")).replace(/\bBranches\b/, "Branch Workspaces");
 
 export function ProviderBilling() {
   const setUser = useAuthStore((s) => s.updateProfile);
@@ -41,12 +41,14 @@ export function ProviderBilling() {
   const [allowance, setAllowance] = useState<Allowance | null>(null);
   const [annual, setAnnual] = useState(false);
   const [checkout, setCheckout] = useState<ApiPlan | null>(null);
-  const [dialog, setDialog] = useState<"settings" | "receipts" | "failed" | null>(null);
+  const [dialog, setDialog] = useState<"settings" | "receipts" | "failed" | "cancel" | null>(null);
   const [org, setOrg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  // "Preview failed payment" (demo): the access card switches to a grace-period state; nothing real changes.
+  const [failedPreview, setFailedPreview] = useState(false);
 
   const load = useCallback(async () => {
     const [s, p, c, a] = await Promise.all([
@@ -74,7 +76,11 @@ export function ProviderBilling() {
 
   function cancelRenewal() {
     if (!base) return;
-    if (!window.confirm(`Cancel future renewal? Access continues until ${day(base.currentPeriodEnd)}. Existing applications, messages and confirmed work remain accessible.`)) return;
+    setDialog("cancel");
+  }
+  function confirmCancelRenewal() {
+    if (!base) return;
+    setDialog(null);
     void run("cancel", async () => { await api.post("/subscriptions/cancel", {}); }, `Renewal cancelled. You keep access until ${day(base.currentPeriodEnd)}.`);
   }
 
@@ -99,10 +105,10 @@ export function ProviderBilling() {
           <div>
             <div className="pd-eyebrow">Current access</div>
             <h2 style={{ margin: "5px 0 0", fontSize: 20, fontWeight: 800 }}>{shortName(base.plan.name)} · {isAnnual(base.plan.key) ? "annual" : "monthly"}</h2>
-            <div className="pd-small pd-muted">{cancelled ? `Paid through ${day(base.currentPeriodEnd)} · will not renew` : `Paid through ${day(base.currentPeriodEnd)}`}</div>
+            <div className="pd-small pd-muted">{failedPreview ? `Payment issue · demo grace period · ${day(base.currentPeriodEnd)}` : cancelled ? `Paid through ${day(base.currentPeriodEnd)} · will not renew` : `Paid through ${day(base.currentPeriodEnd)}`}</div>
           </div>
           <div>
-            <strong style={{ fontSize: 20 }}>{money(base.plan.amountAud)}</strong>
+            <strong style={{ fontSize: 16 }}>{money(base.plan.amountAud)}</strong>
             <div className="pd-small pd-muted">per {isAnnual(base.plan.key) ? "year" : "month"}</div>
           </div>
           {!cancelled && <button type="button" className="pd-btn" disabled={busy === "cancel"} onClick={cancelRenewal}>Cancel future renewal</button>}
@@ -186,7 +192,7 @@ export function ProviderBilling() {
         <section className="pd-panel">
           <div className="pd-panel-head"><h2>Pay as you go</h2></div>
           <div className="pd-panel-pad">
-            <div className="pd-money">{money(passPrice)} <small className="pd-muted" style={{ fontSize: 14, fontWeight: 400 }}>/ action</small></div>
+            <div className="pd-money">{money(passPrice)} <small className="pd-muted">/ action</small></div>
             <p className="pd-card-body">Publish one external staffing request or submit one Provider-initiated response. Resulting applications, messages and confirmed work remain accessible.</p>
             <button type="button" className="pd-btn pd-btn-primary" disabled={!!busy} onClick={() => run("pass", async () => { await api.post("/subscriptions/shift-pass", {}); }, "Shift Pass purchased. It is applied to your next chargeable action.")}>
               {busy === "pass" ? "Purchasing…" : "Post using a Shift Pass"}
@@ -229,32 +235,28 @@ export function ProviderBilling() {
             await load();
           }} />
       )}
-      {dialog === "settings" && (
-        <ModalShell title="Payment settings" onClose={() => setDialog(null)}>
-          <div className="space-y-4 px-6 py-5">
-            <div><p className="m-0 font-semibold text-slate-900">Billing contact</p><p className="m-0 mt-1 text-sm text-slate-500">{[userName, org].filter(Boolean).join(" · ") || "Organisation owner"}</p></div>
-            <div><p className="m-0 font-semibold text-slate-900">Payment issue preview</p><p className="m-0 mt-1 text-sm text-slate-500">Use the access-state preview to review payment failure and preserved confirmed-work access.</p></div>
+      {dialog === "cancel" && base && (
+        <ModalShell title="Cancel future renewal" onClose={() => setDialog(null)}>
+          <div className="pd-modal-body">
+            <p className="m-0">Access continues until {day(base.currentPeriodEnd)}. Existing matters and safety-critical information remain accessible. This is different from closing your account.</p>
           </div>
-          <div className="flex justify-between border-t border-slate-100 px-6 py-4">
-            <Button variant="outline" onClick={() => setDialog(null)}>Close</Button>
-            <Button onClick={() => setDialog("failed")}>Preview failed payment</Button>
+          <div className="pd-modal-foot">
+            <button type="button" className="pd-btn" onClick={() => setDialog(null)}>Back</button>
+            <button type="button" className="pd-btn pd-btn-primary" disabled={busy === "cancel"} onClick={confirmCancelRenewal}>Cancel renewal</button>
           </div>
         </ModalShell>
       )}
-      {dialog === "failed" && (
-        <ModalShell title="Payment issue preview" onClose={() => setDialog(null)}>
-          <div className="space-y-3 px-6 py-5 text-sm text-slate-600">
-            <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800">Preview only. Your plan and payment are not affected.</p>
-            <p className="m-0 font-semibold text-slate-900">If a payment fails</p>
-            <ul className="m-0 space-y-1.5 pl-5">
-              <li>Publishing new external staffing requests and new responses pause until payment is updated.</li>
-              <li>Existing applications, messages and confirmed work stay accessible.</li>
-              <li>Internal team and confirmed assignments are not removed.</li>
-            </ul>
+      {dialog === "settings" && (
+        <ModalShell title="Payment settings" onClose={() => setDialog(null)}>
+          <div className="pd-modal-body">
+            <div className="space-y-4">
+              <div><p className="m-0 text-base font-extrabold text-slate-900">Billing contact</p><p className="m-0 mt-2 text-base text-slate-500">{[userName, org].filter(Boolean).join(" · ") || "Organisation owner"}</p></div>
+              <div><p className="m-0 text-base font-extrabold text-slate-900">Payment issue preview</p><p className="m-0 mt-2 text-base text-slate-500">Use the access-state preview to review payment failure and preserved confirmed-work access.</p></div>
+            </div>
           </div>
-          <div className="flex justify-between border-t border-slate-100 px-6 py-4">
-            <Button variant="outline" onClick={() => setDialog("settings")}>Back</Button>
-            <Button variant="outline" onClick={() => setDialog(null)}>Close</Button>
+          <div className="pd-modal-foot">
+            <button type="button" className="pd-btn" onClick={() => setDialog(null)}>Close</button>
+            <button type="button" className="pd-btn pd-btn-primary" onClick={() => { setFailedPreview(true); setDialog(null); }}>Preview failed payment</button>
           </div>
         </ModalShell>
       )}
@@ -288,12 +290,12 @@ function CheckoutDialog({ plan, contact, org, onClose, onConfirm }: { plan: ApiP
   );
   return (
     <ModalShell title="Demo checkout" onClose={onClose}>
-      <div className="space-y-4 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body space-y-4">
         <p className="m-0 rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-3 text-sm text-brand-700">No real charge. Do not enter card details.</p>
         <p className="m-0 font-semibold text-slate-900">{shortName(plan.name)} Provider plan · {yearly ? "annual" : "monthly"}</p>
         <div className="rounded-xl border border-brand-100 bg-brand-50/40 px-5 py-4">
           <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total AUD</p>
-          <p className="m-0 mt-1 text-3xl font-bold text-slate-900">{money(plan.amountAud)}</p>
+          <p className="m-0 mt-1 text-3xl font-extrabold text-slate-900">{money(plan.amountAud)}</p>
           <p className="m-0 mt-1 text-sm text-slate-600">Renews automatically {yearly ? "annually" : "monthly"} at the displayed price. Cancel future renewal at any time; access continues through the paid period.</p>
         </div>
         <div className="grid gap-x-6 gap-y-1 text-sm text-slate-600 sm:grid-cols-2">
@@ -309,14 +311,14 @@ function CheckoutDialog({ plan, contact, org, onClose, onConfirm }: { plan: ApiP
             <option value="APPROVED">Approved</option><option value="DECLINED">Declined</option>
           </select></div>
         <p className="m-0 text-sm text-slate-500">Platform products do not guarantee applicants, a worker, completed support or commercial outcomes. Support payments are agreed separately.</p>
-        <label className="flex items-start gap-2 text-sm text-slate-700">
+        <label className="flex items-start gap-2 text-sm text-slate-900">
           <input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
           I authorise this simulated purchase and acknowledge the displayed product, duration and renewal terms.
         </label>
         {!yearly && (
           <div><label className="text-sm font-semibold text-slate-900">Sales code (optional)</label>
             <input value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            <Button variant="outline" className="mt-2" onClick={() => setErr(code.trim() ? "Sales codes are not active yet." : "Enter a sales code first.")}>Apply code</Button></div>
+            <Button variant="outline" className="mt-2 !h-9 !text-sm" onClick={() => setErr(code.trim() ? "Sales codes are not active yet." : "Enter a sales code first.")}>Apply code</Button></div>
         )}
         {err && <p className="m-0 text-sm text-red-600">{err}</p>}
       </div>
@@ -337,7 +339,7 @@ function ReceiptsDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => { api.get<{ history: HistoryItem[] }>("/subscriptions/me/history").then((r) => setItems(r.history)).catch(() => setItems([])); }, []);
   return (
     <ModalShell title="Demo purchase history" onClose={onClose}>
-      <div className="overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body">
         {items === null ? <p className="m-0 text-sm text-slate-500">Loading…</p>
           : items.length === 0 ? <p className="m-0 py-10 text-center text-base font-semibold text-slate-900">No demo purchases</p>
           : items.map((i, n) => (

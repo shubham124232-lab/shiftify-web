@@ -40,7 +40,7 @@ export const OFFER_STATUS: Record<InternalOffer["status"], { label: string; cls:
   CONFIRMED: { label: "Confirmed", cls: "pd-badge-green" },
 };
 
-const footer = "border-t border-slate-100 bg-slate-50/60 px-6 py-4";
+const footer = "pd-modal-foot";
 
 // Header "Send offer": choose a shift -> Select internal team -> Review shift offer -> send.
 export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void; onSent: (offerId: string) => void }) {
@@ -72,7 +72,7 @@ export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void
     const skills = skillsOf(job);
     return (
       <ModalShell title="Review shift offer" onClose={onClose}>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="pd-modal-body">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{initials(member.name)}</span>
             <div>
@@ -103,7 +103,7 @@ export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void
   if (step === "team" && job) {
     return (
       <ModalShell title="Select internal team" onClose={onClose}>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="pd-modal-body">
           <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
           <p className="m-0 mt-1 text-sm text-slate-500">Send an offer after checking suitability and availability.</p>
           <div className="mt-4 space-y-3">
@@ -127,7 +127,7 @@ export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void
 
   return (
     <ModalShell title="Choose an active shift" subtitle="Select the staffing request for this action." onClose={onClose}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body">
         {jobs === null ? <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
           : jobs.length === 0 ? <p className="m-0 text-sm text-slate-500">You have no live upcoming shifts. Post a shift first, then send an offer.</p>
           : <div className="space-y-3">
@@ -166,7 +166,7 @@ export function InternalOfferDetailDialog({ offer, onClose, onChanged }: { offer
 
   return (
     <ModalShell title="Shift offer" onClose={onClose}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body">
         <div className="flex gap-2">
           <span className={cn("rounded-md px-2.5 py-1 text-xs font-semibold", st.cls)}>{st.label}</span>
           <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">Internal</span>

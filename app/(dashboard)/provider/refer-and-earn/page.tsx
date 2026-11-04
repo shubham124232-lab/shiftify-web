@@ -58,9 +58,9 @@ export default function ReferAndEarnPage() {
               <section className="pd-panel">
                 <div className="pd-panel-head"><h2>Your referral link</h2></div>
                 <div className="pd-panel-body">
-                  <p>Invite Providers, Independent Support Workers and Support Coordinators. All eligible roles count towards the same target.</p>
-                  <label className="pd-form-field">Your referral code<input readOnly value={data.code} /></label>
-                  <label className="pd-form-field">Your referral link<input readOnly value={link} /></label>
+                  <p className="!text-base">Invite Providers, Independent Support Workers and Support Coordinators. All eligible roles count towards the same target.</p>
+                  <label className="pd-form-field !text-[13px]">Your referral code<input readOnly value={data.code} /></label>
+                  <label className="pd-form-field !text-[13px]">Your referral link<input readOnly value={link} /></label>
                   <div className="pd-buttons">
                     <button type="button" className="pd-btn pd-btn-primary" onClick={() => void copy("link")}>{copied === "link" ? <Check /> : <Copy />}Copy link</button>
                     <button type="button" className="pd-btn" onClick={() => void copy("code")}>{copied === "code" ? <Check /> : <Copy />}Copy code</button>
@@ -71,13 +71,13 @@ export default function ReferAndEarnPage() {
               <section className="pd-panel">
                 <div className="pd-panel-head"><h2>Your progress</h2></div>
                 <div className="pd-panel-body">
-                  <strong className="pd-referral-count">{data.rewardUnlocked ? "Free month unlocked" : `${data.qualified} / ${data.target}`}</strong>
-                  <p style={{ margin: 0 }}>
+                  <strong className="pd-referral-count !font-bold">{data.rewardUnlocked ? "Free month unlocked" : `${data.qualified} / ${data.target}`}</strong>
+                  <p className="!text-base" style={{ margin: 0 }}>
                     {data.rewardUnlocked
                       ? `Your next monthly invoice is free${data.rewardCovers ? `, covering the billing cycle after ${new Date(data.rewardCovers).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Your subscription is not cancelled.`
                       : `${remaining} more qualifying registration${remaining === 1 ? "" : "s"} to unlock your next month free.`}
                   </p>
-                  <progress className="pd-referral-progress" value={data.qualified} max={data.target} aria-label="Qualifying referrals">{data.qualified} of {data.target}</progress>
+                  <progress className="pd-referral-progress" value={data.qualified} max={data.target} aria-label="Qualifying referrals"><span className="!text-base">{data.qualified} of {data.target}</span></progress>
                   <p className="pd-note">One combined counter. Registering through your code and completing the profile qualifies; a paid subscription is not required. This counter is separate from your free-action counter.</p>
                 </div>
               </section>

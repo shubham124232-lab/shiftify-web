@@ -263,18 +263,18 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
 function WhyThisMatch({ row, onClose, onRespond }: { row: ProviderRequestRow; onClose: () => void; onRespond: () => void }) {
   const reasons = row.reasons ?? [];
   return (
-    <ModalShell title="Why this suggestion" subtitle={row.title} onClose={onClose}>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
-        {reasons.length > 0 ? (
-          <ul className="m-0 list-none space-y-1.5 p-0 text-sm text-slate-700">{reasons.map((x) => <li key={x}>✓ {x}</li>)}</ul>
-        ) : (
-          <p className="m-0 text-sm text-slate-700">None of your live service listings or areas match this request yet. Review service area, capacity and eligibility before responding.</p>
-        )}
-        <p className="m-0 text-xs text-slate-500">Matching uses your recorded services, Branch areas and capacity. It is not a probability of successful support. Verify requirements before responding.</p>
+    <ModalShell title="Why this suggestion" onClose={onClose}>
+      <div className="pd-modal-body">
+        <div className="pd-detail-block" style={{ borderBottom: 0, paddingBottom: 0, marginBottom: 0 }}>
+          <h3>{row.title}</h3>
+          {reasons.length > 0 ? reasons.map((x) => <p key={x} className="mb-2">{x}</p>)
+            : <p>None of your live service listings or areas match this request yet. Review service area, capacity and eligibility before responding.</p>}
+        </div>
+        <div className="pd-info-banner mt-4">Matching uses your recorded services, Branch areas, capacity and your enabled session feedback. This is not a probability of successful support. Verify requirements before responding.</div>
       </div>
-      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
-        <Button variant="outline" onClick={onClose}>Close</Button>
-        {row.open !== false && !row.responseStatus && <Button onClick={onRespond}>Respond as Provider</Button>}
+      <div className="pd-modal-foot">
+        <button type="button" className="pd-btn" onClick={onClose}>Close</button>
+        {row.open !== false && !row.responseStatus && <button type="button" className="pd-btn pd-btn-primary" onClick={onRespond}>Respond as Provider</button>}
       </div>
     </ModalShell>
   );
@@ -304,57 +304,59 @@ function OpportunityDetail({ id, row, reasons, saved, onToggleSave, onClose, onR
 
   if (asking) {
     return (
-      <ModalShell title="Ask a permitted clarification" subtitle={job?.title} onClose={onClose}>
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
-          <p className="m-0 text-sm text-slate-600">Do not include private Participant identifiers. A question does not submit a Provider proposal.</p>
-          <textarea className="min-h-[110px] w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} />
-          {error && <p className="m-0 text-sm text-red-700">{error}</p>}
+      <ModalShell title="Ask a permitted clarification" onClose={onClose}>
+        <div className="pd-modal-body">
+          <p className="m-0 mb-3 text-base text-slate-500">{job?.title ? `${job.title} · ` : ""}Do not include private Participant identifiers. A question does not submit a Provider proposal.</p>
+          <textarea value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} />
+          {error && <p className="m-0 mt-3 text-sm text-red-700">{error}</p>}
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
-          <Button variant="outline" onClick={() => setAsking(false)}>Back</Button>
-          <Button disabled={busy || question.trim().length < 3} onClick={() => void ask()}>{busy ? "Sending…" : "Send question"}</Button>
+        <div className="pd-modal-foot">
+          <button type="button" className="pd-btn" onClick={() => setAsking(false)}>Back</button>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || question.trim().length < 3} onClick={() => void ask()}>{busy ? "Sending…" : "Send question"}</button>
         </div>
       </ModalShell>
     );
   }
 
   return (
-    <ModalShell title="Support opportunity" subtitle={`Request · ${id.slice(0, 8)}`} onClose={onClose}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+    <ModalShell title="Support opportunity" onClose={onClose}>
+      <div className="pd-modal-body">
         {error && !job ? <p className="m-0 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : !job ? <div className="h-24 animate-pulse rounded-xl bg-slate-100" /> : (
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="pd-tags">
               {u && <span className={u.cls}>{u.icon}{u.label}</span>}
-              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">{job.postedByRoleLabel ?? row?.posterKind ?? "Poster"}</span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{job.status === "OPEN" ? "Open" : job.status}</span>
+              <span className="pd-badge pd-badge-blue">{job.postedByRoleLabel ?? row?.posterKind ?? "Poster"}</span>
+              <span className="pd-badge">{job.status === "OPEN" ? "Open" : job.status}</span>
             </div>
-            <h3 className="m-0 mt-3 text-2xl font-bold text-slate-900">{job.title}</h3>
-            {job.description ? <p className="m-0 mt-2 text-sm text-slate-600">{job.description}</p> : null}
-            <dl className="m-0 mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-              <div><dt className="text-xs text-slate-500">General location</dt><dd className="m-0 font-semibold text-slate-900">{job.suburb}{job.state ? `, ${job.state}` : ""}</dd></div>
-              <div><dt className="text-xs text-slate-500">Funding</dt><dd className="m-0 font-semibold text-slate-900">{job.fundingType ? (FUNDING[job.fundingType] ?? job.fundingType) : "—"}</dd></div>
-              <div><dt className="text-xs text-slate-500">Schedule</dt><dd className="m-0 font-semibold text-slate-900">{when(job.scheduledStartAt)}</dd></div>
-              <div><dt className="text-xs text-slate-500">Indicative rate</dt><dd className="m-0 font-semibold text-slate-900">{job.budgetPerHour ? `$${Number(job.budgetPerHour).toFixed(2)} / hr` : "—"}</dd></div>
-            </dl>
+            <h2 className="m-0 mt-3 text-xl font-extrabold text-slate-900">{job.title}</h2>
+            <div className="my-5 grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+              {([
+                ["General location", `${job.suburb}${job.state ? `, ${job.state}` : ""}`],
+                ["Funding", job.fundingType ? (FUNDING[job.fundingType] ?? job.fundingType) : "—"],
+                ["Schedule", when(job.scheduledStartAt)],
+                ["Indicative rate", job.budgetPerHour ? `$${Number(job.budgetPerHour).toFixed(2)} / hr` : "—"],
+              ] as [string, string][]).map(([k, v]) => (
+                <div key={k} className="flex flex-col gap-0.5"><span className="text-xs text-[#69707e]">{k}</span><strong className="text-sm font-semibold text-[#17181d]">{v}</strong></div>
+              ))}
+            </div>
             {skills.length > 0 && (
-              <section className="mt-4 border-t border-slate-100 pt-4"><h4 className="m-0 text-sm font-bold text-slate-900">Suitability and prerequisites</h4>
-                <div className="mt-2 flex flex-wrap gap-2">{skills.map((k) => <span key={k} className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{k}</span>)}</div></section>
+              <div className="pd-detail-block"><h3>Suitability and prerequisites</h3>
+                <div className="pd-tags">{skills.map((k) => <span key={k} className="pd-badge">{k}</span>)}</div></div>
             )}
             {reasons.length > 0 && (
-              <section className="mt-4 border-t border-slate-100 pt-4"><h4 className="m-0 text-sm font-bold text-slate-900">Why this matches</h4>
-                <ul className="m-0 mt-2 list-none space-y-1 p-0 text-sm text-emerald-700">{reasons.map((x) => <li key={x}>✓ {x}</li>)}</ul></section>
+              <div className="pd-detail-block"><h3>Why this matches</h3>
+                {reasons.map((x) => <p key={x} className="mb-1"><Check className="mr-1 inline h-4 w-4 text-[#c91355]" /> {x}</p>)}</div>
             )}
-            <p className="m-0 mt-4 text-xs text-slate-500">The poster is represented by role only. Participant identity, exact location and protected notes are not public. Match suggestions are not a guarantee of suitability.</p>
-            {sent && <p className="m-0 mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Question sent. The reply appears in Messages.</p>}
+            <div className="pd-info-banner">The poster is represented by role only. Participant identity, exact location and protected notes are not public. Match suggestions are not a guarantee of suitability.</div>
+            {sent && <p className="pd-notice m-0">Question sent. The reply appears in Messages.</p>}
           </>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
-        <Button variant="outline" onClick={onClose}>Close</Button>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={onToggleSave}>{saved ? "Unsave request" : "Save request"}</Button>
-          <Button variant="outline" onClick={() => { setSent(false); setAsking(true); }}>Ask a question</Button>
-          {row?.open !== false && !row?.responseStatus && <Button onClick={onRespond}>Respond as Provider</Button>}
+      <div className="pd-modal-foot">
+        <button type="button" className="pd-btn" onClick={onToggleSave}>{saved ? "Unsave request" : "Save request"}</button>
+        <div className="pd-buttons">
+          <button type="button" className="pd-btn" onClick={() => { setSent(false); setAsking(true); }}>Ask a question</button>
+          {row?.open !== false && !row?.responseStatus && <button type="button" className="pd-btn pd-btn-primary" onClick={onRespond}>Respond as Provider</button>}
         </div>
       </div>
     </ModalShell>

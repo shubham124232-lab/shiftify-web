@@ -60,7 +60,7 @@ function WorkspaceProfileMenu({ name, title, subtitle, items, onSignOut }: {
     <details ref={ref} className="sc-profile">
       <summary aria-label="Open profile menu">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-[#fde8f0] text-sm font-bold text-[#c91355]">{initials(name)}</span>
-        <span className="text-base leading-none text-slate-700">⌄</span>
+        <span className="text-base leading-6 text-[#17181d]">⌄</span>
       </summary>
       <div className="sc-profile-menu">
         <strong>{title}</strong>

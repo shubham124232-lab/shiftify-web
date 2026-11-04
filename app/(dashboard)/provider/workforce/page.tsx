@@ -25,7 +25,7 @@ interface Member {
 const STATUS: Record<Member["status"], { label: string; cls: string }> = {
   AVAILABLE: { label: "Available", cls: "pd-badge-green" },
   ON_SHIFT: { label: "On shift", cls: "pd-badge-blue" },
-  INVITED: { label: "Invited", cls: "pd-badge-orange" },
+  INVITED: { label: "Invited", cls: "" },
   NOT_SET: { label: "No availability set", cls: "" },
   VERIFIED: { label: "Available", cls: "pd-badge-green" },
 };
@@ -161,7 +161,7 @@ export default function InternalTeamPage() {
 
         {profile && !offering && (
           <ModalShell title="Worker profile" onClose={() => setProfile(null)}>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+            <div className="pd-modal-body space-y-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">{initials(profile.name)}</span>
                 <div>
@@ -171,8 +171,8 @@ export default function InternalTeamPage() {
                 </div>
               </div>
               {profile.skills && profile.skills.length > 0 && (
-                <section><h4 className="m-0 text-base font-bold text-slate-900">Capabilities</h4>
-                  <div className="mt-2 flex flex-wrap gap-1.5">{profile.skills.map((k) => <span key={k} className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{k}</span>)}</div></section>
+                <section><h3 className="m-0 text-base font-extrabold text-slate-900">Capabilities</h3>
+                  <div className="pd-tags mt-2">{profile.skills.map((k) => <span key={k} className="pd-badge">{k}</span>)}</div></section>
               )}
               <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-slate-100 pt-4 text-sm">
                 <div><dt className="text-xs text-slate-500">Branch</dt><dd className="m-0 text-base font-semibold text-slate-900">{profile.branch ?? "Worker with login"}</dd></div>
@@ -184,12 +184,12 @@ export default function InternalTeamPage() {
               </dl>
               {profile.credentialStatus === "CURRENT" && <span className="inline-block rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">Credential summary current</span>}
               {profile.status === "INVITED" && <p className="m-0 text-sm text-amber-700">Complete credentials before confirmation.</p>}
-              <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+              <div className="pd-info-banner" style={{ marginTop: 20 }}>
+                <ShieldCheck />
                 <span>Only authorised credential summaries are visible. Raw personal evidence and private contact information follow consent and access rules.</span>
               </div>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setProfile(null)}>Close</Button>
                 <Button variant="ghost" disabled={removing} onClick={() => void remove(profile)}>Remove</Button>

@@ -109,6 +109,55 @@ const ARRIVAL_WINDOWS: Record<"RAPID" | "URGENT", { v: string; l: string }[]> = 
   URGENT: [{ v: "30", l: "Within 30 minutes of start" }, { v: "60", l: "Within 1 hour of start" }, { v: "120", l: "Within 2 hours of start" }, { v: "360", l: "Anytime within the 6-hour window" }],
 };
 
+// Demo "Service category" choices, mapped onto the stored catalogue category ids.
+const DEMO_CATEGORIES = [
+  { v: "PERSONAL_CARE", l: "Personal Care" }, { v: "COMMUNITY_ACCESS", l: "Community Access" }, { v: "DOMESTIC_ASSISTANCE", l: "Daily Living" },
+  { v: "OVERNIGHT_SUPPORT", l: "Overnight Support" }, { v: "NURSING_COMPLEX_CARE", l: "Complex Care" }, { v: "BEHAVIOUR_SUPPORT", l: "Behaviour Support" },
+  { v: "TRANSPORT", l: "Transport" }, { v: "RESPITE", l: "Respite" }, { v: "OTHER", l: "Psychosocial Support" },
+];
+const DEMO_AGE_GROUPS = [{ v: "ADULT", l: "Adult" }, { v: "TEENAGER", l: "Teen" }, { v: "CHILD", l: "Child" }, { v: "OLDER_ADULT", l: "Older adult" }];
+const RATE_BASES = [{ v: "HOURLY", l: "Hourly rate" }, { v: "FIXED", l: "Fixed shift rate" }, { v: "RANGE", l: "Range / quote requested" }];
+const ENGAGEMENTS = [
+  { v: "CONTRACTOR", l: "Contractor", fund: "CONTRACTOR" }, { v: "EMPLOYEE", l: "Employee / casual", fund: "EMPLOYEE" },
+  { v: "AGENCY", l: "Agency", fund: "AGENCY" }, { v: "DISCUSS", l: "Discuss", fund: "" },
+];
+const TRAVEL_PAYMENTS = ["Included", "Additional agreed travel", "Capped", "Discuss", "Not applicable"];
+const INVOICE_ROUTES = [{ v: "PROVIDER_BUSINESS", l: "Provider business" }, { v: "CONTRACTOR_INVOICE", l: "Agreed contractor invoice" }, { v: "DISCUSS", l: "Discuss" }];
+const SKILL_OPTIONS = [
+  "First Aid", "CPR", "Manual Handling", "Hoist", "Transport", "Medication competency", "Overnight Support", "Complex Care",
+  "Behaviour Support", "NDIS screening", "WWCC", "Driver licence",
+];
+const MOBILITY_OPTIONS = [
+  { v: "NONE", l: "No specific requirements" }, { v: "MANUAL", l: "Manual handling" }, { v: "HOIST", l: "Hoist transfer" }, { v: "TWO_PERSON", l: "Two-person transfer" },
+];
+const TRANSPORT_OPTIONS = [
+  { v: "NO", l: "No" }, { v: "WORKER", l: "Worker vehicle" }, { v: "ACCESSIBLE", l: "Accessible vehicle" }, { v: "PROVIDER", l: "Provider vehicle" },
+];
+const START_MODES = [{ v: "SPECIFIC", l: "Specific start time" }, { v: "ASAP", l: "As soon as possible" }];
+const ARRIVAL_FLEX = [
+  { v: "EXACT", l: "Exact time" }, { v: "W15", l: "Within 15 minutes" }, { v: "W30", l: "Within 30 minutes" }, { v: "DISCUSS", l: "Discuss alternate time" },
+];
+const RECURRENCES = [
+  { v: "ONE_OFF", l: "One-off" }, { v: "WEEKLY", l: "Weekly" }, { v: "FORTNIGHTLY", l: "Fortnightly" }, { v: "CUSTOM", l: "Custom" },
+];
+const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// Support setting → the stored delivery mode + in-person/remote flag.
+const SUPPORT_SETTINGS: { v: string; l: string; mode: string; delivery: "IN_PERSON" | "REMOTE" }[] = [
+  { v: "HOME", l: "Participant home", mode: "HOME", delivery: "IN_PERSON" },
+  { v: "COMMUNITY", l: "Community", mode: "OTHER", delivery: "IN_PERSON" },
+  { v: "SIL", l: "SIL / shared home", mode: "OTHER", delivery: "IN_PERSON" },
+  { v: "PROVIDER", l: "Provider premises", mode: "PROVIDER", delivery: "IN_PERSON" },
+  { v: "REMOTE", l: "Remote support", mode: "OTHER", delivery: "REMOTE" },
+];
+// Public location is one box ("Parramatta 2150"): split a trailing 4-digit postcode off, and infer the state from it.
+function stateFromPostcode(pc: string, fallback: string): string {
+  if (!/^\d{4}$/.test(pc)) return fallback;
+  const n = Number(pc);
+  if ((n >= 2600 && n <= 2618) || (n >= 2900 && n <= 2920)) return "ACT";
+  const d = pc[0];
+  return d === "2" ? "NSW" : d === "3" || d === "8" ? "VIC" : d === "4" || d === "9" ? "QLD" : d === "5" ? "SA" : d === "6" ? "WA" : d === "7" ? "TAS" : d === "0" ? "NT" : fallback;
+}
+
 const COVER_REASONS = [
   { v: "SICK_LEAVE", l: "Sick leave" }, { v: "ANNUAL_LEAVE", l: "Annual leave" }, { v: "WORKER_CANCELLED", l: "Worker cancelled" },
   { v: "ROSTER_GAP", l: "Roster gap" }, { v: "ADDITIONAL_DEMAND", l: "Additional participant demand" }, { v: "OTHER", l: "Other" },
@@ -196,6 +245,13 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   const [flexible, setFlexible] = useState<"EXACT" | "FLEXIBLE">("EXACT");
   const [flexNote, setFlexNote] = useState("");
   const [responseDeadline, setResponseDeadline] = useState("");
+  // Step 2 (demo layout): explicit end time, start/arrival preferences, one-box public location and a single support setting.
+  const [endAt, setEndAt] = useState("");
+  const [startMode, setStartMode] = useState<"SPECIFIC" | "ASAP">("SPECIFIC");
+  const [arrivalFlex, setArrivalFlex] = useState("EXACT");
+  const [latestArrival, setLatestArrival] = useState("");
+  const [publicLoc, setPublicLoc] = useState("");
+  const [supportSetting, setSupportSetting] = useState("HOME");
   // PR-O01 — routine
   const [pattern, setPattern] = useState<"ONE_OFF" | "RECURRING">("ONE_OFF");
   const [days, setDays] = useState<string[]>([]);
@@ -216,7 +272,19 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   const [meetingDetails, setMeetingDetails] = useState("");
   // PR-R02 — support
   const [catalogue, setCatalogue] = useState<CatalogueSelection>(EMPTY_CATALOGUE);
-  const [ageGroup, setAgeGroup] = useState("");
+  const [ageGroup, setAgeGroup] = useState("ADULT");
+  // Step 3 (demo layout)
+  const [commNeeds, setCommNeeds] = useState("");
+  // Step 4 (demo layout)
+  const [skills, setSkills] = useState<string[]>([]);
+  // Step 5 (demo layout)
+  const [rateBasis, setRateBasis] = useState("HOURLY");
+  const [engagementSel, setEngagementSel] = useState("CONTRACTOR");
+  const [invoiceRoute, setInvoiceRoute] = useState("PROVIDER_BUSINESS");
+  const [langNeeds, setLangNeeds] = useState("");
+  const [mobility, setMobility] = useState("NONE");
+  const [transport, setTransport] = useState("NO");
+  const [privateNotes, setPrivateNotes] = useState("");
   const [needs, setNeeds] = useState<string[]>([]);
   const [behaviour, setBehaviour] = useState(false);
   const [behaviourDetail, setBehaviourDetail] = useState("");
@@ -281,19 +349,25 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       setTitle(str(job.title)); setBranchId(str(job.branchId)); setRequestType(str(job.requestType) || "ONE_OFF");
       setAdminId(str(job.responsibleAdminUserId)); setWorkersRequired(String(job.workersRequired ?? 1)); setShiftType(str(job.shiftType) || "STANDARD");
       setTiming("CHOOSE"); setStartAt(Number.isNaN(startD.getTime()) ? "" : localInput(startD));
-      if (DURATION_OPTIONS.some((o) => o.v === String(hrs))) setDuration(String(hrs)); else if (hrs > 0) { setDuration("OTHER"); setOtherHours(String(hrs)); }
+      const endD = new Date(startD.getTime() + (hrs > 0 ? hrs : 1) * 3600000);
+      setEndAt(Number.isNaN(startD.getTime()) ? "" : localInput(new Date(str(job.scheduledEndAt) || endD)));
       const tf = str(job.timeFlexibility);
-      if (tf && tf !== "EXACT") { setFlexible("FLEXIBLE"); setFlexNote(tf === "FLEXIBLE_SLIGHT" ? "" : tf); }
+      const prefFlex = str(prefs.arrivalFlexibility);
+      setArrivalFlex(ARRIVAL_FLEX.find((a) => a.l === prefFlex)?.v ?? (tf && tf !== "EXACT" ? (ARRIVAL_FLEX.find((a) => a.l === tf)?.v ?? "DISCUSS") : "EXACT"));
+      setStartMode(prefs.startPreference === "As soon as possible" ? "ASAP" : "SPECIFIC");
+      if (typeof prefs.latestAcceptableArrival === "string") { const la = new Date(prefs.latestAcceptableArrival); if (!Number.isNaN(la.getTime())) setLatestArrival(localInput(la)); }
       setReason(str(job.requestPurposeCategory));
-      if (tier === "ROUTINE") {
-        if (rp.type === "ONGOING") {
-          setPattern("RECURRING"); setDays(arr(rp.days)); setFrequency(str(rp.frequency) || "WEEKLY");
-          setOpenEnded(rp.arrangement === "OPEN_ENDED"); setEndDate(str(rp.endDate));
-        } else { setPattern("ONE_OFF"); setFlexible(rp.flexible ? "FLEXIBLE" : "EXACT"); }
-        setIntroSteps(arr(resp.introductorySteps));
-      }
-      setLocationType(str(job.serviceDeliveryMode) || "HOME"); setSuburb(str(job.suburb)); setState(str(job.state) || "NSW");
+      if (rp.type === "ONGOING") {
+        setPattern("RECURRING"); setDays(arr(rp.days)); setFrequency(str(rp.frequency) || "WEEKLY");
+        setOpenEnded(rp.arrangement === "OPEN_ENDED"); setEndDate(str(rp.endDate));
+      } else setPattern("ONE_OFF");
+      if (tier === "ROUTINE") setIntroSteps(arr(resp.introductorySteps));
+      const mode = str(job.serviceDeliveryMode) || "HOME";
+      setLocationType(mode); setSuburb(str(job.suburb)); setState(str(job.state) || "NSW");
       setPostcode(str(job.postcode)); setAddressLine(str(job.addressLine)); setMeetingDetails(str(job.locationNotes));
+      setPublicLoc([str(job.suburb), str(job.postcode)].filter(Boolean).join(" "));
+      setSupportSetting(SUPPORT_SETTINGS.some((s) => s.v === prefs.supportSetting) ? str(prefs.supportSetting)
+        : prefs.deliveryMode === "REMOTE" ? "REMOTE" : mode === "PROVIDER" ? "PROVIDER" : mode === "OTHER" ? "COMMUNITY" : "HOME");
 
       // Support: catalogue tasks (flat list, or the richer object when follow-up answers were given).
       const st = job.selectedTasks;
@@ -302,11 +376,14 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       setCatalogue({
         categoryId: str(job.category),
         tasks: Array.isArray(st) ? arr(st) : arr(first.tasks),
-        otherTask: tier !== "ROUTINE" && !description.includes(" staffing request:") ? description : "",
+        otherTask: !description.includes(" staffing request:") ? description : "",
         answers: Object.fromEntries(Object.entries(rec(first.answers)).filter(([, v]) => typeof v === "string")) as Record<string, string>,
       });
       if (tier === "ROUTINE") setServiceGoals(description);
-      setAgeGroup(str(prefs.participantAgeGroup)); setDelivery(prefs.deliveryMode === "REMOTE" ? "REMOTE" : "IN_PERSON");
+      setCommNeeds(str(prefs.communicationNeeds)); setPrivateNotes(str(job.medicalNotes));
+      setMobility(MOBILITY_OPTIONS.find((o) => o.l === prefs.mobilityHandling)?.v ?? "NONE");
+      setTransport(TRANSPORT_OPTIONS.find((o) => o.l === prefs.transportRequired)?.v ?? "NO");
+      setAgeGroup(str(prefs.participantAgeGroup) || "ADULT"); setDelivery(prefs.deliveryMode === "REMOTE" ? "REMOTE" : "IN_PERSON");
       const needLabels = arr(prefs.supportNeeds);
       setNeeds(SUPPORT_NEEDS.filter((n) => needLabels.includes(n.l)).map((n) => n.v));
       setLogistics(LOGISTICS_NEEDS.filter((n) => needLabels.includes(n.l)).map((n) => n.v));
@@ -329,6 +406,12 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       });
       setTraining(!!prefs.participantSpecificTraining); setTrainingDetail(str(prefs.participantSpecificTraining));
       setScreening(arr(prefs.screeningChecks));
+      setSkills(Array.isArray(prefs.essentialSkills) ? arr(prefs.essentialSkills) : [
+        ...(bool("firstAid") ? ["First Aid"] : []), ...(bool("driversLicence") ? ["Driver licence"] : []),
+        ...(arr(prefs.screeningChecks).includes("NDIS Worker Screening Check") ? ["NDIS screening"] : []),
+        ...(arr(prefs.screeningChecks).includes("Working With Children Check") ? ["WWCC"] : []),
+      ]);
+      setLangNeeds(typeof prefs.language === "string" ? prefs.language : "");
       if (prefs.continuityPreference) setContinuity(str(prefs.continuityPreference));
       if (prefs.minimumExperience) setExperience(str(prefs.minimumExperience));
       if (prefs.onboardingRequirement) setOnboarding(str(prefs.onboardingRequirement));
@@ -374,6 +457,10 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         rateNotes: note.filter((n) => !/^(Engagement|Travel payment|Minimum shift|Cancellation): /.test(n)).join("; "),
       });
 
+      setRateBasis(RATE_BASES.find((o) => o.l === prefs.rateBasis)?.v ?? "HOURLY");
+      setEngagementSel(ENGAGEMENTS.find((o) => o.l === prefs.engagementArrangement)?.v ?? ENGAGEMENTS.find((o) => o.fund === engagement)?.v ?? "CONTRACTOR");
+      setInvoiceRoute(INVOICE_ROUTES.find((o) => o.l === prefs.invoiceRoute)?.v ?? "PROVIDER_BUSINESS");
+
       // Distribution
       setDistMode(str(dist.mode) || "EXTERNAL_NOW"); setInternalTeam(arr(dist.internalTeam)); setEscalation(str(dist.escalation) || "MANUAL_REVIEW");
       setAudience(str(dist.audience) || "VERIFIED"); setMatching(str(dist.matching) || "NOTIFY_MATCHES"); setInternalNotes(str(dist.internalNotes));
@@ -382,11 +469,21 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId]);
 
-  const hours = duration === "OTHER" ? parseFloat(otherHours) : parseFloat(duration);
   const effectiveStart = (): Date | null => {
-    if (tier === "RAPID" && timing === "ASAP") return new Date();
+    if (startMode === "ASAP") return new Date();
     return startAt ? new Date(startAt) : null;
   };
+  const effectiveFunding: FundingChoice = {
+    ...funding, rateChoice: "OFFERED_RATE",
+    engagement: (ENGAGEMENTS.find((o) => o.v === engagementSel)?.fund ?? "") as FundingChoice["engagement"],
+    travelPayment: funding.travelPayment || "Included",
+  };
+  const effectiveEnd = (): Date | null => (endAt ? new Date(endAt) : null);
+  // Duration is derived from the typed start and end (kept as totalHours for the backend).
+  const hours = (() => {
+    const s = effectiveStart(); const e = effectiveEnd();
+    return s && e && !Number.isNaN(s.getTime()) && !Number.isNaN(e.getTime()) && e > s ? (e.getTime() - s.getTime()) / 3600000 : NaN;
+  })();
 
   function validate(): string | null {
     if (key === "timing") {
@@ -396,37 +493,34 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
     }
     if (key === "when") {
       const start = effectiveStart();
-      if (!start || Number.isNaN(start.getTime())) return tier === "ROUTINE" ? "Choose the expected commencement date and time." : "Choose when the support starts.";
+      if (!start || Number.isNaN(start.getTime())) return "Choose the start date and time.";
       const mins = (start.getTime() - Date.now()) / 60000;
       const w = START_WINDOW[tier];
       if (mins < w.min - (tier === "RAPID" ? 0 : 0) || mins > w.max) return w.msg;
-      if (!(hours > 0)) return tier === "ROUTINE" && pattern === "RECURRING" ? "Enter the hours per visit." : "Enter the expected duration.";
-      if (tier === "LAST_MINUTE" && !reason) return "Select the reason for cover.";
-      if (tier === "ROUTINE" && pattern === "RECURRING" && days.length === 0) return "Select the days of the recurring schedule.";
-      if (!suburb.trim()) return "Enter the general suburb.";
-      if (responseDeadline) {
-        const d = new Date(responseDeadline).getTime();
-        if (Number.isNaN(d) || d < Date.now()) return "The response deadline must be in the future.";
-        if (d > start.getTime()) return "The response deadline must be before the support starts.";
-      }
+      if (!endAt) return "Choose the end date and time.";
+      if (!(hours > 0)) return "The end must be after the start.";
+      if (!responseDeadline) return "Choose the response deadline.";
+      const d = new Date(responseDeadline).getTime();
+      if (Number.isNaN(d) || d < Date.now()) return "The response deadline must be in the future.";
+      if (startMode !== "ASAP" && d > start.getTime()) return "The response deadline must be before the support starts.";
+      if (!suburb.trim()) return "Enter the public suburb / postcode.";
+      if (!addressLine.trim()) return "Enter the private exact address.";
+      if (pattern === "RECURRING" && days.length === 0) return "Select the recurring days.";
     }
     if (key === "support") {
-      if (!catalogue.categoryId) return "Select the support category.";
-      if (catalogue.tasks.length === 0 && !catalogue.otherTask.trim()) return "Select at least one essential task.";
-      if (!ageGroup) return "Select the participant age group.";
-      if (behaviour && !behaviourDetail.trim()) return "Describe the behaviour-related or complex-support experience needed.";
-      if (!hasSafetyChoice(safety)) return "Select any essential safety information, or choose No special safety information.";
+      if (!catalogue.categoryId) return "Select the service category.";
+      if (catalogue.tasks.length === 0 && !catalogue.otherTask.trim()) return "Enter the tasks and handover requirements.";
+      if (!environmental.trim()) return "Enter the essential safety and environmental information.";
+      if (!safetyCtx.escalationRoute.trim()) return "Enter the private escalation contact / route.";
       const e = providerContextError(safetyCtx, null);
       if (e) return e;
     }
     if (key === "requirements") {
-      if (!hasRequirementsChoice(requirements) && !training && screening.length === 0) return "Select what is essential, or choose No additional requirement.";
-      if (training && !trainingDetail.trim()) return "Describe the participant-specific training required.";
+      if (skills.length === 0) return "Select the essential skills and checks.";
     }
     if (key === "rate") {
-      if (!funding.rateChoice) return "Choose how the rate is set.";
-      if (funding.rateChoice === "OFFERED_RATE" && !(parseFloat(funding.offeredRate) > 0)) return "Enter the offered hourly rate.";
-      if (!funding.engagement) return "Choose the engagement arrangement (employee, agency or contractor).";
+      if (!(parseFloat(funding.offeredRate) > 0)) return "Enter the offered rate.";
+      if (!engagementSel) return "Choose the engagement arrangement.";
     }
     if (key === "distribution") {
       if (distMode !== "EXTERNAL_NOW" && internalTeam.length === 0) return "Choose at least one internal team member to contact first.";
@@ -457,16 +551,30 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   async function submit(asDraft: boolean, publishAt?: Date) {
     const start = effectiveStart() ?? new Date();
     const total = Number.isFinite(hours) && hours > 0 ? hours : 1;
-    const end = new Date(start.getTime() + total * 3600000);
+    const typedEnd = effectiveEnd();
+    const end = typedEnd && !Number.isNaN(typedEnd.getTime()) && typedEnd > start ? typedEnd : new Date(start.getTime() + total * 3600000);
+    const flexLabel = ARRIVAL_FLEX.find((a) => a.v === arrivalFlex)?.l ?? "Exact time";
+    const isRecurring = pattern === "RECURRING";
     const category = getCatalogueCategory(catalogue.categoryId);
     setSaving(true); setError(null); setShiftPassBlocked(false);
     try {
+      const demoNeeds = [
+        ...(mobility !== "NONE" ? ["MOBILITY_MANUAL_HANDLING"] : []),
+        ...(mobility === "TWO_PERSON" ? ["TWO_PERSON"] : []),
+      ];
       const supportNeeds = [
-        ...needs.map((n) => SUPPORT_NEEDS.find((s) => s.v === n)?.l ?? n),
+        ...Array.from(new Set([...needs, ...demoNeeds])).map((n) => SUPPORT_NEEDS.find((s) => s.v === n)?.l ?? n),
+        ...(transport !== "NO" && !logistics.includes("TRANSPORT") ? ["Transport"] : []),
         ...(behaviour ? [`Behaviour-related / complex support: ${behaviourDetail.trim()}`] : []),
         ...logistics.map((n) => LOGISTICS_NEEDS.find((s) => s.v === n)?.l ?? n),
       ];
-      const reqPrefs = (buildWorkerPreferencesPayload(requirements) ?? {}) as Record<string, unknown>;
+      const lang = langNeeds.trim();
+      const reqPrefs = (buildWorkerPreferencesPayload({
+        ...requirements, none: false,
+        firstAid: skills.includes("First Aid"), driversLicence: skills.includes("Driver licence"),
+        language: !!lang, languageValue: lang,
+      }) ?? {}) as Record<string, unknown>;
+      const screeningNow = [...(skills.includes("NDIS screening") ? ["NDIS Worker Screening Check"] : []), ...(skills.includes("WWCC") ? ["Working With Children Check"] : [])];
       const workerPreferences: Record<string, unknown> = {
         ...reqPrefs,
         workerOrProvider: "WORKER",
@@ -475,8 +583,20 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         travelRadiusKm: travelRadiusKm ? Number(travelRadiusKm) : undefined,
         supportNeeds: supportNeeds.length ? supportNeeds : undefined,
         participantSpecificTraining: training ? trainingDetail.trim() : undefined,
-        screeningChecks: screening.length ? screening : undefined,
-        arrivalWindow: tier === "RAPID" || tier === "URGENT" ? ARRIVAL_WINDOWS[tier].find((a) => a.v === arrivalWindow)?.l : undefined,
+        screeningChecks: screeningNow.length ? screeningNow : undefined,
+        essentialSkills: skills,
+        rateBasis: RATE_BASES.find((o) => o.v === rateBasis)?.l,
+        engagementArrangement: ENGAGEMENTS.find((o) => o.v === engagementSel)?.l,
+        invoiceRoute: INVOICE_ROUTES.find((o) => o.v === invoiceRoute)?.l,
+        arrivalWindow: (tier === "RAPID" || tier === "URGENT") && (arrivalFlex === "W15" || arrivalFlex === "W30")
+          ? `Within ${arrivalFlex === "W15" ? 15 : 30} minutes of start` : undefined,
+        arrivalFlexibility: flexLabel,
+        startPreference: START_MODES.find((s) => s.v === startMode)?.l,
+        latestAcceptableArrival: latestArrival ? new Date(latestArrival).toISOString() : undefined,
+        supportSetting,
+        communicationNeeds: commNeeds.trim() || undefined,
+        mobilityHandling: MOBILITY_OPTIONS.find((o) => o.v === mobility)?.l,
+        transportRequired: TRANSPORT_OPTIONS.find((o) => o.v === transport)?.l,
         alternativeTimes: tier === "URGENT" && altTimes.trim() ? altTimes.trim() : undefined,
         consistencyPreference: tier === "ROUTINE" ? consistency : undefined,
         continuityPreference: continuity,
@@ -485,11 +605,10 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         externalAudience: audience,
         matchingMode: matching,
       };
-      const recurrencePattern = tier === "ROUTINE"
-        ? (pattern === "ONE_OFF"
-          ? { type: "ONE_TIME", flexible: flexible === "FLEXIBLE" }
-          : { type: "ONGOING", arrangement: openEnded ? "OPEN_ENDED" : "FIXED_END", days, frequency, hoursPerVisit: total, endDate: openEnded ? undefined : endDate || undefined, openEnded: openEnded || undefined })
-        : undefined;
+      const openEndedNow = !endDate;
+      const recurrencePattern = isRecurring
+        ? { type: "ONGOING", arrangement: openEndedNow ? "OPEN_ENDED" : "FIXED_END", days, frequency, hoursPerVisit: total, endDate: openEndedNow ? undefined : endDate, openEnded: openEndedNow || undefined }
+        : tier === "ROUTINE" ? { type: "ONE_TIME", flexible: arrivalFlex !== "EXACT" } : undefined;
       const body: Record<string, unknown> = {
         title: title.trim() || `${category?.label ?? "Support"} — ${name} staffing request`,
         description: serviceGoals.trim() || catalogue.otherTask.trim() || `${name} staffing request: ${category?.label ?? ""}`,
@@ -498,12 +617,12 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         scheduledStartAt: start.toISOString(),
         scheduledEndAt: end.toISOString(),
         totalHours: total,
-        isRecurring: tier === "ROUTINE" && pattern === "RECURRING",
+        isRecurring,
         recurrencePattern,
-        timeFlexibility: tier === "LAST_MINUTE" ? (flexible === "FLEXIBLE" ? (flexNote.trim() || "FLEXIBLE_SLIGHT") : "EXACT") : undefined,
+        timeFlexibility: tier === "LAST_MINUTE" ? (arrivalFlex === "EXACT" ? "EXACT" : flexLabel) : undefined,
         requestPurposeCategory: tier === "LAST_MINUTE" ? reason : undefined,
         suburb: suburb.trim(),
-        state,
+        state: stateFromPostcode(postcode.trim(), state),
         postcode: postcode.trim() || undefined,
         serviceDeliveryMode: locationType,
         addressLine: addressLine.trim() || undefined,
@@ -517,16 +636,21 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         responsibleAdminUserId: adminId || undefined,
         workersRequired: Math.max(1, parseInt(workersRequired, 10) || 1),
         distribution: { mode: distMode, internalTeam, escalation, audience, matching, internalNotes: internalNotes.trim() || undefined },
-        safetyFlags: { ...(buildSafetyFlagsPayload(safety) ?? {}), environmentalInfo: environmental.trim() || undefined },
+        safetyFlags: {
+          ...(buildSafetyFlagsPayload(safety) ?? {}),
+          ...(mobility === "TWO_PERSON" ? { twoPersonSupport: true } : mobility === "MANUAL" || mobility === "HOIST" ? { manualTransfer: true } : {}),
+          environmentalInfo: environmental.trim() || undefined,
+        },
+        medicalNotes: privateNotes.trim() || undefined,
         responsePreferences: (tier === "ROUTINE" && introSteps.length) || publishAt
           ? { ...(tier === "ROUTINE" && introSteps.length ? { introductorySteps: introSteps } : {}), ...(publishAt ? { scheduledPublishAtMs: publishAt.getTime(), scheduledPublishRole: "PROVIDER" } : {}) }
           : undefined,
-        ...buildFundingPayload(funding),
+        ...buildFundingPayload(effectiveFunding),
         clientRequestId: asDraft ? undefined : getPostAttemptId(),
         asDraft,
       };
       // Emergency contact + escalation route (private until confirmation) and the response deadline.
-      const payload = applyProviderContext(body, { ...safetyCtx, responseDeadline });
+      const payload = applyProviderContext(body, { ...safetyCtx, responseDeadline, ageGroup: "", delivery: "", travelRadiusKm: "" });
       if (editId) {
         // Editing keeps the request's lane and publication state; only the saved details change.
         const { urgency: _u, asDraft: _d, clientRequestId: _c, ...patch } = payload;
@@ -580,14 +704,15 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       tierLabel={`${name} staffing request`} screenTitle={SECTION_TITLES[key]} step={step} total={SECTIONS.length}
       error={error} onBack={back} onNext={next} nextLabel={nextLabel} saving={saving}
       backAtStart={!onClose}
-      modal={onClose ? { onClose, title: editId && !draftEdit ? "Edit staffing request" : "Post a staffing request", subtitle: editId && !draftEdit ? "Edit existing record" : `${name} · ${TIER_META[tier].timing}`, tabs: TAB_NAMES, firstBack: onBackToLanes } : undefined}
+      onSaveDraft={!(editId && !draftEdit) ? () => void submit(true) : undefined}
+      modal={onClose ? { onClose, title: editId && !draftEdit ? "Edit staffing request" : "Post a staffing request", subtitle: editId && !draftEdit ? "Edit existing record" : undefined, tabs: TAB_NAMES, firstBack: onBackToLanes } : undefined}
       belowError={shiftPassBlocked ? <ShiftPassPrompt onPurchased={() => { setShiftPassBlocked(false); void submit(false); }} onDismiss={() => setShiftPassBlocked(false)} /> : undefined}
     >
       {key === "timing" && (
         <div className="space-y-5">
           {editLoading && <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">Loading the saved request…</p>}
           <p className="m-0 text-sm text-slate-500">Choose the operational Branch and the genuine timing of the work.</p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
             <div><label className={lbl}>Request title *</label><input className={inp} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
             <div><label className={lbl}>Branch *</label>
               <select className={inp} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
@@ -606,274 +731,220 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
               </select></div>
             <div><label className={lbl}>Workers required *</label><input type="number" min={1} className={inp} value={workersRequired} onChange={(e) => setWorkersRequired(e.target.value)} /></div>
           </div>
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <span className="text-sm text-slate-600">Reuse your own previous posts to reduce repetitive entry.</span>
-            <button type="button" onClick={() => setReuseOpen(true)} className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">Find similar previous posts</button>
+          <div className="pd-info-banner" style={{ alignItems: "center", flexWrap: "wrap" }}>
+            <span>Reuse your own previous posts to reduce repetitive entry.</span>
+            <button type="button" onClick={() => setReuseOpen(true)} className="pd-btn pd-btn-sm">Find similar previous posts</button>
           </div>
           {reuseOpen && (
             <ReusePostDialog posts={pastPosts} busyId={null} error={null} onClose={() => setReuseOpen(false)}
-              onPick={(id) => { const p = pastPosts.find((x) => x.id === id); if (p) { setTitle(p.title); setSuburb(p.suburb); if (p.state) setState(p.state); } setReuseOpen(false); }} />
+              onPick={(id) => { const p = pastPosts.find((x) => x.id === id); if (p) { setTitle(p.title); setSuburb(p.suburb); setPublicLoc(p.suburb); if (p.state) setState(p.state); } setReuseOpen(false); }} />
           )}
         </div>
       )}
 
       {key === "when" && (
         <div className="space-y-5">
-          <p className="text-xs text-slate-500 m-0">
-            {tier === "RAPID" && "Last Min: within 2 hours. Live countdown and immediate matching start when you post."}
-            {tier === "URGENT" && "Urgent: after 2 hours and within 6 hours. A four-hour response deadline applies. Speed is never required to publish."}
-            {tier === "LAST_MINUTE" && "Short Notice: after 6 hours and within 48 hours. Recurring needs belong in a Routine request."}
-            {tier === "ROUTINE" && "Routine: more than 48 hours away, or ongoing."}
-          </p>
-
-          {tier === "RAPID" && (
-            <div>
-              <label className={lbl}>Start time</label>
-              <RadioCards value={timing} onChange={setTiming} options={[{ v: "ASAP", l: "As soon as possible" }, { v: "CHOOSE", l: "Choose a time within the next 2 hours" }]} />
-              {timing === "CHOOSE" && <input type="datetime-local" className={`${inp} mt-3`} value={startAt} onChange={(e) => setStartAt(e.target.value)} />}
-            </div>
-          )}
-          {tier !== "RAPID" && (
-            <div>
-              <label className={lbl}>{tier === "ROUTINE" ? (pattern === "ONE_OFF" ? "Shift date and start time" : "Expected commencement (first session)") : "Shift date and start time"}</label>
-              <input type="datetime-local" className={inp} value={startAt} onChange={(e) => setStartAt(e.target.value)}
-                min={localInput(new Date(Date.now() + Math.max(startWindow.min, 0) * 60000))} />
-            </div>
-          )}
-
-          {tier === "ROUTINE" && (
-            <div>
-              <label className={lbl}>One-off future shift or recurring schedule?</label>
-              <RadioCards value={pattern} onChange={setPattern} options={[{ v: "ONE_OFF", l: "One-off future shift" }, { v: "RECURRING", l: "Recurring schedule" }]} />
-            </div>
-          )}
-
-          {(tier === "RAPID" || tier === "URGENT") && (
-            <div>
-              <label className={lbl}>Required arrival window</label>
-              <RadioCards value={arrivalWindow} onChange={setArrivalWindow} options={ARRIVAL_WINDOWS[tier]} />
-            </div>
-          )}
-
-          {tier === "URGENT" && (
-            <div>
-              <label className={lbl}>Alternative start times (optional)</label>
-              <input className={inp} value={altTimes} onChange={(e) => setAltTimes(e.target.value)} placeholder="e.g. 2pm or 3pm also works" />
-            </div>
-          )}
-
-          {tier === "LAST_MINUTE" && (
-            <>
-              <div>
-                <label className={lbl}>Reason for cover *</label>
-                <RadioCards value={reason} onChange={setReason} columns={2} options={COVER_REASONS} />
-              </div>
-              <div>
-                <label className={lbl}>Is the time flexible?</label>
-                <RadioCards value={flexible} onChange={setFlexible} options={[{ v: "EXACT", l: "No — exact time" }, { v: "FLEXIBLE", l: "Yes — slightly flexible" }]} />
-                {flexible === "FLEXIBLE" && <input className={`${inp} mt-3`} value={flexNote} onChange={(e) => setFlexNote(e.target.value)} placeholder="How flexible? e.g. up to 1 hour either side" />}
-              </div>
-            </>
-          )}
-
-          {tier === "ROUTINE" && pattern === "RECURRING" && (
-            <div className="space-y-4">
-              <div>
-                <label className={lbl}>Days *</label>
-                <div className="flex flex-wrap gap-2">
-                  {WEEKDAYS.map((d) => (
-                    <button key={d} type="button" onClick={() => setDays(toggle(days, d))}
-                      className={`h-8 px-3 rounded-full border text-xs font-medium ${days.includes(d) ? "border-brand-500 bg-brand-600 text-white" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>{d}</button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className={lbl}>Pattern</label>
-                <select className={inp} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
-                  <option value="WEEKLY">Every week</option><option value="FORTNIGHTLY">Every fortnight</option><option value="MONTHLY">Every month</option>
-                </select>
-              </div>
-              <CheckboxRow checked={openEnded} onChange={setOpenEnded} label="Ongoing — no end date" />
-              {!openEnded && (
-                <div className="w-56"><label className={lbl}>End date</label><input type="date" className={inp} value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>
-              )}
-            </div>
-          )}
-
-          <div>
-            <label className={lbl}>{tier === "ROUTINE" && pattern === "RECURRING" ? "Hours per visit *" : "Expected duration *"}</label>
-            <div className="flex flex-wrap gap-2">
-              {DURATION_OPTIONS.map((o) => (
-                <button key={o.v} type="button" onClick={() => setDuration(o.v)}
-                  className={`h-8 px-3 rounded-full border text-xs font-medium ${duration === o.v ? "border-brand-500 bg-brand-600 text-white" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>{o.l}</button>
-              ))}
-            </div>
-            {duration === "OTHER" && <input className={`${inp} mt-3 w-40`} inputMode="decimal" value={otherHours} onChange={(e) => setOtherHours(e.target.value)} placeholder="Hours" />}
-          </div>
-
-          <div className="border-t border-slate-100 pt-4 space-y-4">
-            <div>
-              <label className={lbl}>Where will the support take place?</label>
-              <RadioCards value={locationType} onChange={setLocationType} options={[
-                { v: "HOME", l: "Participant's home" }, { v: "PROVIDER", l: "Provider setting" }, { v: "OTHER", l: "Other approved location" },
-              ]} />
-            </div>
-            <div>
-              <label className={lbl}>In person or remote?</label>
-              <RadioCards value={delivery} onChange={setDelivery} columns={2} options={[{ v: "IN_PERSON", l: "In person" }, { v: "REMOTE", l: "Remote" }]} />
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2"><label className={lbl}>General suburb *</label><input className={inp} value={suburb} onChange={(e) => setSuburb(e.target.value)} placeholder="Parramatta" /></div>
-              <div><label className={lbl}>State</label><select className={inp} value={state} onChange={(e) => setState(e.target.value)}>{STATES.map((s) => <option key={s}>{s}</option>)}</select></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className={lbl}>Postcode</label><input className={inp} value={postcode} onChange={(e) => setPostcode(e.target.value)} maxLength={4} /></div>
-              <div><label className={lbl}>Travel radius (km)</label><input className={inp} inputMode="numeric" value={travelRadiusKm} onChange={(e) => setTravelRadiusKm(e.target.value.replace(/[^0-9]/g, ""))} placeholder="e.g. 20" /></div>
-            </div>
-            <div className="w-64"><label className={lbl}>Shift type</label>
+          <p className="m-0 text-sm text-slate-500">Exact addresses are private. Display the suburb publicly.</p>
+          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
+            <div><label className={lbl}>Start date and time *</label>
+              <input type="datetime-local" className={inp} value={startAt} onChange={(e) => setStartAt(e.target.value)} /></div>
+            <div><label className={lbl}>End date and time *</label>
+              <input type="datetime-local" className={inp} value={endAt} min={startAt || undefined} onChange={(e) => setEndAt(e.target.value)} /></div>
+            <div><label className={lbl}>Response deadline *</label>
+              <input type="datetime-local" className={inp} value={responseDeadline} onChange={(e) => setResponseDeadline(e.target.value)} /></div>
+            <div><label className={lbl}>Public suburb / postcode *</label>
+              <input className={inp} value={publicLoc} onChange={(e) => {
+                const v = e.target.value;
+                const m = v.match(/^(.*?)[\s,]*(\d{4})?\s*$/);
+                setPublicLoc(v); setSuburb((m?.[1] ?? v).trim()); setPostcode(m?.[2] ?? "");
+              }} /></div>
+            <div><label className={lbl}>Private exact address *</label>
+              <input className={inp} value={addressLine} onChange={(e) => setAddressLine(e.target.value)} />
+              <p className="pd-note m-0 mt-1">Shared only at the permitted connection/confirmation stage.</p></div>
+            <div><label className={lbl}>Latest acceptable arrival (optional)</label>
+              <input type="datetime-local" className={inp} value={latestArrival} onChange={(e) => setLatestArrival(e.target.value)} /></div>
+            <div><label className={lbl}>Start preference</label>
+              <select className={inp} value={startMode} onChange={(e) => setStartMode(e.target.value as "SPECIFIC" | "ASAP")}>{START_MODES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Arrival / flexibility</label>
+              <select className={inp} value={arrivalFlex} onChange={(e) => setArrivalFlex(e.target.value)}>{ARRIVAL_FLEX.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Recurrence</label>
+              <select className={inp} value={pattern === "ONE_OFF" ? "ONE_OFF" : frequency}
+                onChange={(e) => { const v = e.target.value; setPattern(v === "ONE_OFF" ? "ONE_OFF" : "RECURRING"); if (v !== "ONE_OFF") setFrequency(v); }}>
+                {RECURRENCES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+              </select></div>
+            <div className="sm:col-span-2"><label className={lbl}>Recurring days</label>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {FULL_DAYS.map((d) => {
+                  const short = d.slice(0, 3);
+                  return <label key={d} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={days.includes(short)} onChange={() => setDays(toggle(days, short))} />{d}</label>;
+                })}
+              </div></div>
+            <div><label className={lbl}>Recurrence end date</label>
+              <input type="date" className={inp} value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>
+            <div><label className={lbl}>Support setting</label>
+              <select className={inp} value={supportSetting} onChange={(e) => {
+                const s = SUPPORT_SETTINGS.find((x) => x.v === e.target.value); if (!s) return;
+                setSupportSetting(s.v); setLocationType(s.mode); setDelivery(s.delivery);
+              }}>{SUPPORT_SETTINGS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Shift type</label>
               <select className={inp} value={shiftType} onChange={(e) => setShiftType(e.target.value)}>{SHIFT_TYPES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
-            {delivery === "IN_PERSON" && (
-              <div>
-                <label className={lbl}>Exact private address (when relevant)</label>
-                <p className="text-xs text-slate-400 mb-1 mt-0">Kept private until the worker is confirmed.</p>
-                <input className={inp} value={addressLine} onChange={(e) => setAddressLine(e.target.value)} />
-              </div>
-            )}
-            {locationType !== "HOME" && (
-              <div><label className={lbl}>Meeting point or location details</label><input className={inp} value={meetingDetails} onChange={(e) => setMeetingDetails(e.target.value)} /></div>
-            )}
+            <div><label className={lbl}>Travel radius (km)</label>
+              <input type="number" min={0} className={inp} value={travelRadiusKm} onChange={(e) => setTravelRadiusKm(e.target.value.replace(/[^0-9]/g, ""))} /></div>
           </div>
-
-          {(tier === "URGENT" || tier === "LAST_MINUTE" || tier === "ROUTINE") && (
-            <div>
-              <label className={lbl}>{tier === "ROUTINE" ? "Response window (optional) — workers have until" : "Response deadline (optional)"}</label>
-              <input type="datetime-local" className={inp} value={responseDeadline} onChange={(e) => setResponseDeadline(e.target.value)} />
-            </div>
-          )}
-
-          {tier === "ROUTINE" && (
-            <div className="space-y-4 border-t border-slate-100 pt-4">
-              <div>
-                <label className={lbl}>Consistency preference</label>
-                <RadioCards value={consistency} onChange={setConsistency} options={[
-                  { v: "ONE_REGULAR", l: "One regular worker" }, { v: "SMALL_TEAM", l: "A small team" }, { v: "NO_PREFERENCE", l: "No preference" },
-                ]} />
-              </div>
-              <div>
-                <label className={lbl}>Service goals (optional)</label>
-                <textarea className={inp} rows={2} value={serviceGoals} onChange={(e) => setServiceGoals(e.target.value)} placeholder="What should this support achieve?" />
-              </div>
-              <div>
-                <label className={lbl}>Interview / introductory steps (optional)</label>
-                <div className="space-y-2">{INTRO_STEPS.map((s) => <CheckboxRow key={s} checked={introSteps.includes(s)} onChange={() => setIntroSteps(toggle(introSteps, s))} label={s} />)}</div>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
       {key === "support" && (
-        <div className="space-y-6">
-          <CategoryPickerStep selectedIds={catalogue.categoryId ? [catalogue.categoryId] : []}
-            onToggle={(id) => setCatalogue({ categoryId: id, tasks: [], otherTask: "", answers: {} })} questionLabel="Support category" />
-          {catalogue.categoryId && <TasksStep value={catalogue} onChange={(p) => setCatalogue({ ...catalogue, ...p })} showOtherTask otherTaskLabel="Other essential task (optional)" />}
-          <div>
-            <label className={lbl}>Participant age group *</label>
-            <select className={inp} value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)}>
-              <option value="">Select…</option>
-              {AGE_GROUPS.map((a) => <option key={a.v} value={a.v}>{a.l}</option>)}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <label className={lbl}>Care needs</label>
-            {SUPPORT_NEEDS.map((n) => <CheckboxRow key={n.v} checked={needs.includes(n.v)} onChange={() => setNeeds(toggle(needs, n.v))} label={n.l} />)}
-            <CheckboxRow checked={behaviour} onChange={setBehaviour} label="Behaviour-related or complex-support experience needed" />
-            {behaviour && <input className={`${inp} ml-6 w-80`} value={behaviourDetail} onChange={(e) => setBehaviourDetail(e.target.value)} placeholder="What experience is needed?" />}
-          </div>
-          <div className="space-y-2">
-            <label className={lbl}>Transport and overnight requirements</label>
-            {LOGISTICS_NEEDS.map((n) => <CheckboxRow key={n.v} checked={logistics.includes(n.v)} onChange={() => setLogistics(toggle(logistics, n.v))} label={n.l} />)}
-          </div>
-          <div className="space-y-5 border-t border-slate-100 pt-5">
-          <SafetyStep value={safety} onChange={(p) => setSafety({ ...safety, ...p })} audience="PROVIDER" questionLabel="Essential safety and environmental information" />
-          <div>
-            <label className={lbl}>Environmental information (optional)</label>
-            <textarea className={inp} rows={2} value={environmental} onChange={(e) => setEnvironmental(e.target.value)} placeholder="Access, parking, pets, smoking, stairs or other hazards" />
-          </div>
-          <ProviderSafetyExtras value={safetyCtx} onChange={(p) => setSafetyCtx({ ...safetyCtx, ...p })} />
+        <div className="space-y-5">
+          <p className="m-0 text-sm text-slate-500">Use essential job-relevant information. Keep personal identifiers private.</p>
+          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
+            <div><label className={lbl}>Service category *</label>
+              <select className={inp} value={catalogue.categoryId || ""} onChange={(e) => setCatalogue({ ...catalogue, categoryId: e.target.value as CatalogueSelection["categoryId"], tasks: [], answers: {} })}>
+                {!catalogue.categoryId && <option value="">Select…</option>}
+                {catalogue.categoryId && !DEMO_CATEGORIES.some((c) => c.v === catalogue.categoryId) && <option value={catalogue.categoryId}>{getCatalogueCategory(catalogue.categoryId)?.label ?? catalogue.categoryId}</option>}
+                {DEMO_CATEGORIES.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}
+              </select></div>
+            <div className="sm:col-span-2"><label className={lbl}>Tasks and handover requirements *</label>
+              <textarea className={inp} rows={3} value={catalogue.otherTask} onChange={(e) => setCatalogue({ ...catalogue, otherTask: e.target.value })} /></div>
+            <div><label className={lbl}>Age group</label>
+              <select className={inp} value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)}>{DEMO_AGE_GROUPS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Communication and language needs</label>
+              <input className={inp} value={commNeeds} onChange={(e) => setCommNeeds(e.target.value)} /></div>
+            <div><label className={lbl}>Mobility / manual handling</label>
+              <select className={inp} value={mobility} onChange={(e) => setMobility(e.target.value)}>{MOBILITY_OPTIONS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Transport required</label>
+              <select className={inp} value={transport} onChange={(e) => setTransport(e.target.value)}>{TRANSPORT_OPTIONS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className={lbl}>Essential safety and environmental information *</label>
+              <textarea className={inp} rows={3} value={environmental} onChange={(e) => setEnvironmental(e.target.value)} /></div>
+            <div className="sm:col-span-2"><label className={lbl}>Private care / Participant notes</label>
+              <textarea className={inp} rows={3} value={privateNotes} onChange={(e) => setPrivateNotes(e.target.value)} />
+              <p className="pd-note m-0 mt-1">Not included in the public preview.</p></div>
+            <div><label className={lbl}>Private escalation contact / route *</label>
+              <input className={inp} value={safetyCtx.escalationRoute} onChange={(e) => setSafetyCtx({ ...safetyCtx, escalationRoute: e.target.value })} /></div>
           </div>
         </div>
       )}
 
       {key === "requirements" && (
         <div className="space-y-5">
-          <RequirementsStep value={requirements} onChange={(p) => setRequirements({ ...requirements, ...p })} audience="PROVIDER"
-            questionLabel="Required screening checks, qualifications and capabilities"
-            genderLabel="Gender preference — only where lawful and genuinely necessary"
-            languageLabel="Language, Auslan or communication needs"
-            qualificationLabel="Required qualification" />
-          <div className="space-y-2">
-            <label className={lbl}>Required screening checks</label>
-            {SCREENING_CHECKS.map((c) => <CheckboxRow key={c} checked={screening.includes(c)} onChange={() => setScreening(toggle(screening, c))} label={c} />)}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <p className="m-0 text-sm text-slate-500">Mandatory credentials are checked before offer and confirmation.</p>
+          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label className={lbl}>Essential skills and checks *</label>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {SKILL_OPTIONS.map((s) => (
+                  <label key={s} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input type="checkbox" checked={skills.includes(s)} onChange={() => setSkills(toggle(skills, s))} />{s}
+                  </label>
+                ))}
+              </div></div>
             <div><label className={lbl}>Experience</label>
               <select className={inp} value={experience} onChange={(e) => setExperience(e.target.value)}>{EXPERIENCE.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Required language / communication</label>
+              <input className={inp} value={langNeeds} onChange={(e) => setLangNeeds(e.target.value)} /></div>
             <div><label className={lbl}>Continuity preference</label>
               <select className={inp} value={continuity} onChange={(e) => setContinuity(e.target.value)}>{CONTINUITY.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
             <div><label className={lbl}>Onboarding requirement</label>
               <select className={inp} value={onboarding} onChange={(e) => setOnboarding(e.target.value)}>{ONBOARDING.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
           </div>
-          <div className="space-y-2">
-            <CheckboxRow checked={training} onChange={setTraining} label="Participant-specific training required" />
-            {training && <input className={`${inp} ml-6 w-80`} value={trainingDetail} onChange={(e) => setTrainingDetail(e.target.value)} placeholder="Which training?" />}
+        </div>
+      )}
+
+      {key === "rate" && (
+        <div className="space-y-5">
+          <p className="m-0 text-sm text-slate-500">Record proposed terms. This does not execute payroll or NDIS claims.</p>
+          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
+            <div><label className={lbl}>Rate basis</label>
+              <select className={inp} value={rateBasis} onChange={(e) => setRateBasis(e.target.value)}>{RATE_BASES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Offered rate AUD *</label>
+              <input type="number" min="0" step="0.01" className={inp} value={funding.offeredRate} onChange={(e) => setFunding({ ...funding, rateChoice: "OFFERED_RATE", offeredRate: e.target.value })} /></div>
+            <div><label className={lbl}>Engagement arrangement *</label>
+              <select className={inp} value={engagementSel} onChange={(e) => {
+                const o = ENGAGEMENTS.find((x) => x.v === e.target.value); if (!o) return;
+                setEngagementSel(o.v); setFunding({ ...funding, rateChoice: "OFFERED_RATE", engagement: o.fund as FundingChoice["engagement"] });
+              }}>{ENGAGEMENTS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div><label className={lbl}>Travel / km payment</label>
+              <select className={inp} value={funding.travelPayment ?? "Included"} onChange={(e) => setFunding({ ...funding, rateChoice: "OFFERED_RATE", travelPayment: e.target.value })}>
+                {TRAVEL_PAYMENTS.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className={lbl}>Weekend / public holiday / overnight terms</label>
+              <textarea className={inp} rows={3} value={funding.rateNotes ?? ""} onChange={(e) => setFunding({ ...funding, rateNotes: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={lbl}>Cancellation and minimum commitment</label>
+              <textarea className={inp} rows={3} value={funding.cancelConditions ?? ""} onChange={(e) => setFunding({ ...funding, cancelConditions: e.target.value })} /></div>
+            <div><label className={lbl}>Invoice route</label>
+              <select className={inp} value={invoiceRoute} onChange={(e) => setInvoiceRoute(e.target.value)}>{INVOICE_ROUTES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
           </div>
         </div>
       )}
 
-      {key === "rate" && <ProviderRateStep value={funding} onChange={(p) => setFunding({ ...funding, ...p })} />}
-
       {key === "distribution" && (
         <div className="space-y-5">
           <p className="m-0 text-sm text-slate-500">Internal checks are free. Only a new external publication uses an action.</p>
-          <div><label className={lbl}>Distribution *</label>
-            <select className={inp} value={distMode} onChange={(e) => setDistMode(e.target.value)}>{DISTRIBUTION_MODES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
-          <div className="space-y-2">
-            <label className={lbl}>Internal team to contact</label>
-            {members.length === 0 ? <p className="m-0 text-sm text-slate-500">No internal team members yet. Add them from Internal Team.</p>
-              : members.map((m) => <CheckboxRow key={m.key} checked={internalTeam.includes(m.key)} onChange={() => setInternalTeam(toggle(internalTeam, m.key))} label={m.name} />)}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
+            <div><label className={lbl}>Distribution *</label>
+              <select className={inp} value={distMode} onChange={(e) => setDistMode(e.target.value)}>{DISTRIBUTION_MODES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className={lbl}>Internal team to contact</label>
+              {members.length === 0 ? <p className="m-0 text-sm text-slate-500">No internal team members yet. Add them from Internal Team.</p>
+                : <div className="flex flex-wrap gap-x-6 gap-y-2">{members.map((m) => (
+                  <label key={m.key} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={internalTeam.includes(m.key)} onChange={() => setInternalTeam(toggle(internalTeam, m.key))} />{m.name}</label>
+                ))}</div>}</div>
             <div><label className={lbl}>External escalation</label>
               <select className={inp} value={escalation} onChange={(e) => setEscalation(e.target.value)}>{ESCALATIONS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
             <div><label className={lbl}>External audience</label>
               <select className={inp} value={audience} onChange={(e) => setAudience(e.target.value)}>{AUDIENCES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
             <div><label className={lbl}>Matching</label>
               <select className={inp} value={matching} onChange={(e) => setMatching(e.target.value)}>{MATCHING.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className={lbl}>Internal Provider notes</label>
+              <textarea className={inp} rows={3} value={internalNotes} onChange={(e) => setInternalNotes(e.target.value)} /></div>
           </div>
-          <div><label className={lbl}>Internal Provider notes</label>
-            <textarea className={inp} rows={3} value={internalNotes} onChange={(e) => setInternalNotes(e.target.value)} />
-            <p className="m-0 mt-1 text-xs text-slate-400">Not shown to workers.</p></div>
         </div>
       )}
 
       {key === "review" && (
         <div className="space-y-5">
 
-          <div className="border-t border-slate-100 pt-4 space-y-4">
-            <p className="text-sm font-semibold text-slate-800 m-0">Confirm your {name} request</p>
-            <div className="bg-slate-50 rounded-xl p-4 divide-y divide-slate-100">
-              <ReviewRow label="Request" value={`${title.trim() || "Untitled"} · ${branches.find((b) => b.id === branchId)?.name ?? "No branch"} · ${optLabel(REQUEST_TYPES, requestType)} · ${name} · ${workersRequired} worker${workersRequired === "1" ? "" : "s"}`} onEdit={() => goTo("timing")} />
-              <ReviewRow label="When" value={`${tier === "RAPID" && timing === "ASAP" ? "As soon as possible" : startAt ? new Date(startAt).toLocaleString("en-AU", { dateStyle: "short", timeStyle: "short" }) : ""} · ${Number.isFinite(hours) ? hours : "?"} h`} onEdit={() => goTo("when")} />
-              <ReviewRow label="Where" value={`${suburb}, ${state}${postcode ? " " + postcode : ""} · ${delivery === "REMOTE" ? "Remote" : "In person"}`} onEdit={() => goTo("when")} />
-              <ReviewRow label="Support required" value={`${category?.label ?? ""} — ${[...catalogue.tasks, catalogue.otherTask.trim()].filter(Boolean).join(", ")}`} onEdit={() => goTo("support")} />
-              <ReviewRow label="Worker requirements" value={[optLabel(EXPERIENCE, experience), optLabel(CONTINUITY, continuity), requirementsSummary(requirements, "PROVIDER"), screening.join(", ")].filter((x) => x && x !== "Not specified").join(", ") + (training ? `, training: ${trainingDetail}` : "")} onEdit={() => goTo("requirements")} />
-              <ReviewRow label="Rate and engagement" value={providerRateSummary(funding)} onEdit={() => goTo("rate")} />
-              <ReviewRow label="Safety summary" value={safetySummary(safety)} onEdit={() => goTo("support")} />
-              <ReviewRow label="Distribution" value={`${optLabel(DISTRIBUTION_MODES, distMode)}${internalTeam.length ? ` · ${internalTeam.length} internal contacted` : ""} · ${optLabel(AUDIENCES, audience)} · ${optLabel(MATCHING, matching)}`} onEdit={() => goTo("distribution")} />
+          <div className="space-y-4">
+            <div className="flex items-start gap-2.5 rounded-lg border p-4 text-sm font-bold" style={{ background: "#fff5f9", color: "#9d2250", borderColor: "#f4d5e2" }}>
+              {allowance?.applies ? "Uses one once-only Provider Action when published" : "Included in your plan"}
             </div>
-            <ProviderVisibilityPreview visible={["Service and essential tasks", "General location (suburb and state)", "Start time and duration", "Participant age group", "Rate and engagement", "Your organisation as the poster"]} />
-            <AddressReleaseNotice />
+            {([
+              ["Timing and request", [
+                ["Request title", title.trim()], ["Branch", branches.find((b) => b.id === branchId)?.name ?? ""], ["Request type", optLabel(REQUEST_TYPES, requestType)],
+                ["Timing lane", name], ["Responsible administrator", admins.find((a) => a.user.id === adminId)?.user.name ?? owner], ["Workers required", workersRequired],
+              ]],
+              ["When and where", [
+                ["Start date and time", startMode === "ASAP" ? "As soon as possible" : startAt], ["End date and time", endAt], ["Response deadline", responseDeadline],
+                ["Public suburb / postcode", publicLoc.trim()], ["Private exact address", addressLine.trim()], ["Latest acceptable arrival", latestArrival],
+                ["Start preference", optLabel(START_MODES, startMode)], ["Arrival / flexibility", optLabel(ARRIVAL_FLEX, arrivalFlex)],
+                ["Recurrence", pattern === "ONE_OFF" ? "One-off" : optLabel(RECURRENCES, frequency)], ["Recurring days", pattern === "ONE_OFF" ? "" : days.join(", ")],
+                ["Recurrence end date", pattern === "ONE_OFF" ? "" : endDate], ["Support setting", optLabel(SUPPORT_SETTINGS.map((s) => ({ v: s.v, l: s.l })), supportSetting)],
+                ["Shift type", optLabel(SHIFT_TYPES, shiftType)], ["Travel radius (km)", travelRadiusKm],
+              ]],
+              ["Support and safety", [
+                ["Service category", category?.label ?? ""], ["Tasks and handover requirements", [...catalogue.tasks, catalogue.otherTask.trim()].filter(Boolean).join(", ")],
+                ["Age group", optLabel(DEMO_AGE_GROUPS, ageGroup)], ["Communication and language needs", commNeeds.trim()], ["Mobility / manual handling", optLabel(MOBILITY_OPTIONS, mobility)],
+                ["Transport required", optLabel(TRANSPORT_OPTIONS, transport)], ["Essential safety and environmental information", environmental.trim()],
+                ["Private care / Participant notes", privateNotes.trim()], ["Private escalation contact / route", safetyCtx.escalationRoute.trim()],
+              ]],
+              ["Worker requirements", [
+                ["Essential skills and checks", skills.join(", ")], ["Experience", optLabel(EXPERIENCE, experience)], ["Required language / communication", langNeeds.trim()],
+                ["Continuity preference", optLabel(CONTINUITY, continuity)], ["Onboarding requirement", optLabel(ONBOARDING, onboarding)],
+              ]],
+              ["Rates and engagement", [
+                ["Rate basis", optLabel(RATE_BASES, rateBasis)], ["Offered rate AUD", funding.offeredRate], ["Engagement arrangement", optLabel(ENGAGEMENTS, engagementSel)],
+                ["Travel / km payment", effectiveFunding.travelPayment ?? ""], ["Weekend / public holiday / overnight terms", (funding.rateNotes ?? "").trim()],
+                ["Cancellation and minimum commitment", (funding.cancelConditions ?? "").trim()], ["Invoice route", optLabel(INVOICE_ROUTES, invoiceRoute)],
+              ]],
+              ["Distribution and visibility", [
+                ["Distribution", optLabel(DISTRIBUTION_MODES, distMode)], ["Internal team to contact", members.filter((m) => internalTeam.includes(m.key)).map((m) => m.name).join(", ")],
+                ["External escalation", optLabel(ESCALATIONS, escalation)], ["External audience", optLabel(AUDIENCES, audience)], ["Matching", optLabel(MATCHING, matching)],
+                ["Internal Provider notes", internalNotes.trim()],
+              ]],
+            ] as [string, [string, string][]][]).map(([heading, rows]) => (
+              <div key={heading} className="mb-6">
+                <h3 className="m-0 mb-2 text-base font-extrabold text-slate-900">{heading}</h3>
+                {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
+              </div>
+            ))}
+            <div className="pd-info-banner">Public preview excludes exact addresses, private care notes, escalation contacts and internal Provider notes. Evidence visibility follows the selected audience.</div>
             <p className="m-0 rounded-lg border border-brand-200 bg-brand-50/50 px-3 py-2.5 text-xs text-slate-700">
               {distMode === "EXTERNAL_NOW"
                 ? "Publication trigger: pressing the publish button sends this request to external workers now and uses one action, pass or plan entitlement."
@@ -909,9 +980,6 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
                 <p className="text-xs text-slate-500 m-0">Nothing is used until it publishes. If it cannot publish (for example your allowance has run out) it stays a draft and you are told.</p>
               </div>
             )}
-            <div className="flex justify-end">
-              <button type="button" onClick={() => void submit(true)} className="text-xs text-brand-700 underline">Save draft</button>
-            </div>
           </div>
         </div>
       )}

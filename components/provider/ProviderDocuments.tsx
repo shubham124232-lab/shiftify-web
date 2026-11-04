@@ -221,7 +221,7 @@ function DocumentView({ doc, history, onClose, onRenew }: { doc: Doc; history: D
   const row = (k: string, v: React.ReactNode) => <div key={k} className="flex gap-6 border-b border-slate-100 py-3 text-sm"><dt className="w-40 shrink-0 text-slate-500">{k}</dt><dd className="m-0 text-slate-900">{v}</dd></div>;
   return (
     <ModalShell title="Document evidence" onClose={onClose}>
-      <div className="overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body">
         <h3 className="m-0 mb-2 text-xl font-bold text-slate-900">{nameOf(doc)}</h3>
         <dl className="m-0">
           {row("Owner", <b>{doc.ownerName}</b>)}

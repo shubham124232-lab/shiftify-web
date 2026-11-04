@@ -82,7 +82,7 @@ export default function ProviderOffersAssignmentsPage() {
                   {shownInternal.map((o) => (
                     <div key={o.id} className="pd-request-row">
                       <div>
-                        <strong>{o.memberName}</strong>
+                        <strong className="!text-base">{o.memberName}</strong>
                         <div className="pd-small pd-muted">{o.job.title} · {fmtDay(o.job.scheduledStartAt)}</div>
                       </div>
                       <div className="pd-buttons">
@@ -96,7 +96,7 @@ export default function ProviderOffersAssignmentsPage() {
                     return (
                       <div key={o.id} className="pd-request-row">
                         <div>
-                          <strong>{o.job.title}</strong>
+                          <strong className="!text-base">{o.job.title}</strong>
                           <div className="pd-small pd-muted">
                             {o.kind === "INVITE" ? "Invitation to" : "Offered to"} {o.to} · {o.job.suburb} · {fmt(o.job.scheduledStartAt)}
                             {o.amountAud != null ? ` · Direct Connect $${o.amountAud.toFixed(2)} if accepted` : ""}
@@ -123,7 +123,7 @@ export default function ProviderOffersAssignmentsPage() {
                   {shownAssignments.map((a) => (
                     <div key={a.id} className="pd-request-row">
                       <div>
-                        <strong>{a.title}</strong>
+                        <strong className="!text-base">{a.title}</strong>
                         <div className="pd-small pd-muted">{a.workerName} · {a.suburb} · {fmtDay(a.scheduledStartAt)}</div>
                       </div>
                       <button type="button" className="pd-btn pd-btn-sm" onClick={() => setAssignment(a.id)}>View assignment</button>

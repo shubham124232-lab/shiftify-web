@@ -24,19 +24,21 @@ export function ServiceOrCapacityDialog({ onClose, onBack, onPick }: { onClose: 
   const pick = (kind: "service" | "capacity") => (onPick ? onPick(kind) : go(`/provider/services?wizard=${kind}`));
   return (
     <ModalShell title="Service or specific capacity?" onClose={onClose}>
-      <div className="grid gap-4 px-6 py-6 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 p-5">
-          <p className="m-0 text-base font-bold text-slate-900">Service availability</p>
-          <p className="m-0 mt-2 text-sm text-slate-500">General service intake and ongoing referrals.</p>
-          <Button className="mt-4 w-full" onClick={() => pick("service")}>Start service listing</Button>
-        </div>
-        <div className="rounded-xl border border-slate-200 p-5">
-          <p className="m-0 text-base font-bold text-slate-900">Capacity slot</p>
-          <p className="m-0 mt-2 text-sm text-slate-500">Exact days, times and quantity you can deliver.</p>
-          <Button className="mt-4 w-full" onClick={() => pick("capacity")}>Start capacity slot</Button>
+      <div className="pd-modal-body">
+        <div className="pd-grid2">
+          <article className="pd-record-card">
+            <h3>Service availability</h3>
+            <p className="pd-card-body">General service intake and ongoing referrals.</p>
+            <button type="button" className="pd-btn pd-btn-primary" onClick={() => pick("service")}>Start service listing</button>
+          </article>
+          <article className="pd-record-card">
+            <h3>Capacity slot</h3>
+            <p className="pd-card-body">Exact days, times and quantity you can deliver.</p>
+            <button type="button" className="pd-btn pd-btn-primary" onClick={() => pick("capacity")}>Start capacity slot</button>
+          </article>
         </div>
       </div>
-      <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-4"><Button variant="outline" onClick={onBack ?? onClose}>{onBack ? "Back" : "Close"}</Button></div>
+      <div className="pd-modal-foot"><Button variant="outline" onClick={onBack ?? onClose}>{onBack ? "Back" : "Close"}</Button></div>
     </ModalShell>
   );
 }
@@ -53,12 +55,14 @@ export function CreateDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <ModalShell title="Create" onClose={onClose}>
-      <div className="flex flex-wrap gap-3 px-6 py-6">
-        <Button onClick={() => setChooser(true)}>Post services / capacity</Button>
-        <Button variant="outline" onClick={() => go("/provider/housing?wizard=housing")}>List housing vacancy</Button>
-        <Button variant="outline" onClick={() => setAddingMember(true)}>Add internal team member</Button>
+      <div className="pd-modal-body">
+        <div className="pd-buttons">
+          <button type="button" className="pd-btn pd-btn-primary" onClick={() => setChooser(true)}>Post services / capacity</button>
+          <button type="button" className="pd-btn" onClick={() => go("/provider/housing?wizard=housing")}>List housing vacancy</button>
+          <button type="button" className="pd-btn" onClick={() => setAddingMember(true)}>Add internal team member</button>
+        </div>
       </div>
-      <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-4"><Button variant="outline" onClick={onClose}>Close</Button></div>
+      <div className="pd-modal-foot"><Button variant="outline" onClick={onClose}>Close</Button></div>
     </ModalShell>
   );
 }

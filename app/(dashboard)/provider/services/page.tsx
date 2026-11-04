@@ -154,7 +154,6 @@ export default function ProviderServicesPage() {
               <label className="block">Remaining slots
                 <input type="number" min={0} max={999} value={slots} onChange={(e) => setSlots(e.target.value)} /></label>
               <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={pauseAtZero} onChange={(e) => setPauseAtZero(e.target.checked)} />Pause listing when capacity reaches zero</label>
-              <p className="pd-note">Capacity updates are free and never use a Provider Action.</p>
             </div>
             <div className="pd-modal-foot">
               <button type="button" className="pd-btn" onClick={() => setCapFor(null)}>Back</button>
@@ -198,12 +197,11 @@ export default function ProviderServicesPage() {
                   <h2>{l.title}</h2>
                   <div className="pd-card-body">
                     <div>{l.suburb}{l.state ? `, ${l.state}` : ""}</div>
-                    <div>{days.length ? days.map((d) => d.charAt(0) + d.slice(1).toLowerCase()).join(", ") : "Days not set"}</div>
+                    <div>{l.serviceDetails?.schedule || (days.length ? days.map((d) => d.charAt(0) + d.slice(1).toLowerCase()).join(", ") : "Days not set")}</div>
                   </div>
                   <div className="pd-tags">
                     <span className="pd-pill">{l.openSlots != null ? `${l.openSlots} open slot${l.openSlots === 1 ? "" : "s"}` : "Slots not set"}</span>
-                    {l.acceptingStatus && <span className="pd-pill">{ACCEPTING_LABEL[l.acceptingStatus]}</span>}
-                    {l.responseExpectation && <span className="pd-pill">Responds {RESPONSE_LABEL[l.responseExpectation]?.toLowerCase()}</span>}
+                    {l.serviceDetails?.workforceModel && <span className="pd-pill">{l.serviceDetails.workforceModel}</span>}
                   </div>
                   {!isAutoText(l.description) && <div className="pd-card-body">{l.description}</div>}
 
@@ -241,8 +239,6 @@ function ServiceListingView({ l, onClose, onEdit, onDuplicate }: { l: ServiceLis
     ["Continuity", d.workforceModel ?? "—"],
     ["Fit", d.fit ?? "—"],
     ["Funding accepted", l.fundingTypes?.join(", ") || "—"],
-    ["Responds", l.responseExpectation ? RESPONSE_LABEL[l.responseExpectation] : "—"],
-    ["Posted", new Date(l.createdAt).toLocaleDateString("en-AU")],
   ];
   return (
     <ModalShell title="Service availability" onClose={onClose}>
@@ -253,7 +249,7 @@ function ServiceListingView({ l, onClose, onEdit, onDuplicate }: { l: ServiceLis
         </div>
         <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{l.title}</h3>
         {!isAutoText(l.description) && <p className="pd-muted" style={{ margin: "8px 0 16px" }}>{l.description}</p>}
-        {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><strong style={{ fontWeight: 600 }}>{v}</strong></div>)}
+        {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
       </div>
       <div className="pd-modal-foot">
         <button type="button" className="pd-btn" onClick={onDuplicate}>Duplicate listing</button>

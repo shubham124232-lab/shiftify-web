@@ -160,7 +160,7 @@ export default function ProviderHousingPage() {
       {confirm && (
         <ModalShell title={confirm.title} onClose={() => setConfirm(null)}>
           <div className="px-6 py-5"><p className="m-0 text-sm text-slate-600">{confirm.body}</p></div>
-          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+          <div className="pd-modal-foot">
             <button type="button" className="pd-btn" onClick={() => setConfirm(null)}>Back</button>
             <button type="button" className="pd-btn pd-btn-primary" onClick={() => { const go = confirm.run; setConfirm(null); go(); }}>{confirm.label}</button>
           </div>

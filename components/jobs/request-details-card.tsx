@@ -38,6 +38,12 @@ const RATE_LABELS: Record<string, string> = {
 const DELIVERY_LABELS: Record<string, string> = {
   HOME: "Participant's home", COMMUNITY: "Community", APPOINTMENT: "Appointment or activity", PICKUP_DROPOFF: "Pick-up/drop-off",
   MULTIPLE: "Multiple locations", TRANSPORT: "Transport-based", PROVIDER: "Provider setting/premises", SCHOOL_WORK: "School/work", ONLINE: "Online/virtual", OTHER: "Other",
+  AT_HOME: "Participant's home", PICKUP: "Pick-up/drop-off", COMBINATION: "Combination of settings",
+};
+const PURPOSE_LABELS: Record<string, string> = {
+  NEW_SUPPORT: "New support needed", REPLACEMENT: "Replacement for cancelled service", SERVICE_GAP: "Ongoing service gap",
+  TEMPORARY_BRIDGE: "Temporary bridge support", HOSPITAL_DISCHARGE: "Hospital discharge / transition",
+  PROVIDER_CHANGE: "Provider change / transfer", TRIAL: "Trial support", HOUSING_SOURCING: "Housing-related support sourcing", OTHER: "Other",
 };
 const REQUIREMENT_LABELS: Record<string, string> = {
   genderRequired: "Worker gender requirement", driversLicence: "Driver's licence", vehicle: "Worker vehicle", wheelchairVehicle: "Wheelchair-accessible vehicle",
@@ -101,7 +107,7 @@ export function RequestDetailsCard({ job, isOwner }: { job: RequestDetailsJob; i
     const planGoal = asText(st.planGoal);
     if (goals.length || planGoal) rows.push({ label: "Goals", body: <List items={[...goals, ...(planGoal ? [`Plan goal: ${planGoal}`] : [])]} /> });
   }
-  if (job.requestPurposeCategory) rows.push({ label: "Reason / purpose", body: job.requestPurposeCategory });
+  if (job.requestPurposeCategory) rows.push({ label: "Reason / purpose", body: PURPOSE_LABELS[job.requestPurposeCategory] ?? job.requestPurposeCategory });
 
   // ── Schedule
   const rp = job.recurrencePattern;

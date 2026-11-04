@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { ModalShell, inp, lbl } from "@/components/jobs/post/shared";
+import { ModalShell, inp, lbl, stepLabel } from "@/components/jobs/post/shared";
 import type { WorkforceBranch, WorkforceTeamMember } from "@/components/provider/TeamMembersTab";
 
 const STEPS = ["1. Identity and organisational link", "2. Skills and coverage", "3. Personal access"];
@@ -83,13 +83,12 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
 
   return (
     <ModalShell title={editing ? "Edit internal Team Member" : "Add internal Team Member"} subtitle={editing ? "Edit existing record" : undefined} onClose={onClose}>
-      <div className="grid grid-cols-3 gap-3 border-b border-slate-100 px-6">
+      <ol className="pd-steps">
         {STEPS.map((l, i) => (
-          <button key={l} type="button" onClick={() => i <= step && setStep(i)}
-            className={`border-b-2 py-3 text-left text-xs font-semibold ${i === step ? "border-brand-600 text-brand-700" : i < step ? "border-brand-200 text-slate-500" : "border-slate-200 text-slate-400"}`}>{l}</button>
+          <li key={l} aria-current={i === step ? "step" : undefined} className={`pd-step ${i === step ? "active" : i < step ? "done" : ""}`}>{i + 1}. {stepLabel(l)}</li>
         ))}
-      </div>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+      </ol>
+      <div className="pd-modal-body space-y-4">
         {loading ? <div className="h-32 animate-pulse rounded-xl bg-slate-100" /> : step === 0 ? (
           <>
             <h3 className="m-0 text-xl font-bold text-slate-900">Identity and organisational link</h3>
@@ -163,10 +162,10 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
         )}
         {error && <p className="m-0 text-sm text-red-700">{error}</p>}
       </div>
-      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+      <div className="pd-modal-foot">
         <Button variant="outline" onClick={step === 0 ? onClose : () => setStep(step - 1)}>{step === 0 ? "Cancel" : "Back"}</Button>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500">{step + 1} of 3</span>
+          <span className="pd-step-count">{step + 1} of 3</span>
           {step < 2
             ? <Button disabled={loading || (step === 0 && !identityOk) || (step === 1 && skills.length === 0)} onClick={() => setStep(step + 1)}>Continue</Button>
             : <Button disabled={busy || loading || !identityOk || (!editing && !consent)} onClick={() => void save()}>{busy ? "Saving…" : editing ? "Save changes" : "Invite team member"}</Button>}

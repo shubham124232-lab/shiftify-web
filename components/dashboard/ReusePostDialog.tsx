@@ -55,7 +55,7 @@ export function ReusePostDialog({ posts, busyId, error, onPick, onClose }: {
         </div>
 
         <div className="px-6 pt-4">
-          <p className="m-0 mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+          <p className="pd-info-banner">
             Start a new draft with reusable service, rates and requirements. Dates, private care/location, offers, applications, confirmed workers and purchases are not copied. Review all details before publishing.
           </p>
           <div className="relative">
@@ -76,10 +76,10 @@ export function ReusePostDialog({ posts, busyId, error, onPick, onClose }: {
           ) : rows.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0">
               <div className="min-w-0">
-                <p className="m-0 truncate text-base font-semibold text-slate-900">{p.title}</p>
+                <p className="m-0 truncate text-[15px] font-bold text-slate-900">{p.title}</p>
                 <p className="m-0 mt-1 flex items-center gap-1.5 text-sm text-slate-500">
                   <span className="truncate">{categoryLabel(p.category)} · {p.suburb}</span>
-                  <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{STATUS_LABEL[p.status] ?? p.status}</span>
+                  <span className="pd-badge shrink-0">{STATUS_LABEL[p.status] ?? p.status}</span>
                 </p>
               </div>
               <Button size="sm" variant="primary" className="shrink-0 whitespace-nowrap font-semibold" disabled={busyId !== null} onClick={() => onPick(p.id)}>
@@ -89,13 +89,13 @@ export function ReusePostDialog({ posts, busyId, error, onPick, onClose }: {
           ))}
         </ul>
 
-        <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3">
+        <div className="pd-modal-foot">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Button size="sm" variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button>
             <span>Page {current + 1} of {pages}</span>
             <Button size="sm" variant="outline" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</Button>
           </div>
-          <Button size="sm" variant="outline" onClick={onClose}>Close</Button>
+          <button type="button" className="pd-btn" onClick={onClose}>Close</button>
         </div>
       </div>
     </div>

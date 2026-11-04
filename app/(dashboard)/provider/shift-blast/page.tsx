@@ -12,10 +12,26 @@ import { TierBadge, laneSlug, tierLabel } from "@/components/provider/timing";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { cn } from "@/lib/utils";
 
-interface Job { id: string; title: string; status: string; urgency: string; suburb: string; category: string; scheduledStartAt: string }
+interface Job { id: string; title: string; status: string; urgency: string; suburb: string; category: string; scheduledStartAt: string; scheduledEndAt?: string; budgetPerHour?: number | string | null }
+interface Sample { name: string; km: number; avail: string; skills: string }
 interface Blast { at: string; title: string; radius: number; audience: string }
 
-const RADII = [5, 10, 20, 30];
+// Sample audience (no SMS backend yet): the same labelled sample workers the approved demo shows.
+const SAMPLE_WORKERS: Sample[] = [
+  { name: "James Miller", km: 12, avail: "Available Now", skills: "Community Access · Transport · First Aid" },
+  { name: "Grace Nguyen", km: 14, avail: "Available Now", skills: "Personal Care · Manual Handling · First Aid · Transport" },
+  { name: "Amelia Ross", km: 16, avail: "Available", skills: "Community Access · Transport · First Aid" },
+  { name: "Noah Fischer", km: 38, avail: "Available", skills: "Personal Care · First Aid" },
+  { name: "Priya Nair", km: 44, avail: "Available", skills: "Community Access · Manual Handling" },
+  { name: "Lucas Brown", km: 48, avail: "Available", skills: "Daily Living · Transport" },
+];
+const EXCLUDED: [string, string][] = [
+  ["Sophie Wilson", "Essential shift requirements not met"], ["Priya Patel", "Essential shift requirements not met"], ["Oliver Reed", "Essential shift requirements not met"],
+  ["Noah Williams", "Essential shift requirements not met"], ["Zara Ahmed", "SMS permission not given"], ["Leo Martin", "Required evidence is not current"],
+];
+const toggleName = (list: string[], n: string) => (list.includes(n) ? list.filter((x) => x !== n) : [...list, n]);
+
+const RADII = [10, 20, 30, 50];
 const AUDIENCES = ["Support Workers who opted in to SMS", "Saved workers only"] as const;
 const STEPS = ["Choose request", "Select recipients", "Preview SMS", "Review & send"];
 
@@ -37,23 +53,28 @@ export default function ProviderShiftBlastPage() {
   const [radius, setRadius] = useState(30);
   const [audience, setAudience] = useState<(typeof AUDIENCES)[number]>(AUDIENCES[0]);
   const [history, setHistory] = useState<Blast[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [consent, setConsent] = useState(false);
+  const [planName, setPlanName] = useState<string | null>(null);
+  const eligible = SAMPLE_WORKERS.filter((w) => w.km <= radius);
 
   useEffect(() => {
     api.get<{ jobs: Job[] }>("/jobs/my")
       .then((r) => setJobs((r.jobs ?? []).filter((j) => j.status === "OPEN" && new Date(j.scheduledStartAt) > new Date())
         .sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt))))
       .catch(() => setJobs([]));
+    api.get<{ capacity: { planLabel?: string } | null }>("/provider-org/capacity").then((c) => setPlanName(c.capacity?.planLabel ?? null)).catch(() => undefined);
   }, []);
 
   const message = useMemo(() => chosen
-    ? `Shiftify: ${tierLabel(chosen.urgency)} ${service(chosen.category)} shift near ${chosen.suburb}, ${fmtDay(chosen.scheduledStartAt)} ${fmtTime(chosen.scheduledStartAt)}. View and respond in the Shiftify app. Reply STOP to opt out.`
+    ? `Shiftify: ${tierLabel(chosen.urgency)} ${service(chosen.category).toLowerCase()} request in ${chosen.suburb}. ${fmtDay(chosen.scheduledStartAt)}, ${fmtTime(chosen.scheduledStartAt)}${chosen.scheduledEndAt ? `–${fmtTime(chosen.scheduledEndAt)}` : ""}.${chosen.budgetPerHour ? ` $${Number(chosen.budgetPerHour).toFixed(2)}/hr.` : ""} Review requirements and share your earliest arrival in Shiftify. Request ${chosen.id.slice(0, 4).toUpperCase()}.`
     : "", [chosen]);
 
-  function open(j: Job) { setChosen(j); setStep(2); }
-  function close() { setChosen(null); setStep(1); }
+  function open(j: Job) { setChosen(j); setStep(2); setPicked([]); setConsent(false); }
+  function close() { setChosen(null); setStep(1); setConsent(false); }
   function record() {
     if (!chosen) return;
-    setHistory((h) => [{ at: new Date().toISOString(), title: chosen.title, radius, audience }, ...h]);
+    setHistory((h) => [{ at: new Date().toISOString(), title: chosen.title, radius, audience: `${picked.length} Support Workers` }, ...h]);
     close();
   }
 
@@ -90,7 +111,7 @@ export default function ProviderShiftBlastPage() {
         </aside>
       </section>
 
-      <p className="pd-info-banner">This is an interactive SMS preview. No messages are sent, no contacts are exposed and no payment is taken.</p>
+      <p className="pd-blast-disclosure">This is an interactive SMS preview. No messages are sent, no contacts are exposed and no payment is taken.</p>
 
       <ol className="pd-blast-steps">
         {STEPS.map((s, i) => <li key={s} className={cn(chosen && i < step && "done")}><span>{i + 1}</span>{s}</li>)}
@@ -108,7 +129,7 @@ export default function ProviderShiftBlastPage() {
               <div>
                 <div className="pd-row-title"><TierBadge urgency={j.urgency} /><strong>{j.title}</strong></div>
                 <div className="pd-row-meta"><span>{j.suburb} · {fmtDay(j.scheduledStartAt)} · {fmtTime(j.scheduledStartAt)} · {startsIn(j.scheduledStartAt)}</span></div>
-                <p className="pd-blast-row-note">{service(j.category)} · recipients are chosen on the next step</p>
+                <p className="pd-blast-row-note">{SAMPLE_WORKERS.filter((w) => w.km <= 30).length} eligible sample SMS recipients within 30 km</p>
               </div>
               <div className="pd-row-end">
                 <button type="button" className="pd-btn pd-btn-md pd-btn-primary" onClick={() => open(j)}>Prepare blast</button>
@@ -121,9 +142,9 @@ export default function ProviderShiftBlastPage() {
       <section className="pd-panel">
         <div className="pd-panel-head"><h2>How this works</h2></div>
         <div className="pd-blast-how">
-          <div><ShieldCheck /><strong>Relevant recipients</strong><p>Current evidence, service fit, availability, area and SMS permission determine the audience.</p></div>
-          <div><MessageCircle /><strong>Privacy-safe message</strong><p>Recipients see timing, service, general area and a request reference. Private support details stay out of SMS.</p></div>
-          <div><Check /><strong>Connection comes next</strong><p>Workers review the request and respond. An SMS or connection does not confirm the shift.</p></div>
+          <div><ShieldCheck /><h3>Relevant recipients</h3><p>Current evidence, service fit, availability, area and SMS permission determine the audience.</p></div>
+          <div><MessageCircle /><h3>Privacy-safe message</h3><p>Recipients see timing, service, general area and a request reference. Private support details stay out of SMS.</p></div>
+          <div><Check /><h3>Connection comes next</h3><p>Workers review the request and respond. An SMS or connection does not confirm the shift.</p></div>
         </div>
       </section>
 
@@ -140,51 +161,89 @@ export default function ProviderShiftBlastPage() {
       </section>
 
       {chosen && (
-        <ModalShell title="Prepare Shift Blast" subtitle={chosen.title} onClose={close}>
-          <ol className="pd-steps">
-            {STEPS.slice(1).map((s, i) => <li key={s} className={cn("pd-step", step === i + 2 && "active", step > i + 2 && "done")}>{i + 1}. {s}</li>)}
-          </ol>
+        <ModalShell title={step === 2 ? "Shift Blast · Select recipients" : step === 3 ? "Shift Blast · SMS preview" : "Shift Blast · Review and send"} onClose={close}>
           <div className="pd-modal-body">
+            <div className="mb-4 flex items-center gap-2">
+              <TierBadge urgency={chosen.urgency} />
+              <span className="pd-badge pd-badge-pink">Step {step} of 4</span>
+            </div>
             {step === 2 && (
-              <div className="space-y-5">
-                <div className="pd-form-title"><h3>Select recipients</h3></div>
-                <label className="block">Who should receive it?
-                  <select value={audience} onChange={(e) => setAudience(e.target.value as (typeof AUDIENCES)[number])}>
-                    {AUDIENCES.map((a) => <option key={a}>{a}</option>)}
+              <div className="space-y-4">
+                <div>
+                  <strong className="block text-base font-extrabold">{chosen.title}</strong>
+                  <p className="m-0 text-base">{chosen.suburb} · {fmtDay(chosen.scheduledStartAt)} · {fmtTime(chosen.scheduledStartAt)}</p>
+                </div>
+                <label className="block text-sm font-semibold">Matching radius
+                  <select className="mt-2 block !w-40" value={radius} onChange={(e) => { const r = Number(e.target.value); setRadius(r); setPicked((p) => p.filter((n) => SAMPLE_WORKERS.find((w) => w.name === n && w.km <= r))); }}>
+                    {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
                   </select>
                 </label>
-                <label className="block">Distance from the request
-                  <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-                    {RADII.map((r) => <option key={r} value={r}>Within {r} km</option>)}
-                  </select>
-                </label>
-                <p className="pd-notice">Only workers with current evidence, the {service(chosen.category)} service, confirmed availability and SMS permission are included. Your internal team uses the included availability tools instead.</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <strong className="block text-base">{eligible.length} eligible worker{eligible.length === 1 ? "" : "s"}</strong>
+                    <span className="pd-muted text-xs">Sample audience · private contact details hidden</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button type="button" className="pd-btn !h-9 !min-h-9 !py-0 !text-sm" onClick={() => setPicked(eligible.map((w) => w.name))}>Select all eligible</button>
+                    <button type="button" className="pd-btn !h-9 !min-h-9 !py-0 !text-sm" onClick={() => setPicked([])}>Clear selection</button>
+                    <span className="text-sm">{picked.length} selected</span>
+                  </div>
+                </div>
+                <div>
+                  {eligible.map((w) => (
+                    <label key={w.name} className="flex cursor-pointer items-center gap-3 border-b border-[#f0f1f5] py-3.5">
+                      <input type="checkbox" checked={picked.includes(w.name)} onChange={() => setPicked(toggleName(picked, w.name))} />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fde8f0] text-sm font-bold text-[#c91355]">{w.name.split(" ").map((p) => p[0]).join("")}</span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="block text-sm">{w.name}</strong>
+                        <span className="pd-muted block text-[11px]">{w.avail} · {w.km} km · SMS permission recorded</span>
+                        <span className="pd-muted block text-[11px]">{w.skills}</span>
+                      </span>
+                      <span className="pd-badge pd-badge-green">Eligible</span>
+                    </label>
+                  ))}
+                </div>
+                <details>
+                  <summary className="cursor-pointer text-xs font-semibold">{EXCLUDED.length} other sample workers excluded</summary>
+                  {EXCLUDED.map(([n, why]) => <div key={n} className="pd-review-row"><span>{n}</span><span>{why}</span></div>)}
+                </details>
+                <p className="pd-blast-disclosure">Choose as many eligible recipients as needed. SMS packages, allowances and prices are not final. This preview makes no charge.</p>
               </div>
             )}
             {step === 3 && (
               <div className="space-y-4">
-                <div className="pd-form-title"><h3>Preview SMS</h3></div>
-                <div className="pd-bubble">{message}</div>
-                <p className="pd-notice">The message never includes the participant&apos;s name, exact address or care notes.</p>
+                <div><span className="pd-badge">{picked.length} selected recipient{picked.length === 1 ? "" : "s"}</span></div>
+                <div className="pd-bubble"><span className="mb-1 block text-[10px] font-normal tracking-wide text-[#737987]">SHIFTIFY</span>{message}</div>
+                <p className="pd-blast-disclosure">This preview uses a fixed, privacy-safe template. No participant names, exact addresses, private plans or phone numbers are included.</p>
+                <div className="pd-review-row"><span>Audience</span><b>Support Workers only</b></div>
+                <div className="pd-review-row"><span>SMS usage pricing</span><b>To be decided</b></div>
+                <p className="m-0 text-base">Recipients review the full request before responding. Ask them to confirm their earliest feasible arrival before agreeing support.</p>
               </div>
             )}
             {step === 4 && (
-              <div>
-                <div className="pd-form-title"><h3>Review &amp; send</h3></div>
-                <div className="pd-review-row"><span>Request</span><strong>{chosen.title}</strong></div>
-                <div className="pd-review-row"><span>Timing</span><span>{tierLabel(chosen.urgency)} · {startsIn(chosen.scheduledStartAt)}</span></div>
-                <div className="pd-review-row"><span>Recipients</span><span>{audience} · within {radius} km</span></div>
-                <div className="pd-review-row"><span>Price</span><span>To be decided — no charge in this preview</span></div>
+              <div className="space-y-4">
+                <div><strong className="block text-base font-extrabold">{chosen.title}</strong></div>
+                <div>
+                  <div className="pd-review-row"><span>Selected audience</span><b>{picked.length} eligible Support Workers</b></div>
+                  <div className="pd-review-row"><span>Area</span><b>{chosen.suburb} · within {radius} km</b></div>
+                  <div className="pd-review-row"><span>Subscription</span><b>{planName ? `${planName} · active` : "No active plan"}</b></div>
+                  <div className="pd-review-row"><span>SMS package and charge</span><b>Not finalised · preview only</b></div>
+                </div>
+                <div className="pd-bubble">{message}</div>
+                <p className="pd-blast-disclosure">No real SMS will be sent and no payment will be taken. Production sending will require a priced package and explicit cost confirmation.</p>
+                <label className="flex cursor-pointer items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                  I have authority to share this request and understand that this demonstration does not confirm or fill the shift.
+                </label>
               </div>
             )}
           </div>
           <div className="pd-modal-foot">
-            <button type="button" className="pd-btn" onClick={() => (step === 2 ? close() : setStep(step - 1))}>{step === 2 ? "Cancel" : "Back"}</button>
+            <button type="button" className="pd-btn" onClick={() => (step === 2 ? close() : setStep(step - 1))}>{step === 2 ? "Cancel" : step === 3 ? "Back to recipients" : "Back to preview"}</button>
             <div className="pd-buttons">
-              <span className="pd-muted text-xs">{step - 1} of 3</span>
-              {step < 4
-                ? <button type="button" className="pd-btn pd-btn-primary" onClick={() => setStep(step + 1)}>Continue</button>
-                : <button type="button" className="pd-btn pd-btn-primary" onClick={record}>Record preview</button>}
+              {step === 2 && <button type="button" className="pd-btn pd-btn-primary" disabled={picked.length === 0} onClick={() => setStep(3)}>Preview SMS</button>}
+              {step === 3 && <button type="button" className="pd-btn pd-btn-primary" onClick={() => setStep(4)}>Review blast</button>}
+              {step === 4 && <button type="button" className="pd-btn pd-btn-primary" disabled={!consent} onClick={record}>Run demo blast</button>}
             </div>
           </div>
         </ModalShell>

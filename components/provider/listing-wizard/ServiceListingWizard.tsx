@@ -36,6 +36,19 @@ const AUDIENCE = opts(["Participants and Coordinators", "Verified users", "Invit
 const RESPONSE = [{ v: "SAME_DAY", l: "Same day" }, { v: "WITHIN_48_HOURS", l: "Within 48 hours" }, { v: "WITHIN_A_WEEK", l: "Within a week" }];
 const YESNO = opts(["Yes", "No"]);
 
+// The demo has no Days / State / Response fields: days are read from the schedule text, state and response keep their defaults.
+const DAY_WORDS: [string, string][] = [["MON", "mon"], ["TUE", "tue"], ["WED", "wed"], ["THU", "thu"], ["FRI", "fri"], ["SAT", "sat"], ["SUN", "sun"]];
+function daysFromSchedule(text: unknown, fallback: unknown): string[] {
+  const t = typeof text === "string" ? text.toLowerCase() : "";
+  const order = DAY_WORDS.map(([k]) => k);
+  const found = new Set<string>();
+  const range = t.match(/(mon|tue|wed|thu|fri|sat|sun)[a-z]*s*[-–—]s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*/);
+  if (range) { const a = order.indexOf(range[1].toUpperCase()); const b = order.indexOf(range[2].toUpperCase()); for (let i = a; i !== (b + 1) % 7 || found.size === 0; i = (i + 1) % 7) { found.add(order[i]); if (i === b) break; } }
+  for (const [k, w] of DAY_WORDS) if (new RegExp(`\b${w}`).test(t)) found.add(k);
+  if (found.size) return order.filter((d) => found.has(d));
+  return Array.isArray(fallback) ? (fallback as string[]) : [];
+}
+
 const DETAIL_KEYS = ["capabilities", "workforceModel", "backup", "intensity", "ages", "schedule", "availableFrom", "availabilityEnd", "recurrence", "urgentIntake", "deliveryMode", "travelRadiusKm", "fit", "language", "limitations", "rateType", "rate", "travelCharges", "intakeProcess", "audience", "expiry", "autoPause", "privateNotes", "kind"] as const;
 
 function toPayload(v: Values) {
@@ -50,7 +63,7 @@ function toPayload(v: Values) {
   const out: Record<string, unknown> = {
     title: v.title, branchId: v.branchId || undefined, ownerUserId: v.ownerUserId || undefined, serviceCategory: v.serviceCategory,
     serviceCategories: v.serviceCategory ? [v.serviceCategory] : undefined, listingType: v.availabilityType, description: v.description,
-    suburb: v.suburb, state: v.state || undefined, postcode: v.postcode || undefined, daysAvailable: v.days, openSlots: slots, acceptingStatus: accepting,
+    suburb: v.suburb, state: v.state || undefined, postcode: v.postcode || undefined, daysAvailable: daysFromSchedule(v.schedule, v.days), openSlots: slots, acceptingStatus: accepting,
     serviceMode: v.deliveryMode ? MODE[v.deliveryMode] : undefined, fundingTypes: v.funding, responseExpectation: v.response || undefined,
     serviceDetails: details,
   };
@@ -115,7 +128,6 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
     ] },
     { title: "Capacity and schedule", intro: "Publish usable times and quantities; waitlist is not immediate capacity.", fields: [
       { key: "openSlots", label: "Available slots / places", type: "number", required: true },
-      { key: "days", label: "Days available", type: "checks", options: DAYS, required: true },
       { key: "schedule", label: "Days and usable time blocks", type: "textarea", required: true, placeholder: "e.g. Mon–Fri · morning and evening" },
       { key: "availableFrom", label: "Available from", type: "date", required: true },
       { key: "availabilityEnd", label: "Availability end date", type: "date" },
@@ -124,7 +136,6 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
     ] },
     { title: "Service area and fit", intro: "Describe relevant capability, access and intake limitations.", fields: [
       { key: "suburb", label: "Public region / suburbs", type: "text", required: true },
-      { key: "state", label: "State", type: "select", options: STATES },
       { key: "deliveryMode", label: "Delivery mode", type: "select", options: DELIVERY },
       { key: "travelRadiusKm", label: "Travel radius km", type: "number" },
       { key: "fit", label: "Participant fit and intake criteria", type: "textarea", required: true },
@@ -138,7 +149,6 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
       { key: "travelCharges", label: "Travel charges", type: "select", options: TRAVEL },
       { key: "intakeProcess", label: "Intake process", type: "select", options: INTAKE },
       { key: "audience", label: "Who can enquire?", type: "select", options: AUDIENCE },
-      { key: "response", label: "Response time", type: "select", options: RESPONSE },
       { key: "expiry", label: "Expiry date", type: "date" },
       { key: "autoPause", label: "Auto-pause at zero capacity", type: "select", options: YESNO },
       { key: "privateNotes", label: "Internal notes", type: "textarea" },
@@ -164,28 +174,31 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
     } finally { setBusy(false); }
   }
 
-  const label = (list: { v: string; l: string }[], v: unknown) => list.find((o) => o.v === v)?.l ?? (v ? String(v) : "—");
-  const rows: [string, string][] = [
-    ["Listing", values.title || "—"],
-    ["Service", JOB_CATEGORIES.find((c) => c.value === values.serviceCategory)?.label ?? "—"],
-    ["Availability", label(AVAILABILITY_TYPES, values.availabilityType)],
-    ["Capacity", `${values.openSlots ?? "—"} places · ${(values.days ?? []).join(", ") || "no days set"}`],
-    ["Schedule", values.schedule || "—"],
-    ["Area", [values.suburb, values.state].filter(Boolean).join(", ") || "—"],
-    ["Funding", (values.funding ?? []).join(", ") || "—"],
-    ["Branch", branches.find((b) => b.id === values.branchId)?.name ?? "No branch"],
-  ];
+  // Review = the demo's grouped sections: one block per step, one label / value row per answered field.
+  const show = (fd: StepDef["fields"][number]): string => {
+    const v = values[fd.key];
+    if (Array.isArray(v)) return v.map((x) => fd.options?.find((o) => o.v === x)?.l ?? String(x)).join(", ");
+    if (v === undefined || v === null || v === "") return "";
+    return fd.options?.find((o) => o.v === v)?.l ?? String(v);
+  };
 
   return (
     <WizardForm
-      title={editing ? "Edit service listing" : duplicate ? "Duplicate service listing" : kind === "capacity" ? "Post capacity slot" : "Post service listing"}
-      subtitle={editing ? "Edit existing record" : undefined}
-      steps={steps} values={values} setValues={setValues} onClose={onClose} busy={busy} error={error} notice={notice}
+      title={kind === "capacity" ? "Post capacity slot" : "Post service availability"}
+            steps={steps} values={values} setValues={setValues} onClose={onClose} busy={busy} error={error} notice={notice}
       onSaveDraft={editing ? undefined : saveDraft}
       submitLabel={editing ? "Save changes" : "Publish listing"} canSubmit={confirmed} onSubmit={() => void submit()}
       renderReview={() => (
         <div>
-          {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><strong style={{ fontWeight: 600 }}>{v}</strong></div>)}
+          {steps.filter((st) => !st.review).map((st) => {
+            const rows = st.fields.map((fd): [string, string] => [fd.label, show(fd)]).filter(([, v]) => v);
+            return rows.length === 0 ? null : (
+              <div key={st.title} className="mb-6">
+                <h3 className="m-0 mb-2 text-base font-extrabold text-slate-900">{st.title}</h3>
+                {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
+              </div>
+            );
+          })}
           <p className="pd-notice mt-4">Ordinary service and capacity updates do not consume Provider actions. Housing vacancies use a separate 30-day listing package.</p>
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#e4e6ed] px-4 py-3 text-sm">
             <input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />

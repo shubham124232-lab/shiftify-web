@@ -6,7 +6,7 @@
 // just shared across 4 files instead of duplicated, since all 4 journeys ask
 // nearly the same service/safety/funding/requirements questions.
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -224,10 +224,16 @@ export function WizardSidePanel({ tierLabel }: { tierLabel: string }) {
 }
 
 // Popup frame used when a wizard opens over the dashboard (Provider "Post a Shift").
+/** The demo's step bar shows only the first two words of each step title. */
+export const stepLabel = (t: string) => t.replace(/^\d+\.\s*/, "").split(" ").slice(0, 2).join(" ");
+
 export function ModalShell({ title, subtitle, onClose, children, wide }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   // Provider workspace: the approved demo's modal frame (880px, 12px radius, 20/24 header). Other roles keep the original frame.
   const { activeRole } = useAuth();
   const pd = activeRole === "PROVIDER";
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // The demo moves focus to the close button when a popup opens.
+  useEffect(() => { if (pd) closeRef.current?.focus(); }, [pd]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -236,13 +242,13 @@ export function ModalShell({ title, subtitle, onClose, children, wide }: { title
   return (
     <Portal>
     <div className={pd ? "pd-modal-backdrop" : "fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4"} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={pd ? "pd-modal" : `flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl max-w-[80vw]`} onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={pd ? `pd-modal${wide ? " pd-modal-wide" : ""}` : `flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl max-w-[80vw]`} onClick={(e) => e.stopPropagation()}>
         <div className={pd ? "pd-modal-head" : "flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-5"}>
           <div>
             <h2 className="m-0 text-xl font-bold text-slate-900">{title}</h2>
-            {subtitle ? <p className="m-0 mt-1 text-xs text-slate-500">{subtitle}</p> : null}
+            {subtitle ? <p className={pd ? "m-0 mt-1 text-base text-slate-500" : "m-0 mt-1 text-xs text-slate-500"}>{subtitle}</p> : null}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-5 w-5" /></button>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className={pd ? "flex h-9 w-9 items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700" : "rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"}><X className={pd ? "h-[18px] w-[18px]" : "h-5 w-5"} /></button>
         </div>
         {children}
       </div>
@@ -252,8 +258,10 @@ export function ModalShell({ title, subtitle, onClose, children, wide }: { title
 }
 
 export function WizardScreen({
-  tierLabel, screenTitle, step, total, error, belowError, children, onBack, onNext, nextLabel, nextDisabled, saving, modal, backAtStart,
+  tierLabel, screenTitle, step, total, error, belowError, children, onBack, onNext, nextLabel, nextDisabled, saving, modal, backAtStart, onSaveDraft,
 }: {
+  /** Provider popup footer: the demo's "Save draft" button (shown on every step before review). */
+  onSaveDraft?: () => void;
   /** Keep Back enabled on the first step (the parent decides where it goes). */
   backAtStart?: boolean;
   /** Render as a popup: header, step tabs, scrolling body and a Back / Continue footer. */
@@ -280,7 +288,7 @@ export function WizardScreen({
       <ModalShell title={modal.title} subtitle={modal.subtitle} onClose={modal.onClose}>
         <ol className="pd-steps">
           {modal.tabs.map((t, i) => (
-            <li key={t} aria-current={i === step ? "step" : undefined} className={cn("pd-step", i === step ? "active" : i < step ? "done" : "")}>{i + 1}. {t}</li>
+            <li key={t} aria-current={i === step ? "step" : undefined} className={cn("pd-step", i === step ? "active" : i < step ? "done" : "")}>{i + 1}. {stepLabel(t)}</li>
           ))}
         </ol>
         <div className="pd-modal-body">
@@ -290,9 +298,14 @@ export function WizardScreen({
           {children}
         </div>
         <div className="pd-modal-foot">
-          <Button variant="outline" onClick={step === 0 ? (modal.firstBack ?? modal.onClose) : onBack}>{step === 0 ? (modal.firstBack ? "Back" : "Close") : "Back"}</Button>
+          <div className="flex items-center gap-2">
+            {onSaveDraft && <button type="button" className="pd-btn pd-btn-sm" disabled={saving} onClick={onSaveDraft}>Save draft</button>}
+            {(step > 0 || modal.firstBack || !onSaveDraft) && (
+              <Button variant="outline" onClick={step === 0 ? (modal.firstBack ?? modal.onClose) : onBack}>{step === 0 ? (modal.firstBack ? "Back" : "Close") : "Back"}</Button>
+            )}
+          </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs text-slate-400">{step + 1} of {total}</span>
+            <span className="pd-step-count">{step + 1} of {total}</span>
             <Button onClick={onNext} disabled={nextDisabled || saving} loading={saving}>{nextLabel}</Button>
           </div>
         </div>

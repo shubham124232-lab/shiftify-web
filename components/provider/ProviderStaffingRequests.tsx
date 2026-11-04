@@ -139,7 +139,7 @@ export function StaffingRequestRow({ job: j, onView, onManage }: { job: Staffing
         <div className="pd-row-title">
           <TierBadge urgency={t.key} />
           <strong>{j.title}</strong>
-          {confirmed && <span className="pd-badge pd-badge-last-minute">Confirmed</span>}
+          {confirmed && <span className="pd-badge pd-badge-green">Confirmed</span>}
           {j.status === "DRAFT" && <span className="pd-badge">Draft</span>}
         </div>
         <div className="pd-row-meta">

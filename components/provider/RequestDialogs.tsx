@@ -13,6 +13,7 @@ import { ApplicationsFlow, type ApplicationsScreen } from "@/components/provider
 import type { JobSummary } from "@/lib/api/dashboard";
 import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingWizard";
 import { ProviderRespondModal } from "@/components/jobs/ProviderRespondModal";
+import { TierBadge } from "@/components/provider/timing";
 import type { PostingTier } from "@/lib/types/posting";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
 
@@ -33,6 +34,11 @@ const URGENCY: Record<string, { label: string; cls: string; icon: React.ReactNod
 );
 const catLabel = (v: string) => JOB_CATEGORIES.find((c) => c.value === v)?.label ?? v;
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
+
+// The Staffing request record writes dates as "4 Nov · 10:20 am".
+const whenDot = (iso: string | null) => iso
+  ? `${new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" })} · ${new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`
+  : "—";
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return <div className="flex justify-between gap-4 py-3 text-sm"><dt className="text-slate-500">{k}</dt><dd className="m-0 text-right font-semibold text-slate-900">{v}</dd></div>;
@@ -75,22 +81,22 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
   if (own && job) {
     return (
       <ModalShell title="Staffing request" subtitle={`Request · ${job.id.slice(0, 8)}`} onClose={onClose}>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-          <div className="flex flex-wrap gap-2">
+        <div className="pd-modal-body">
+          <div className="mt-1 flex flex-wrap gap-2">
             {u && <span className={u.cls}>{u.icon}{u.label}</span>}
-            <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${confirmed ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{STATUS[job.status] ?? job.status}</span>
+            <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${confirmed ? "bg-emerald-50 text-emerald-700" : "bg-[#f1f3f7] text-[#66717f]"}`}>{job.status === "OPEN" ? "Live" : (STATUS[job.status] ?? job.status)}</span>
           </div>
-          <h3 className="m-0 mt-3 text-2xl font-bold text-slate-900">{job.title}</h3>
-          <p className="m-0 mt-1 text-sm text-slate-500">{job.suburb}{job.state ? `, ${job.state}` : ""}</p>
-          <div className="mt-5 grid gap-6 md:grid-cols-[1fr_280px]">
+          <h3 className="m-0 mt-3 text-xl font-extrabold text-[#17181d]">{job.title}</h3>
+          <p className="m-0 mt-1 text-sm text-[#69707e]">{job.suburb}{job.state ? ` · ${job.state}` : ""}</p>
+          <div className="mt-5 grid gap-6 md:grid-cols-[1fr_331px]">
             <div className="space-y-5">
-              <section><h4 className="m-0 text-base font-bold text-slate-900">Support required</h4><p className="m-0 mt-1.5 text-sm text-slate-500">{job.description || catLabel(job.category)}</p></section>
+              <section><h3 className="m-0 text-base font-extrabold text-[#17181d]">Support required</h3><p className="m-0 mt-1.5 text-base text-[#69707e]">{job.description || catLabel(job.category)}</p></section>
               {skills.length > 0 && (
-                <section className="border-t border-slate-100 pt-4"><h4 className="m-0 text-base font-bold text-slate-900">Essential worker requirements</h4>
-                  <div className="mt-2 flex flex-wrap gap-2">{skills.map((k) => <span key={k} className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{k}</span>)}</div></section>
+                <section className="border-t border-slate-100 pt-4"><h3 className="m-0 text-base font-extrabold text-[#17181d]">Essential worker requirements</h3>
+                  <div className="mt-2 flex flex-wrap gap-2">{skills.map((k) => <span key={k} className="rounded-md bg-[#f1f3f7] px-2.5 py-1 text-xs font-bold text-[#66717f]">{k}</span>)}</div></section>
               )}
-              <section className="border-t border-slate-100 pt-4"><h4 className="m-0 text-base font-bold text-slate-900">Safety and handover</h4><p className="m-0 mt-1.5 text-sm text-slate-500">{job.riskSafetyNotes || "Review agreed routine and environmental notes."}</p></section>
-              <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              <section className="border-t border-slate-100 pt-4"><h3 className="m-0 text-base font-extrabold text-[#17181d]">Safety and handover</h3><p className="m-0 mt-1.5 text-base text-[#69707e]">{job.riskSafetyNotes || "Review agreed routine and environmental notes."}</p></section>
+              <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#667085]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                 <span>Exact address, care notes and escalation details remain private{confirmed ? " until confirmation, then shared with the confirmed worker" : ""}.</span>
               </div>
@@ -103,26 +109,26 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
             </div>
             <div className="space-y-4">
               <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                <div><dt className="text-xs text-slate-500">Starts</dt><dd className="m-0 font-semibold text-slate-900">{when(job.scheduledStartAt)}</dd></div>
-                <div><dt className="text-xs text-slate-500">Ends</dt><dd className="m-0 font-semibold text-slate-900">{when(job.scheduledEndAt)}</dd></div>
-                <div><dt className="text-xs text-slate-500">Rate</dt><dd className="m-0 font-semibold text-slate-900">{job.budgetPerHour ? `$${Number(job.budgetPerHour).toFixed(2)} / hr` : "—"}</dd></div>
-                <div><dt className="text-xs text-slate-500">Filled slots</dt><dd className="m-0 font-semibold text-slate-900">{confirmed ? 1 : 0} / 1</dd></div>
-                <div><dt className="text-xs text-slate-500">Applications</dt><dd className="m-0 font-semibold text-slate-900">{job._count?.applications ?? 0}</dd></div>
-                <div><dt className="text-xs text-slate-500">Owner</dt><dd className="m-0 font-semibold text-slate-900">{job.postedBy?.name ?? "—"}</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Starts</dt><dd className="m-0 font-semibold text-[#17181d]">{whenDot(job.scheduledStartAt)}</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Ends</dt><dd className="m-0 font-semibold text-[#17181d]">{whenDot(job.scheduledEndAt)}</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Rate</dt><dd className="m-0 font-semibold text-[#17181d]">{job.budgetPerHour ? `$${Number(job.budgetPerHour).toFixed(2)} / hr` : "—"}</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Filled slots</dt><dd className="m-0 font-semibold text-[#17181d]">{confirmed ? 1 : 0} / 1</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Applications</dt><dd className="m-0 font-semibold text-[#17181d]">{job._count?.applications ?? 0}</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Owner</dt><dd className="m-0 font-semibold text-[#17181d]">{job.postedBy?.name ?? "—"}</dd></div>
               </dl>
               <div className="space-y-2">
-                <Button variant="outline" className="w-full" onClick={() => setFlow("team")}>Check internal team</Button>
-                <Button className="w-full" onClick={() => setFlow("applications")}>View applications</Button>
-                <Link href="/messages" className="block"><Button variant="outline" className="w-full">Assignment conversation</Button></Link>
+                <Button variant="outline" className="!h-9 w-full !text-sm" onClick={() => setFlow("team")}>Check internal team</Button>
+                <Button className="!h-9 w-full bg-[#c91355] !text-sm hover:bg-[#b01048]" onClick={() => setFlow("applications")}>View applications</Button>
+                <Link href="/messages" className="block"><Button variant="outline" className="!h-9 w-full !text-sm">Assignment conversation</Button></Link>
               </div>
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+        <div className="pd-modal-foot">
           <Button variant="outline" onClick={onClose}>Close</Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setEditing(true)}>Edit</Button>
-            <Button onClick={() => setFlow("manage")}>Manage request</Button>
+            <Button className="bg-[#c91355] hover:bg-[#b01048]" onClick={() => setFlow("manage")}>Manage request</Button>
           </div>
         </div>
       </ModalShell>
@@ -131,7 +137,7 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
 
   return (
     <ModalShell title={own ? "Staffing request" : "Support opportunity"} onClose={onClose}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body">
         {error ? <p className="m-0 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : !job ? <div className="h-24 animate-pulse rounded-xl bg-slate-100" /> : (
           <>
             <div className="flex flex-wrap gap-2">
@@ -153,7 +159,7 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
           </>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+      <div className="pd-modal-foot">
         <Button variant="outline" onClick={onClose}>Close</Button>
         {own ? null : <Button onClick={() => setResponding(true)}>Respond as Provider</Button>}
       </div>
@@ -215,7 +221,7 @@ type NearbyItem = Pick<JobSummary, "id" | "title" | "urgency" | "suburb" | "sche
 // preceded by the "Confirm travel assumptions" step).
 export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffing", onRespond }: { requests: NearbyItem[]; onClose: () => void; onOpen: (id: string) => void; mode?: "staffing" | "opportunity"; onRespond?: (id: string) => void }) {
   const [origin, setOrigin] = useState("Parramatta");
-  const [radius, setRadius] = useState(20);
+  const [radius, setRadius] = useState(10);
   const [prep, setPrep] = useState(30);
   const [buffer, setBuffer] = useState(10);
   const [scenario, setScenario] = useState("normal");
@@ -257,9 +263,9 @@ export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffi
   const field = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900";
 
   return (
-    <ModalShell wide title={mode === "opportunity" ? "Nearby support requests" : "Nearby staffing requests"} subtitle="Sample suburb locations only. No precise Participant address is shown." onClose={onClose}>
+    <ModalShell wide title={mode === "opportunity" ? "Nearby support requests" : "Nearby staffing requests"} onClose={onClose}>
       {confirmTravel ? (
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+        <div className="pd-modal-body space-y-4">
           <h3 className="m-0 text-lg font-bold text-slate-900">Confirm travel assumptions</h3>
           <p className="m-0 text-sm font-semibold text-slate-900">{confirmTravel.title}</p>
           <p className="m-0 text-sm text-slate-600">{confirmTravel.travel == null ? "Travel estimate unavailable." : `Sample travel ${confirmTravel.travel} minutes · ${confirmTravel.ok ? "Within estimated time" : "May not arrive in time"}.`}</p>
@@ -271,32 +277,32 @@ export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffi
           </div>
         </div>
       ) : (<>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-        <p className="m-0 rounded-lg border border-pink-200 bg-pink-50 px-4 py-3 text-sm text-pink-900">
+      <div className="pd-modal-body space-y-4">
+        <p className="m-0 rounded-lg border px-4 py-3 text-sm font-bold" style={{ background: "#fff5f9", color: "#9d2250", borderColor: "#f4d5e2" }}>
           Interactive demo map · sample public suburb pins and estimated journeys. Google traffic is not connected. Exact Participant locations remain private.
         </p>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          <label className="text-xs font-semibold text-slate-600">Starting location
-            <select className={field} value={origin} onChange={(e) => pickOrigin(e.target.value)}>
+          <label className="flex flex-col gap-2 text-sm font-semibold">Starting location
+            <select value={origin} onChange={(e) => pickOrigin(e.target.value)}>
               {Object.keys(ORIGINS).filter((k) => k !== "Sydney").map((k) => <option key={k} value={k}>{k}</option>)}
-              <option value="Sydney">Other starting point (Sydney CBD)</option>
+              <option value="Sydney">Other starting point</option>
               <option value="__current">Current location</option>
             </select>
           </label>
-          <label className="text-xs font-semibold text-slate-600">Search radius
-            <select className={field} value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
+          <label className="flex flex-col gap-2 text-sm font-semibold">Search radius
+            <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
               {[5, 10, 20, 30, 50].map((r) => <option key={r} value={r}>{r} km</option>)}
             </select>
           </label>
-          <label className="text-xs font-semibold text-slate-600">Preparation (min)
-            <input className={field} type="number" min={0} max={240} value={prep} onChange={(e) => setPrep(Math.max(0, Number(e.target.value) || 0))} />
+          <label className="flex flex-col gap-2 text-sm font-semibold">Preparation (min)
+            <input type="number" min={0} max={240} value={prep} onChange={(e) => setPrep(Math.max(0, Number(e.target.value) || 0))} />
           </label>
-          <label className="text-xs font-semibold text-slate-600">Arrival buffer (min)
-            <input className={field} type="number" min={0} max={120} value={buffer} onChange={(e) => setBuffer(Math.max(0, Number(e.target.value) || 0))} />
+          <label className="flex flex-col gap-2 text-sm font-semibold">Arrival buffer (min)
+            <input type="number" min={0} max={120} value={buffer} onChange={(e) => setBuffer(Math.max(0, Number(e.target.value) || 0))} />
           </label>
-          <label className="text-xs font-semibold text-slate-600">Travel scenario
-            <select className={field} value={scenario} onChange={(e) => setScenario(e.target.value)}>
+          <label className="flex flex-col gap-2 text-sm font-semibold">Travel scenario
+            <select value={scenario} onChange={(e) => setScenario(e.target.value)}>
               {SCENARIOS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </label>
@@ -304,7 +310,7 @@ export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffi
         {note && <p className="m-0 text-xs text-amber-700">{note}</p>}
 
         <p className="m-0 text-sm text-slate-600">
-          <strong className="text-slate-900">{rows.length} matching sample shift{rows.length === 1 ? "" : "s"} within {radius} km</strong> · Radius is straight-line distance, not driving distance. Refreshed {stamp.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}
+          <strong className="text-slate-900">{rows.length} matching sample request{rows.length === 1 ? "" : "s"} within {radius} km</strong> · Radius is straight-line distance, not driving distance. Refreshed {stamp.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}
         </p>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -315,12 +321,10 @@ export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffi
           pins={rows.map((r) => ({ id: r.j.id, lat: r.pt.lat, lng: r.pt.lng, color: PIN_COLOUR[r.j.urgency] ?? "#2563eb", title: r.j.title, suburb: r.j.suburb, selected: selected === r.j.id, onSelect: () => setSelected(r.j.id) }))}
         />
 
-        <div className="flex flex-wrap gap-4 text-xs text-slate-600">
-          {Object.entries(URGENCY).map(([k, u]) => (
-            <span key={k} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: PIN_COLOUR[k] }} />{u.label}</span>
-          ))}
+        <div className="my-3 flex flex-wrap gap-2">
+          {Object.keys(URGENCY).map((k) => <TierBadge key={k} urgency={k} />)}
         </div>
-        <p className="m-0 text-xs text-slate-500">A Branch origin helps discovery. Check the actual worker starting point before committing. Estimates do not guarantee arrival or eligibility.</p>
+        <p className="m-0 my-2 text-sm text-slate-500">A Branch origin helps discovery. Check the actual worker starting point before committing. Estimates do not guarantee arrival or eligibility.</p>
         </div>
 
         <div className="min-w-0">
@@ -358,7 +362,7 @@ export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffi
                     </a>
                     {mode === "opportunity"
                       ? onRespond && <Button size="sm" onClick={() => { setTravelAck(false); setConfirmTravel({ id: j.id, title: j.title, travel, ok }); }}>Respond as Provider</Button>
-                      : <Link href="/provider/workforce"><Button variant="outline" size="sm" type="button">Check internal team</Button></Link>}
+                      : <Link href="/provider/workforce"><Button size="sm" type="button">Check internal team</Button></Link>}
                   </div>
                 </li>
               );
@@ -368,9 +372,9 @@ export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffi
         </div>
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
-        <Button variant="outline" onClick={onClose}>Return to list</Button>
-        <Button variant="outline" onClick={() => setStamp(new Date())}>Refresh estimates</Button>
+      <div className="pd-modal-foot">
+        <button type="button" className="pd-btn" onClick={onClose}>Return to list</button>
+        <button type="button" className="pd-btn pd-btn-primary" onClick={() => setStamp(new Date())}>Refresh estimates</button>
       </div>
       </>)}
     </ModalShell>

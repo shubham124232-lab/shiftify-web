@@ -131,7 +131,7 @@ export function OrganisationProfile() {
         <section className="pd-panel pd-panel-pad">
           <h2>Private organisation details</h2>
           {[["Legal name", p.legalEntityName || "Not set"], ["ABN", p.abn || "Not set"], ["Business contact", p.primaryContactEmail || "Not set"]].map(([k, v]) => (
-            <div key={k} className="pd-review-row"><span>{k}</span><strong>{v}</strong></div>
+            <div key={k} className="pd-review-row"><span>{k}</span><strong style={k === "Legal name" ? undefined : { fontWeight: 400 }}>{v}</strong></div>
           ))}
           <div className="pd-review-row"><span>Verification</span><span className={`pd-badge ${/Verified/.test(statusLabel) ? "pd-badge-green" : "pd-badge-orange"}`} style={{ justifySelf: "start" }}>{statusLabel}</span></div>
           <div className="pd-info-banner" style={{ marginTop: 18 }}>
@@ -197,11 +197,11 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 
   return (
     <ModalShell title="Organisation profile" onClose={onClose}>
-      <div className="grid grid-cols-3 gap-3 border-b border-slate-100 px-6 pt-3">
-        {titles.map((t, i) => <p key={t} className={cn("m-0 border-b-2 pb-2 text-xs", i < step ? "border-brand-300 text-slate-500" : i === step ? "border-brand-600 font-semibold text-brand-700" : "border-slate-100 text-slate-400")}>{i + 1}. {t.split(" ").slice(0, 2).join(" ")}</p>)}
-      </div>
-      <div className="space-y-4 overflow-y-auto px-6 py-5">
-        <div><h3 className="m-0 text-xl font-bold text-slate-900">{titles[step]}</h3><p className="m-0 mt-1 text-sm text-slate-500">{subtitle[step]}</p></div>
+      <ol className="pd-steps">
+        {titles.map((t, i) => <li key={t} className={cn("pd-step", i === step && "active", i < step && "done")}>{i + 1}. {t.split(" ").slice(0, 2).join(" ")}</li>)}
+      </ol>
+      <div className="pd-modal-body space-y-4">
+        <div className="pd-form-title"><h3>{titles[step]}</h3><p className="m-0 mt-2 text-sm text-slate-500">{subtitle[step]}</p></div>
 
         {step === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -246,7 +246,7 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
       </div>
       <div className="flex items-center justify-between border-t border-slate-100 px-6 py-4">
         <div className="flex gap-2">
-          <Button variant="outline" disabled={busy} onClick={() => save(false)}>Save draft</Button>
+          <button type="button" className="pd-btn pd-btn-sm" disabled={busy} onClick={() => save(false)}>Save draft</button>
           {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}
         </div>
         <div className="flex items-center gap-3">
@@ -283,7 +283,7 @@ function VerificationCentre({ status, onEdit, me, p, insurance, badDocs, verifie
 
   return (
     <ModalShell title="Verification centre" onClose={onClose}>
-      <div className="space-y-4 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body space-y-4">
         <p className="m-0 text-sm text-slate-600">Current status: <b className="text-slate-900">{preview === "approval" ? "Business Verified" : preview === "correction" ? "Action Required" : preview === "pending" ? "Pending" : status}</b></p>
         <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">A successful payment never approves business or service credentials. Status below reflects the records on file.</p>
         <ul className="m-0 list-none p-0">
@@ -323,14 +323,14 @@ function PublicPreview({ p, name, badge, onClose }: { p: Profile; name: string; 
   const [sent, setSent] = useState(false);
   return (
     <ModalShell title="Public Provider profile" onClose={onClose}>
-      <div className="space-y-3 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body space-y-3">
         <div className="flex items-center gap-4">
           {p.logoUrl ? <img src={p.logoUrl} alt="" className="h-12 max-w-[140px] rounded-lg object-contain" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-600">{initials(name)}</span>}
           <div><p className="m-0 text-xl font-bold text-slate-900">{name}</p>{badge && <p className="m-0 text-sm text-slate-500">{badge}</p>}</div>
         </div>
-        <p className="m-0 text-sm text-slate-600">{p.businessDescription}</p>
-        <p className="m-0 font-bold text-slate-900">Services and areas</p>
-        <p className="m-0 text-sm text-slate-600">{(p.coreServices ?? []).map(svcLabel).join(", ")}<br />{(p.serviceAreas ?? []).join(" · ")}</p>
+        <p className="m-0 text-base text-slate-600">{p.businessDescription}</p>
+        <h3 className="m-0 text-base font-extrabold text-slate-900">Services and areas</h3>
+        <p className="m-0 text-base text-slate-600">{(p.coreServices ?? []).map(svcLabel).join(", ")}<br />{(p.serviceAreas ?? []).join(" · ")}</p>
         {(p.languages ?? []).length > 0 && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Languages:</b> {p.languages!.join(", ")}</p>}
         {(p.accessibilityCapabilities ?? []).length > 0 && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Accessibility:</b> {p.accessibilityCapabilities!.join(", ")}</p>}
         {(p.fundingAccepted ?? []).length > 0 && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Funding accepted:</b> {p.fundingAccepted!.join(", ")}</p>}
@@ -338,7 +338,7 @@ function PublicPreview({ p, name, badge, onClose }: { p: Profile; name: string; 
         {p.intakeProcess && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Intake:</b> {p.intakeProcess}</p>}
         {p.websiteUrl && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Website:</b> {p.websiteUrl}</p>}
         {p.displayPublicPhone && p.primaryContactPhone && <p className="m-0 text-sm text-slate-600">Phone: {p.primaryContactPhone}</p>}
-        <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">No private ABN evidence, staff files, Participant information or exact assignment addresses are included in this public preview.</p>
+        <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#667085]">No private ABN evidence, staff files, Participant information or exact assignment addresses are included in this public preview.</p>
         <div><p className="m-0 mb-1 text-sm font-bold text-slate-900">Preview enquiry</p>
           <textarea rows={4} value={msg} onChange={(e) => { setMsg(e.target.value); setSent(false); }} placeholder="Ask about service availability…" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
           {sent && <p className="m-0 mt-2 text-sm text-slate-500">Preview only. Real enquiries arrive under Enquiries and Applications.</p>}</div>

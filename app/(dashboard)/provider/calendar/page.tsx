@@ -82,7 +82,7 @@ export default function ProviderCalendarPage() {
           <ProviderAreaTabs />
           <div>
             <h1>Calendar</h1>
-            <p>{`${label} · ${view === "list" ? "List view" : `${view[0].toUpperCase()}${view.slice(1)} view`}`}</p>
+            <p>{`${label} · ${view === "list" ? "List view" : view === "week" ? "Weekly view" : `${view[0].toUpperCase()}${view.slice(1)} view`}`}</p>
           </div>
           <div className="pd-buttons">
             {view !== "list" && <>

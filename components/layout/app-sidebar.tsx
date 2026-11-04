@@ -10,7 +10,7 @@ import {
   CreditCard, Building2, Home, Star, ShieldCheck, Inbox,
   Radio, CalendarDays, Handshake, Bookmark, Target, CheckCircle2, GitBranch,
   Layers, Settings, Megaphone, BarChart3, UserCog, FolderOpen, Zap, Plus, Clock, Heart, LifeBuoy, Gift,
-  LayoutGrid, MessageCircle, Sun, Send, CircleHelp, ChevronDown,
+  LayoutGrid, MessageCircle, Sun, Send, CircleHelp, Map as MapIcon,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -112,8 +112,8 @@ function navForRole(role: string, managed = false): RoleNav {
       // Support Coordinator workspace (approved SC demo): flat menu, then account pages.
       return {
         main: [
-          dash,
-          { href: "/live-dashboard",       label: "Live Shiftboard ↗",         icon: Radio },
+          { ...dash, icon: Home },
+          { href: "/live-dashboard",       label: "Live Shiftboard ↗",         icon: MapIcon },
           { href: "/participants",         label: "Participants",              icon: Users },
           { href: "/jobs/my",              label: "Requests & Responses",      icon: ClipboardList },
           { href: "/find",                 label: "Find Support",              icon: Search },
@@ -237,7 +237,7 @@ export function AppSidebar() {
           className={cn(
             "group relative flex items-center px-3 py-2.5 text-sm transition-all duration-150",
             isWorkspace ? "min-h-[44px] gap-[11px] rounded-lg" : "gap-3 rounded-xl font-medium",
-            isProvider && "my-0.5 text-xs",
+            isProvider && "my-0.5 text-xs leading-[18px]",
             isActive
               ? isWorkspace
                 ? "bg-[#fff0f5] font-bold text-[#c91355]"
@@ -255,7 +255,7 @@ export function AppSidebar() {
             isActive ? (isWorkspace ? "text-[#c91355]" : "text-white") : isWorkspace ? "text-[#555a68]" : "text-slate-400 group-hover:text-brand-600",
           )} />
           )}
-          {!collapsed && <span className={cn("tracking-tight", isWorkspace ? "whitespace-nowrap" : "truncate")}>{item.label}</span>}
+          {!collapsed && <span className={cn(isWorkspace ? "whitespace-nowrap" : "tracking-tight truncate")}>{item.label}</span>}
         </Link>
       </li>
     );
@@ -292,7 +292,7 @@ export function AppSidebar() {
             <Link
               href="/jobs/post"
               onClick={mobile ? () => setMobileOpen(false) : undefined}
-              className="mb-5 flex min-h-[44px] items-center justify-center rounded-lg bg-[#c91355] px-3 text-[13px] font-semibold text-white hover:bg-[#a90f47]"
+              className="mb-5 flex min-h-[38px] items-center justify-center rounded-lg bg-[#c91355] px-3.5 py-[9px] text-[13px] font-semibold text-white hover:bg-[#a10e43]"
             >
               Post Support Request
             </Link>
@@ -370,7 +370,7 @@ export function AppSidebar() {
           {nav.main.map((item) => <NavLink key={item.href} item={item} onClick={close} />)}
         </ul>
         <details key={String(accountOpen)} className="pd-side-tools" open={accountOpen}>
-          <summary><Sun strokeWidth={1.7} /> Account &amp; tools <ChevronDown className="pd-side-chevron" strokeWidth={1.7} /></summary>
+          <summary><Sun strokeWidth={1.7} /> Account &amp; tools <span>⌄</span></summary>
           <ul className="m-0 list-none p-0">
             {nav.account.map((item) => <NavLink key={item.href} item={item} onClick={close} />)}
           </ul>
@@ -418,7 +418,7 @@ export function AppSidebar() {
         isProvider
           ? "w-64 border-r border-[#e4e6ed]"
           : isCoordinator
-          ? "w-64 border-r border-[#e4e6ed]"
+          ? "w-[234px] border-r border-[#e4e6ed]"
           : cn("border-r border-slate-200 shadow-[4px_0_24px_-12px_rgba(20,24,28,0.12)]", collapsed ? "w-16" : "w-56"),
       )}>
         <SidebarContents />

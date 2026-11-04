@@ -44,8 +44,8 @@ export function FeaturedShiftFlow({ shifts, initialId, onClose, onDone }: { shif
 
   if (!picked) return (
     <ModalShell title="Choose an active shift" onClose={onClose}>
-      <div className="space-y-3 overflow-y-auto px-6 py-5">
-        <p className="m-0 text-sm text-slate-500">Select the staffing request for this action.</p>
+      <div className="pd-modal-body space-y-3">
+        <p className="m-0 text-base text-slate-500">Select the staffing request for this action.</p>
         {shifts.length === 0 && <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">No active external staffing requests. Publish a request first, then feature it.</p>}
         {shifts.map((s) => (
           <div key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-4">
@@ -61,7 +61,7 @@ export function FeaturedShiftFlow({ shifts, initialId, onClose, onDone }: { shif
 
   return (
     <ModalShell title="Review Featured Shift" onClose={onClose}>
-      <div className="space-y-4 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body space-y-4">
         <div className="rounded-xl border border-brand-100 bg-brand-50/40 px-5 py-4">
           <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total AUD</p>
           <p className="m-0 mt-1 text-3xl font-bold text-slate-900">{tier ? money(tier.price) : "—"}</p>
@@ -141,7 +141,7 @@ export function PlatinumSponsorshipFlow({ businessName, onClose, onDone }: { bus
           <p key={t} className={cn("m-0 border-b-2 pb-2 text-xs", i < step ? "border-brand-300 text-slate-500" : i === step ? "border-brand-600 font-semibold text-brand-700" : "border-slate-100 text-slate-400")}>{i + 1}. {t.split(" ").slice(0, 2).join(" ")}</p>
         ))}
       </div>
-      <div className="space-y-4 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body space-y-4">
         <div><h3 className="m-0 text-xl font-bold text-slate-900">{titles[step]}</h3>
           <p className="m-0 mt-1 text-sm text-slate-500">{step === 0 ? "Active paid subscription and verified Provider profile required." : step === 1 ? "Three labelled sponsored positions per defined market inventory." : "Prices use the approved multi-month discount; no further annual discount."}</p></div>
 
@@ -191,7 +191,7 @@ export function PlatinumSponsorshipFlow({ businessName, onClose, onDone }: { bus
       </div>
       <div className="flex items-center justify-between border-t border-slate-100 px-6 py-4">
         <div className="flex gap-2">
-          <Button variant="outline" onClick={saveDraft}>Save draft</Button>
+          <Button variant="outline" className="!h-9 !text-sm" onClick={saveDraft}>Save draft</Button>
           {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}
         </div>
         <div className="flex items-center gap-3">

@@ -315,14 +315,14 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
                     <div>
                       <div className="pd-row-title">
                         <strong>{(t.messages.find((m) => m.id === t.rootId)?.body ?? t.messages[0]?.body ?? "Direct enquiry").slice(0, 70)}</strong>
-                        <span className={`pd-badge ${label === "New" ? "pd-badge-pink" : label === "Follow-up" ? "pd-badge-orange" : ""}`}>{label}</span>
+                        <span className={`pd-badge ${label === "New" ? "pd-badge-pink": ""}`}>{label}</span>
                       </div>
                       <div className="pd-small pd-muted">{[t.other, t.kind === "HOME_LIVING" ? "Housing enquiry" : t.kind === "CAPACITY" ? "Capacity enquiry" : "Service enquiry", t.listingTitle].filter(Boolean).join(" · ")}</div>
                       <div className="pd-small pd-muted">Owner: {t.intake?.ownerName ?? "Unassigned"}</div>
                     </div>
                     <div className="pd-buttons">
                       {canOpen
-                        ? <button type="button" className="pd-btn pd-btn-primary" onClick={() => setIntakeFor(t.rootId)}>Open enquiry</button>
+                        ? <button type="button" className="pd-btn pd-btn-primary pd-btn-sm" onClick={() => setIntakeFor(t.rootId)}>Open enquiry</button>
                         : <button type="button" className="pd-btn" onClick={() => setOpenConv(openConv === t.rootId ? null : t.rootId)}>{openConv === t.rootId ? "Hide conversation" : "Conversation"}</button>}
                     </div>
                   </article>

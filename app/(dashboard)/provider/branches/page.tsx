@@ -170,11 +170,11 @@ export default function ProviderBranchesPage() {
 
         {editing && (
           <ModalShell title="Branch workspace" subtitle={editing === "new" ? undefined : "Edit existing record"} onClose={() => setEditing(null)}>
-            <div className="border-b border-slate-100 px-6"><p className="m-0 w-fit border-b-2 border-brand-600 py-3 text-xs font-semibold text-brand-700">1. Branch workspace</p></div>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-              <div>
-                <h3 className="m-0 text-xl font-bold text-slate-900">Branch workspace</h3>
-                <p className="m-0 mt-1 text-sm text-slate-500">An operational group, office or service hub.</p>
+            <ol className="pd-steps"><li className="pd-step active">1. Branch workspace</li></ol>
+            <div className="pd-modal-body space-y-4">
+              <div className="pd-form-title">
+                <h3>Branch workspace</h3>
+                <p className="m-0 mt-2 text-sm text-slate-500">An operational group, office or service hub.</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={label}>Branch name <span className="text-brand-600">*</span>
@@ -215,7 +215,7 @@ export default function ProviderBranchesPage() {
               <label className={label}>Escalation contact
                 <input className={`${inp} mt-1 w-full`} value={draft.escalationContact} onChange={(e) => setDraft({ ...draft, escalationContact: e.target.value })} placeholder="Who to call when something goes wrong (name and phone)" /></label>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-slate-500">1 of 1</span>
@@ -228,7 +228,7 @@ export default function ProviderBranchesPage() {
         {confirmOff && (
           <ModalShell title={`Deactivate ${confirmOff.name}?`} onClose={() => setConfirmOff(null)}>
             <div className="px-6 py-5"><p className="m-0 text-sm text-slate-600">Its team and history stay, but you cannot add new Team Members to it until you activate it again.</p></div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <Button variant="outline" onClick={() => setConfirmOff(null)}>Cancel</Button>
               <Button disabled={busyId === confirmOff.id} onClick={() => void setActive(confirmOff, false)}>Deactivate Branch</Button>
             </div>
@@ -245,7 +245,7 @@ export default function ProviderBranchesPage() {
                   {branches.filter((x) => x.isActive && x.id !== activeWork.branch.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select></label>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <Link href="/jobs/my"><Button variant="outline">View Branch requests</Button></Link>
               <Button disabled={!transferTo || busyId === activeWork.branch.id} onClick={() => void setActive(activeWork.branch, false, transferTo)}>Transfer and deactivate</Button>
             </div>
@@ -253,7 +253,7 @@ export default function ProviderBranchesPage() {
         )}
         {assigning && (
           <ModalShell title={`Assign Team to ${assigning.name}`} subtitle="Tick the Team Members who work from this Branch." onClose={() => setAssigning(null)}>
-            <div className="max-h-[50vh] space-y-2 overflow-y-auto px-6 py-5">
+            <div className="pd-modal-body space-y-2">
               {people.length === 0 ? <p className="m-0 text-sm text-slate-500">No internal Team Members yet. Add one from Team Availability.</p> : people.map((p) => (
                 <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
                   <input type="checkbox" checked={picked.has(p.id)} onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} />
@@ -262,7 +262,7 @@ export default function ProviderBranchesPage() {
                 </label>
               ))}
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <Button variant="outline" onClick={() => setAssigning(null)}>Cancel</Button>
               <Button disabled={saving} onClick={() => void saveAssign()}>{saving ? "Saving…" : "Save team"}</Button>
             </div>

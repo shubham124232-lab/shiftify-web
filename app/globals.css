@@ -745,6 +745,22 @@
 }
 [data-active-role="COORDINATOR"] :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 800; }
 [data-active-role="COORDINATOR"] h1 { letter-spacing: -0.7px; }
+/* Demo workspace is full width inside a 22/40/32 padded frame, not a centred 1200px column. */
+[data-active-role="COORDINATOR"] main > .container-page { max-width: none; padding: 22px 40px 32px; }
+
+/* Provider workspace reference uses the same pairing: DM Sans body, Manrope headings. */
+[data-active-role="PROVIDER"], .pd-modal-backdrop {
+  --font-body: 'DM Sans', Arial, sans-serif;
+  --font-display: 'Manrope', Arial, sans-serif;
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+:is([data-active-role="PROVIDER"], .pd-modal-backdrop) :is(h1, h2, h3, h4) { font-family: var(--font-display); line-height: 1.3; }
+:is([data-active-role="PROVIDER"], .pd-modal-backdrop) :is(h2, h3, h4) { letter-spacing: normal; }
+:is([data-active-role="PROVIDER"], .pd-modal-backdrop) h1 { line-height: 1.25; }
+:is([data-active-role="PROVIDER"], .pd-modal-backdrop) h2 { line-height: 1.35; }
+:is([data-active-role="PROVIDER"], .pd-modal-backdrop) h3 { line-height: 1.4; }
+:is([data-active-role="PROVIDER"], .pd-modal-backdrop) :is(.pd-stat-num, .pd-price, .pd-money, .pd-time) { font-family: var(--font-display); }
 
 /* Participant view switcher */
 .sc-switcher { position: relative; z-index: 10; flex-shrink: 0; }
@@ -794,7 +810,7 @@
 .sc-profile-menu > strong, .sc-profile-menu > small { display: block; padding: 3px 8px; }
 .sc-profile-menu > strong { font-size: 15px; font-weight: 700; color: #17181d; }
 .sc-profile-menu > small { color: #69707e; font-size: 11px; margin-bottom: 12px; }
-.sc-profile-menu > a, .sc-profile-menu > button { display: flex; align-items: center; width: 100%; min-height: 38px; padding: 9px 14px; margin: 2px 0; border: 0; background: none; border-radius: 8px; font-size: 13px; font-weight: 600; color: #17181d; text-align: left; cursor: pointer; }
+.sc-profile-menu > a, .sc-profile-menu > button { display: flex; align-items: center; width: 100%; min-height: 38px; padding: 9px 14px; margin: 2px 0; border: 0; background: none; border-radius: 8px; font-size: 13px; line-height: 1.4; font-weight: 600; color: #17181d; text-align: left; cursor: pointer; }
 .sc-profile-menu > a:hover, .sc-profile-menu > button:hover { background: #fff0f5; }
 
 /* ------------------------------------------------------------

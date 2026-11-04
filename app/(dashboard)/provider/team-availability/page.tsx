@@ -27,7 +27,7 @@ const URGENCY_LABEL: Record<string, string> = { RAPID: "Last Min", URGENT: "Urge
 const STATUS: Record<Member["status"], { label: string; cls: string }> = {
   AVAILABLE: { label: "Available", cls: "pd-badge-green" },
   ON_SHIFT:  { label: "On shift",  cls: "pd-badge-blue" },
-  INVITED:   { label: "Invited",   cls: "pd-badge-orange" },
+  INVITED:   { label: "Invited",   cls: "" },
   NOT_SET:   { label: "No availability set", cls: "" },
   VERIFIED:  { label: "Available", cls: "pd-badge-green" },
 };
@@ -115,8 +115,8 @@ export default function ProviderTeamAvailabilityPage() {
         </div>
         {choosing && (
           <ModalShell title="Choose an active shift" onClose={() => setChoosing(false)}>
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
-              <p className="m-0 text-sm text-slate-500">Select the staffing request for this action.</p>
+            <div className="pd-modal-body space-y-3">
+              <p className="m-0 text-base text-slate-500">Select the staffing request for this action.</p>
               {shifts.length === 0 ? (
                 <p className="m-0 rounded-xl border border-slate-200 px-4 py-6 text-center text-sm text-slate-500">No upcoming shifts. Post a staffing request first.</p>
               ) : shifts.map((sh) => (
@@ -129,7 +129,7 @@ export default function ProviderTeamAvailabilityPage() {
                 </div>
               ))}
             </div>
-            <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-4"><Button variant="outline" onClick={() => setChoosing(false)}>Close</Button></div>
+            <div className="pd-modal-foot"><Button variant="outline" onClick={() => setChoosing(false)}>Close</Button></div>
           </ModalShell>
         )}
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
@@ -195,7 +195,7 @@ export default function ProviderTeamAvailabilityPage() {
 
         {profile && !offering && (
           <ModalShell title="Worker profile" onClose={() => setProfile(null)}>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+            <div className="pd-modal-body space-y-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">{profile.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>
                 <div>
@@ -205,8 +205,8 @@ export default function ProviderTeamAvailabilityPage() {
                 </div>
               </div>
               {profile.skills && profile.skills.length > 0 && (
-                <section><h4 className="m-0 text-base font-bold text-slate-900">Capabilities</h4>
-                  <div className="mt-2 flex flex-wrap gap-1.5">{profile.skills.map((k) => <span key={k} className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{k}</span>)}</div></section>
+                <section><h3 className="m-0 text-base font-extrabold text-slate-900">Capabilities</h3>
+                  <div className="pd-tags mt-2">{profile.skills.map((k) => <span key={k} className="pd-badge">{k}</span>)}</div></section>
               )}
               <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-slate-100 pt-4 text-sm">
                 <div><dt className="text-xs text-slate-500">Area</dt><dd className="m-0 text-base font-semibold text-slate-900">{profile.branch ?? "Worker with login"}</dd></div>
@@ -214,12 +214,12 @@ export default function ProviderTeamAvailabilityPage() {
                 <div><dt className="text-xs text-slate-500">Upcoming assignments</dt><dd className="m-0 text-base font-semibold text-slate-900">{profile.upcomingAssignments}</dd></div>
               </dl>
               {profile.status === "INVITED" && <p className="m-0 text-sm text-amber-700">Complete credentials before confirmation.</p>}
-              <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+              <div className="pd-info-banner" style={{ marginTop: 20 }}>
+                <ShieldCheck />
                 <span>Only authorised credential summaries are visible. Raw personal evidence and private contact information follow consent and access rules.</span>
               </div>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <Button variant="outline" onClick={() => setProfile(null)}>Close</Button>
               <div className="flex gap-2">
                 {profile.kind === "MANAGED"

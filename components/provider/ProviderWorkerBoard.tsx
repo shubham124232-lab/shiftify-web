@@ -230,7 +230,7 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
 
       {profile && (
         <ModalShell title="Worker profile" onClose={() => setProfile(null)}>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+          <div className="pd-modal-body space-y-4">
             <div className="flex items-center gap-3">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{initials(profile.name)}</span>
               <div>
@@ -240,20 +240,20 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
               </div>
             </div>
             {profile.services.length > 0 && (
-              <section><h4 className="m-0 text-base font-bold text-slate-900">Capabilities</h4>
-                <div className="mt-2 flex flex-wrap gap-1.5">{profile.services.map((s) => <span key={s} className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{s}</span>)}</div></section>
+              <section><h3 className="m-0 text-base font-extrabold text-slate-900">Capabilities</h3>
+                <div className="pd-tags mt-2">{profile.services.map((s) => <span key={s} className="pd-badge">{s}</span>)}</div></section>
             )}
             <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-slate-100 pt-4 text-sm">
               <div><dt className="text-xs text-slate-500">Area</dt><dd className="m-0 text-base font-semibold text-slate-900">{profile.suburb ?? "—"}</dd></div>
               <div><dt className="text-xs text-slate-500">Relationship</dt><dd className="m-0 text-base font-semibold text-slate-900">Independent worker</dd></div>
               <div><dt className="text-xs text-slate-500">Rate</dt><dd className="m-0 text-base font-semibold text-slate-900">{profile.hourlyRate != null ? `$${Number(profile.hourlyRate).toFixed(2)} / hr` : "—"}</dd></div>
             </dl>
-            <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+            <div className="pd-info-banner" style={{ marginTop: 20 }}>
+              <ShieldCheck />
               <span>Only authorised credential summaries are visible. Raw personal evidence and private contact information follow consent and access rules.</span>
             </div>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+          <div className="pd-modal-foot">
             <Button variant="outline" onClick={() => setProfile(null)}>Close</Button>
             <div className="flex gap-2">
               <Button variant="outline" disabled={busyId === profile.userId} onClick={() => void toggleSave(profile)}>{saved.has(profile.userId) ? "Unsave" : "Save worker"}</Button>

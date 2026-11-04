@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ModalShell } from "@/components/jobs/post/shared";
+import { ModalShell, stepLabel } from "@/components/jobs/post/shared";
 import { cn } from "@/lib/utils";
 
 // Generic multi-step popup used by the Provider listing wizards (services/capacity, housing vacancy, service capability).
@@ -117,7 +117,7 @@ export function WizardForm({
       );
     }
     return wrap(
-      <label className="block">{label}
+      <label className="block"><span className="block leading-[21px]">{label}</span>
         {f.type === "select" ? (
           <select value={v ?? ""} onChange={(e) => set(f.key, e.target.value)}>
             <option value="">Select…</option>
@@ -137,7 +137,7 @@ export function WizardForm({
   return (
     <ModalShell title={title} subtitle={subtitle} onClose={onClose}>
       <ol className="pd-steps">
-        {steps.map((s, i) => <li key={s.title} className={cn("pd-step", step === i && "active", step > i && "done")}>{i + 1}. {s.title}</li>)}
+        {steps.map((s, i) => <li key={s.title} className={cn("pd-step", step === i && "active", step > i && "done")}>{i + 1}. {stepLabel(s.title)}</li>)}
       </ol>
       <div className="pd-modal-body">
         {extra}
@@ -145,15 +145,15 @@ export function WizardForm({
         {notice && !error && !localError && <div className="pd-notice mb-4">{notice}</div>}
         <div className="pd-form-title"><h3>{cur.title}</h3><p className="pd-muted m-0 mt-1 text-sm">{cur.intro}</p></div>
         {cur.review ? renderReview?.() : (
-          <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">{cur.fields.map(field)}</div>
+          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">{cur.fields.map(field)}</div>
         )}
       </div>
       <div className="pd-modal-foot">
-        {step > 0
-          ? <button type="button" className="pd-btn" onClick={() => { setLocalError(null); setStep((s) => s - 1); }}>Back</button>
-          : <span />}
         <div className="pd-buttons">
-          {onSaveDraft && <button type="button" className="pd-btn" disabled={busy} onClick={onSaveDraft}>Save draft</button>}
+          {onSaveDraft && <button type="button" className="pd-btn pd-btn-sm" disabled={busy} onClick={onSaveDraft}>Save draft</button>}
+          {step > 0 && <button type="button" className="pd-btn" onClick={() => { setLocalError(null); setStep((s) => s - 1); }}>Back</button>}
+        </div>
+        <div className="pd-buttons">
           <span className="pd-muted text-xs">{step + 1} of {steps.length}</span>
           {last
             ? <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !canSubmit} onClick={onSubmit}>{busy ? "Working…" : submitLabel}</button>

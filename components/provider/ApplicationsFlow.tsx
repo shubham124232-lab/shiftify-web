@@ -192,8 +192,8 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <span className={u.cls}>{u.icon}{u.label}</span>
           <span className={pill}>{STATUS_LABEL[job.status] ?? job.status}</span>
         </div>
-        <h3 className="m-0 mt-3 text-2xl font-bold text-slate-900">{job.title}</h3>
-        <p className="m-0 mt-2 text-sm text-slate-500">{job.suburb} · {fmtDate(job.scheduledStartAt)} · {fmtTime(start0)} · {["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(job.status) ? 1 : 0}/1 slots filled</p>
+        <h3 className="m-0 mt-3 text-xl font-extrabold text-slate-900">{job.title}</h3>
+        <p className="m-0 mt-2 text-base text-slate-500">{job.suburb} · {fmtDate(job.scheduledStartAt)} · {fmtTime(start0)} · {["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(job.status) ? 1 : 0}/1 slots filled</p>
 
         <div className="mt-4 flex gap-6 overflow-x-auto border-b border-slate-200">
           {tabs.map((t) => {
@@ -207,7 +207,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               else if (key === "Messages") { onClose(); router.push("/messages"); }
               else if (key === "Activity") setScreen("activity");
             };
-            return <button key={t} type="button" onClick={go} className={`-mb-px whitespace-nowrap border-b-2 pb-3 text-sm font-medium ${tab === key ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{t}</button>;
+            return <button key={t} type="button" onClick={go} className={`-mb-px whitespace-nowrap border-b-2 py-3 text-sm ${tab === key ? "border-[#c91355] font-bold text-[#c91355]" : "border-transparent font-normal text-slate-500 hover:text-slate-800"}`}>{t}</button>;
           })}
         </div>
 
@@ -215,18 +215,19 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <div className="mt-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-xl bg-slate-50 p-4">
-                <p className="m-0 text-base font-bold text-slate-900">Core matching</p>
-                <p className="m-0 mt-1 text-sm text-slate-600">Eligible worker suggestions and ordinary notifications are included. Review all required checks before confirmation.</p>
+                <p className="m-0 text-base font-extrabold text-slate-900">Core matching</p>
+                <p className="m-0 mt-1 text-sm text-slate-900">Eligible worker suggestions and ordinary notifications are included. Review all required checks before confirmation.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={() => setScreen("team")}>Check internal availability</Button>
                   <Link href="/workers/available"><Button variant="outline" size="sm">Find external workers</Button></Link>
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 p-4">
-                <p className="m-0 text-base font-bold text-slate-900">Optional promotion</p>
-                <p className="m-0 mt-1 text-sm text-slate-600">Promote this request or invite a chosen eligible external worker. Neither guarantees shift fulfilment.</p>
+                <p className="m-0 text-base font-extrabold text-slate-900">Optional promotion</p>
+                <p className="m-0 mt-1 text-sm text-slate-900">Promote this request or invite a chosen eligible external worker. Neither guarantees shift fulfilment.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={() => { if (job.status !== "OPEN") { setError("Feature a valid live external request."); return; } setError(null); setFeaturing(true); }}>Feature this Shift</Button>
+                  <Link href="/provider/shift-blast"><Button variant="outline" size="sm">Shift Blast — SMS</Button></Link>
                   <Button variant="outline" size="sm" onClick={() => { if (job.status !== "OPEN") { setError("Direct Connect needs a live external shift and an eligible external worker."); return; } setError(null); setScreen("direct"); }}>Direct Connect</Button>
                 </div>
               </div>
@@ -241,7 +242,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                   <Button variant="outline" size="sm" onClick={() => setConfirmCancel(false)}>Keep request</Button>
                 </>
               ) : (
-                <Button variant="outline" size="sm" className="border-red-200 bg-red-50 text-red-700 hover:bg-red-100" onClick={() => setConfirmCancel(true)}>Cancel request</Button>
+                <Button variant="outline" size="sm" className="border-red-200 bg-red-50 text-[#c92243] hover:bg-red-100" onClick={() => setConfirmCancel(true)}>Cancel request</Button>
               )}
               <Button variant="outline" size="sm" onClick={() => { setError(null); setScreen("replacement"); }}>Replacement workflow</Button>
             </div>
@@ -267,7 +268,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <Button disabled={busy !== null} onClick={() => jobAction("duplicate")}>{busy === "duplicate" ? "Creating…" : "Draft a new replacement"}</Button>
         </>}>
         {Err}
-        <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
+        <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
       </Modal>
     );
   }
@@ -282,7 +283,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         </>}>
         <div className="flex flex-col items-center py-6 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Check className="h-7 w-7" /></span>
-          <p className="m-0 mt-4 text-xl font-bold text-slate-900">Availability request sent</p>
+          <p className="m-0 mt-4 text-xl font-extrabold text-slate-900">Availability request sent</p>
           <p className="m-0 mt-2 text-base text-slate-500">No Provider action was consumed. Preview the worker response in their personal portal.</p>
         </div>
       </Modal>
@@ -298,19 +299,19 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <Button disabled={busy !== null || !team || team.length === 0} onClick={() => askAvailability((team ?? []).filter((m) => m.status !== "INVITED").map((m) => m.key))}>Ask all eligible internal workers</Button>
         </>}>
         {Err}{Ok}
-        <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
+        <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
         <p className="m-0 mt-1 text-sm text-slate-500">Availability responses do not confirm an assignment.</p>
         <div className="mt-4 space-y-3">
           {team === null ? <div className="h-20 animate-pulse rounded-xl bg-slate-100" /> : team.length === 0 ? (
             <div className="rounded-xl border border-slate-200 p-6 text-center">
-              <p className="m-0 text-base font-bold text-slate-900">No internal availability check</p>
+              <p className="m-0 text-base font-extrabold text-slate-900">No internal availability check</p>
               <p className="m-0 mt-1 text-sm text-slate-500">Add internal Team Members, then check who is available for this request.</p>
               <Link href="/provider/workforce"><Button className="mt-3" size="sm">Add internal team member</Button></Link>
             </div>
           ) : team.map((m) => (
             <div key={m.key} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
               <div className="min-w-0">
-                <p className="m-0 text-base font-bold text-slate-900">{m.name}</p>
+                <p className="m-0 text-base font-extrabold text-slate-900">{m.name}</p>
                 <p className="m-0 text-sm text-slate-500">{[(m.skills ?? []).join(", "), m.status === "INVITED" ? "Verification pending" : "Current"].filter(Boolean).join(" · ")}</p>
               </div>
               <Button size="sm" disabled={busy !== null || m.status === "INVITED"} onClick={() => askAvailability([m.key])}>Ask availability</Button>
@@ -326,10 +327,10 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
     const offered = (apps ?? []).filter((a) => a.status === "SELECTED");
     return (
       <Modal title="Offers and confirmed workers" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>}>
-        <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
+        <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
         {offered.length === 0 ? (
           <div className="mt-4 rounded-xl border border-slate-200 p-6 text-center">
-            <p className="m-0 text-base font-bold text-slate-900">No offers</p>
+            <p className="m-0 text-base font-extrabold text-slate-900">No offers</p>
             <p className="m-0 mt-1 text-sm text-slate-500">Review applications or your internal team to send an offer.</p>
           </div>
         ) : (
@@ -337,7 +338,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             {offered.map((a) => (
               <div key={a.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4">
                 <Avatar name={a.applicant.name} />
-                <div className="flex-1"><p className="m-0 text-base font-semibold text-slate-900">{a.applicant.name}</p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"}</p></div>
+                <div className="flex-1"><p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"}</p></div>
                 <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Offer sent</span>
               </div>
             ))}
@@ -354,7 +355,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
       .sort((x, y) => y.at.getTime() - x.at.getTime());
     return (
       <Modal title="Request activity" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>}>
-        <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
+        <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
         <p className="m-0 mt-1 text-sm text-slate-500">Activity is scoped to this request and the people authorised to see it.</p>
         {events.length === 0 ? <p className="mt-4 text-sm text-slate-500">No activity yet.</p> : (
           <ul className="m-0 mt-4 list-none divide-y divide-slate-100 p-0">
@@ -371,7 +372,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   if (screen === "direct") {
     return (
       <Modal title="Select external worker" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back to request</Button>}>
-        <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
+        <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
         <p className="m-0 mt-1 text-sm text-slate-500">One-worker shift: up to three invitations; only the first accepted opens and is charged.</p>
         <div className="mt-4 rounded-xl border border-slate-200 p-5 text-center">
           <p className="m-0 text-sm text-slate-600">Find an eligible external worker, then invite them with Direct Connect.</p>
@@ -398,7 +399,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         <div className="flex items-center gap-4">
           <Avatar name={active.applicant.name} large />
           <div>
-            <p className="m-0 text-2xl font-bold text-slate-900">{active.applicant.name}</p>
+            <p className="m-0 text-xl font-extrabold text-slate-900">{active.applicant.name}</p>
             <p className="m-0 mt-1 text-sm text-slate-500">{active.applicant.providerProfile ? "Provider" : "External worker"}{w?.experienceLevel ? ` · ${w.experienceLevel.toLowerCase()} experience` : ""}</p>
             <div className="mt-2 flex gap-2">
               {active.availabilityType ? <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Available</span> : null}
@@ -406,7 +407,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             </div>
           </div>
         </div>
-        <p className="m-0 mt-6 text-lg font-bold text-slate-900">Capabilities</p>
+        <p className="m-0 mt-6 text-base font-extrabold text-slate-900">Capabilities</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {servicesOf(active).length ? servicesOf(active).map((s) => <span key={s} className={pill}>{s.replace(/_/g, " ")}</span>) : <span className="text-sm text-slate-500">Not provided</span>}
         </div>
@@ -416,8 +417,8 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <div><dt className="text-xs text-slate-500">Rate</dt><dd className="m-0 mt-1 font-semibold text-slate-900">{rateOf(active) ? `${rateOf(active)} / hr` : "Not provided"}</dd></div>
           <div><dt className="text-xs text-slate-500">Relationship</dt><dd className="m-0 mt-1 font-semibold text-slate-900">{active.applicant.providerProfile ? "Provider" : "Independent worker"}</dd></div>
         </dl>
-        <p className="m-0 mt-5 flex gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+        <p className="pd-info-banner" style={{ marginTop: 20 }}>
+          <ShieldCheck />
           Only authorised credential summaries are visible. Raw personal evidence and private contact information follow consent and access rules.
         </p>
       </Modal>
@@ -437,7 +438,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         <div className="flex items-center gap-4">
           <Avatar name={active.applicant.name} />
           <div>
-            <p className="m-0 text-xl font-bold text-slate-900">{active.applicant.name}</p>
+            <p className="m-0 text-xl font-extrabold text-slate-900">{active.applicant.name}</p>
             <p className="m-0 mt-1 text-sm text-slate-500">{active.applicant.providerProfile ? "Provider" : "External worker"} · {job.title}</p>
           </div>
         </div>
@@ -461,12 +462,12 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
       <Modal title="Compare applicants" wide onClose={() => setScreen("applications")}
         footer={<Button variant="outline" onClick={() => setScreen("applications")}>Back to applications</Button>}>
         {Err}
-        <p className="m-0 mb-4 text-lg font-bold text-slate-900">{job.title}</p>
+        <p className="m-0 mb-4 text-base font-extrabold text-slate-900">{job.title}</p>
         {live.length === 0 ? <p className="text-sm text-slate-500">No applicants to compare.</p> : (
           <div className="grid gap-4 sm:grid-cols-2">
             {live.slice(0, 4).map((a) => (
               <div key={a.id} className="rounded-2xl border border-slate-200 p-5">
-                <p className="m-0 text-lg font-bold text-slate-900">{a.applicant.name}</p>
+                <p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p>
                 <dl className="m-0 mt-3 divide-y divide-slate-100 text-sm">
                   {[
                     ["Availability", a.availabilityType ? a.availabilityType.replace(/_/g, " ").toLowerCase() : "Not provided"],
@@ -494,13 +495,13 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         <Button variant="outline" disabled={live.length < 2} onClick={() => setScreen("compare")}>Compare applicants</Button>
       </>}>
       {Err}{Ok}
-      <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
-      <p className="m-0 mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">An application expresses interest. Review credentials, agree terms and record acceptance before confirming.</p>
+      <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
+      <div className="pd-info-banner" style={{ marginTop: 12 }}>An application expresses interest. Review credentials, agree terms and record acceptance before confirming.</div>
       <div className="mt-4 space-y-4">
         {apps === null ? <div className="h-24 animate-pulse rounded-2xl bg-slate-100" /> : live.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center">
             <LayoutGrid className="h-9 w-9 text-slate-300" />
-            <p className="m-0 mt-3 text-lg font-bold text-slate-900">No external applications yet</p>
+            <p className="m-0 mt-3 text-base font-extrabold text-slate-900">No external applications yet</p>
             <p className="m-0 mt-1 max-w-md text-base text-slate-500">Check internal availability, invite an eligible worker or leave ordinary matching active.</p>
             <Button className="mt-4" onClick={() => setScreen("team")}>Check internal team</Button>
           </div>
@@ -514,7 +515,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                 <div className="flex items-center gap-3">
                   <Avatar name={a.applicant.name} />
                   <div>
-                    <p className="m-0 text-lg font-bold text-slate-900">{a.applicant.name}</p>
+                    <p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p>
                     <p className="m-0 mt-0.5 text-sm text-slate-500">{[rateOf(a) ? `${rateOf(a)} / hr` : null, w?.experienceLevel ? w.experienceLevel.toLowerCase() : null, w?.suburb].filter(Boolean).join(" · ") || "Details not provided"}</p>
                   </div>
                 </div>

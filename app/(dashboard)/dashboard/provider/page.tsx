@@ -194,7 +194,7 @@ export default function ProviderDashboardPage() {
               <p className="m-0">Drafts, browsing, internal availability and assignments do not use an action. These 10 actions have no expiry and do not reset.</p>
               <p className="m-0">Housing listings and optional promotions have separate pricing. After the 10 actions, choose a subscription or a $19.99 single-action pass.</p>
             </div>
-            <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <Button onClick={() => setHowOpen(false)}>Got it</Button>
             </div>
           </div>
@@ -220,20 +220,20 @@ export default function ProviderDashboardPage() {
         let text: React.ReactNode;
         let action: React.ReactNode = <Link href="/subscription" className="pd-btn pd-btn-ghost">View plans</Link>;
         if (baseSub && (baseSub.status === "EXPIRED" || periodOver) && !baseSub.cancelledAt) {
-          text = <><strong>Payment issue or expired subscription</strong> <span className="text-slate-400">· New chargeable activity may be restricted. Existing records stay available.</span></>;
+          text = <><strong>Payment issue or expired subscription</strong> <span className="text-[#17181d]">· New chargeable activity may be restricted. Existing records stay available.</span></>;
           action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Resolve billing</Link>;
         } else if (baseSub && baseSub.cancelledAt) {
-          text = <><strong>{plan ? `Provider ${plan} plan` : "Current plan"}</strong> <span className="text-slate-400">· Current plan active until {dateText(baseSub.currentPeriodEnd)} · Renewal cancelled</span></>;
+          text = <><strong>{plan ? `Provider ${plan} plan` : "Current plan"}</strong> <span className="text-[#17181d]">· Current plan active until {dateText(baseSub.currentPeriodEnd)} · Renewal cancelled</span></>;
           action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Manage plan</Link>;
         } else if (baseSub && plan) {
-          text = <><strong>{plan}</strong> <span className="text-slate-400">· Unlimited genuine Provider actions</span></>;
+          text = <><strong>{plan}</strong> <span className="text-[#17181d]">· Unlimited genuine Provider actions</span></>;
           action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Manage plan</Link>;
         } else if (allowance?.applies && allowance.remaining <= 0) {
-          text = <><strong>0 / {allowance.limit}</strong> free actions remaining <span className="text-slate-400">· Subscribe or pay $19.99 for a Shift Pass at your next chargeable action. Browsing and existing work stay available.</span></>;
+          text = <><strong>0 / {allowance.limit}</strong> free actions remaining <span className="text-[#17181d]">· Subscribe or pay $19.99 for a Shift Pass at your next chargeable action. Browsing and existing work stay available.</span></>;
         } else if (allowance?.applies) {
-          text = <><strong>{allowance.remaining} / {allowance.limit}</strong> free actions remaining <span className="text-slate-400">· No expiry</span></>;
+          text = <><strong>{allowance.remaining} / {allowance.limit}</strong> free actions remaining <span className="text-[#17181d]">· No expiry</span></>;
         } else {
-          text = <><strong>{plan ? `Provider ${plan} plan` : "No paid plan"}</strong>{plan && <span className="text-slate-400"> · Unlimited genuine Provider actions</span>}</>;
+          text = <><strong>{plan ? `Provider ${plan} plan` : "No paid plan"}</strong>{plan && <span className="text-[#17181d]"> · Unlimited genuine Provider actions</span>}</>;
         }
         return (
           <div className="pd-access-strip">
@@ -264,7 +264,7 @@ export default function ProviderDashboardPage() {
           <section className="pd-panel">
             <div className="pd-panel-head">
               <h2>Your staffing requests</h2>
-              <Link href="/jobs/my" className="pd-btn pd-btn-ghost">View all requests</Link>
+              <Link href="/jobs/my" className="pd-btn pd-btn-ghost pd-btn-sm">View all requests</Link>
             </div>
             <div className="pd-board-body">
               <TimingCards value={boardTier} onChange={setBoardTier} count={(k) => open.filter((j) => !k || j.urgency === k).length} label="Open staffing request timing" />
@@ -320,7 +320,7 @@ export default function ProviderDashboardPage() {
             <div className="pd-panel-head">
               <h2>Relevant opportunities</h2>
               <Link href="/jobs" className="pd-textbtn">View matches</Link>
-              <button type="button" className="pd-btn" onClick={() => setNearbyOpen(true)}><MapPin />View nearby requests</button>
+              <button type="button" className="pd-btn pd-btn-sm" onClick={() => setNearbyOpen(true)}><MapPin />View nearby requests</button>
             </div>
             {loading ? (
               <p className="pd-quiet-empty m-0">Loading…</p>
@@ -412,7 +412,7 @@ export default function ProviderDashboardPage() {
                 </div>
               );
             })}
-            <div className="pd-disclosure-footer"><Link href="/provider/team-availability" className="pd-btn pd-btn-ghost">View team availability</Link></div>
+            <div className="pd-disclosure-footer"><Link href="/provider/team-availability" className="pd-btn pd-btn-ghost pd-btn-sm">View team availability</Link></div>
           </details>
 
           <div className="pd-shortcut">
@@ -421,7 +421,7 @@ export default function ProviderDashboardPage() {
               <strong>Post again</strong>
               <small>Reuse a previous shift as a new draft</small>
             </div>
-            <button type="button" className="pd-btn" onClick={() => { setRepostError(null); setRepostOpen(true); }}>Choose post</button>
+            <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setRepostError(null); setRepostOpen(true); }}>Choose post</button>
           </div>
           {repostOpen && (
             <ReusePostDialog posts={past} busyId={reposting} error={repostError} onPick={postAgain} onClose={() => setRepostOpen(false)} />
@@ -448,7 +448,7 @@ export default function ProviderDashboardPage() {
       </div>
       <div className="pd-peer-shortcut">
         <span>{referral ? (referral.rewardUnlocked ? <strong>Next month free unlocked</strong> : <><strong>{referral.qualified} / {referral.target} qualifying referrals</strong> · Unlock your next month free</>) : "Invite a Provider · Referral rewards are available exclusively to active subscribers."}</span>
-        <Link href="/provider/refer-and-earn" className="pd-btn">Refer &amp; Earn</Link>
+        <Link href="/provider/refer-and-earn" className="pd-btn pd-btn-sm">Refer &amp; Earn</Link>
       </div>
       </div>
     </div>

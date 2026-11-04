@@ -155,12 +155,12 @@ export default function ProviderAdministratorsPage() {
 
         {editing && (
           <ModalShell title="Invite Administrator" subtitle={editing === "new" ? undefined : "Edit existing record"} onClose={() => setEditing(null)}>
-            <div className="border-b border-slate-100 px-6"><p className="m-0 w-fit border-b-2 border-brand-600 py-3 text-xs font-semibold text-brand-700">1. Administrator invitation</p></div>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+            <ol className="pd-steps"><li className="pd-step active">1. Administrator invitation</li></ol>
+            <div className="pd-modal-body space-y-4">
               {popupError && <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{popupError}</div>}
-              <div>
-                <h3 className="m-0 text-xl font-bold text-slate-900">Administrator invitation</h3>
-                <p className="m-0 mt-1 text-sm text-slate-500">One named user counts once even across several Branches.</p>
+              <div className="pd-form-title">
+                <h3>Administrator invitation</h3>
+                <p className="m-0 mt-2 text-sm text-slate-500">One named user counts once even across several Branches.</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={label}>Full name <span className="text-brand-600">*</span>
@@ -196,7 +196,7 @@ export default function ProviderAdministratorsPage() {
               )}
               {editing === "new" && <p className="m-0 text-xs text-slate-500">They must already have a Shiftify account. They accept the invitation in the app, and it expires after 7 days.</p>}
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <div className="pd-modal-foot">
               <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-slate-500">1 of 1</span>

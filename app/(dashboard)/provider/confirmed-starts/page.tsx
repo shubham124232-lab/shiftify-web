@@ -91,7 +91,7 @@ function ManageIntakeDialog({ row, members, onClose, onSaved }: { row: StartRow;
   const field = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm";
   return (
     <ModalShell title="Confirm service start" subtitle={row.title} onClose={onClose}>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+      <div className="pd-modal-body space-y-4">
         <h3 className="m-0 text-base font-bold text-slate-900">Intake and service start</h3>
         <p className="m-0 text-sm text-slate-500">Confirm prerequisites and the delivery arrangement.</p>
         <label className="block text-sm font-semibold text-slate-700">Agreed service start *
@@ -111,7 +111,7 @@ function ManageIntakeDialog({ row, members, onClose, onSaved }: { row: StartRow;
           <textarea className={`${field} min-h-[90px]`} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} /></label>
         {error && <p className="m-0 text-sm text-red-700">{error}</p>}
       </div>
-      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+      <div className="pd-modal-foot">
         <button type="button" className="pd-btn" disabled={busy} onClick={() => void save(true)}>Save draft</button>
         <div className="flex items-center gap-3"><span className="text-xs text-slate-500">1 of 1</span><button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving…" : "Save and continue"}</button></div>
       </div>

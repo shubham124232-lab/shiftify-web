@@ -6,8 +6,8 @@ import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 
-const CATEGORIES = ["Account access", "Billing and plan", "Organisation and access", "Staffing requests", "Listings and enquiries", "Documents and compliance", "Something else"];
-const IMPACTS = ["General question", "Minor problem", "Blocking my work", "Urgent"];
+const CATEGORIES = ["Account access", "Billing / subscription", "Technical issue", "Profile / documents", "Shift / request issue", "Privacy", "Other"];
+const IMPACTS = ["General question", "Feature not working", "Cannot continue my task"];
 
 // Provider "Raise a ticket" (approved demo, doc P82). A reference number is returned so the case can be quoted to support.
 export default function RaiseTicketPage() {

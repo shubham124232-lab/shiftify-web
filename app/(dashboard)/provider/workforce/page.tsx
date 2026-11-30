@@ -15,6 +15,7 @@ import { SendInternalOfferFlow } from "@/components/provider/InternalOfferDialog
 import { TeamMemberDialog } from "@/components/provider/TeamMemberDialog";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
 
 interface Member {
   key: string; name: string; kind: "MANAGED" | "ROSTER"; branch: string | null;
@@ -30,6 +31,14 @@ const STATUS: Record<Member["status"], { label: string; cls: string }> = {
   NOT_SET: { label: "No availability set", cls: "" },
   VERIFIED: { label: "Available", cls: "pd-badge-green" },
 };
+// Which people each shared status filter covers. Statuses a team member cannot have match none.
+function matchesStatus(m: Member, s: ProviderStatusFilter) {
+  if (!s) return true;
+  if (s === "Available") return m.status === "AVAILABLE" || m.status === "VERIFIED";
+  if (s === "Current") return m.credentialStatus === "CURRENT";
+  if (s === "Pending") return m.status === "INVITED";
+  return false;
+}
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
 export default function InternalTeamPage() {
@@ -39,7 +48,7 @@ export default function InternalTeamPage() {
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [statusF, setStatusF] = useState("");
+  const [statusF, setStatusF] = useState<ProviderStatusFilter>("");
   const [adding, setAdding] = useState(false);
   const [editRosterId, setEditRosterId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Member | null>(null);
@@ -58,7 +67,7 @@ export default function InternalTeamPage() {
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return members.filter((m) =>
-      (!statusF || m.status === statusF) &&
+      matchesStatus(m, statusF) &&
       (!needle || [m.name, m.branch ?? "", ...(m.skills ?? [])].join(" ").toLowerCase().includes(needle)));
   }, [members, q, statusF]);
 
@@ -98,10 +107,7 @@ export default function InternalTeamPage() {
 
         <div className="pd-toolbar">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people, skills or language" aria-label="Search people, skills or Branch" />
-          <select value={statusF} onChange={(e) => setStatusF(e.target.value)} aria-label="Status">
-            <option value="">All</option>
-            {(Object.keys(STATUS) as Member["status"][]).map((k) => <option key={k} value={k}>{STATUS[k].label}</option>)}
-          </select>
+          <StatusFilter value={statusF} onChange={setStatusF} />
           <button type="button" className="pd-btn" onClick={() => { setQ(""); setStatusF(""); }}><RefreshCw />Clear filters</button>
         </div>
 
@@ -117,8 +123,8 @@ export default function InternalTeamPage() {
           <div className="pd-grid3">
             <div className="pd-empty">
               <LayoutGrid />
-              <h3>{members.length === 0 ? "No Team Members yet" : "No people match these filters"}</h3>
-              <p>{members.length === 0 ? "Add your first Team Member to offer shifts and check availability." : "Adjust your filters."}</p>
+              <h3>No workers found</h3>
+              <p>Adjust your filters or save a worker from Find External Workers.</p>
             </div>
           </div>
         ) : (

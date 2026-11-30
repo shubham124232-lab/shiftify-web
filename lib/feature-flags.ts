@@ -7,6 +7,7 @@ export const PROVIDER_EXTRAS: {
   workerLoginAndRemove: boolean;
   branchWorkTransfer: boolean;
   offersToAnswer: boolean;
+  externalDirectOffer: boolean;
 } = {
   /** Block, Report and Hide conversation. */
   blockAndReport: false,
@@ -18,4 +19,6 @@ export const PROVIDER_EXTRAS: {
   branchWorkTransfer: false,
   /** "Offers to answer" on Service starts and the dashboard. */
   offersToAnswer: false,
+  /** "Send direct offer" on each external and saved worker card. */
+  externalDirectOffer: false,
 };

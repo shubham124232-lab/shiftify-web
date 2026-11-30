@@ -169,10 +169,9 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
                   <span className="pd-small pd-muted">{w.yearsBucket ? `${w.yearsBucket} years experience` : (w.experienceLevel ?? "Support worker")}</span>
                 </div>
               </div>
-              {(w.availableNow || w.credentialCurrent) && (
+              {w.availableNow && (
                 <div className="pd-tags">
                   {w.availableNow && <span className="pd-badge pd-badge-green">Available Now</span>}
-                  {w.credentialCurrent && <span className="pd-badge pd-badge-blue">Checks current</span>}
                 </div>
               )}
               {(w.services.length > 0 || w.shortNotice || w.sleepover || w.overnight) && (

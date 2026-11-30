@@ -327,10 +327,10 @@ export default function ProviderDashboardPage() {
                   <div className="pd-task-row pd-attention-row">
                     <span className="pd-icon-tile"><Briefcase /></span>
                     <div>
-                      <strong>Documents expiring soon</strong>
+                      <strong>Listings expiring soon</strong>
                       <p>{expiring.map((e) => `${e.label} (${new Date(e.date).toLocaleDateString("en-AU")})`).join(" · ")}</p>
                     </div>
-                    <Link href="/documents" className="pd-btn">Review documents</Link>
+                    <Link href="/provider/listings" className="pd-btn">Review listings</Link>
                   </div>
                 )}
               </>

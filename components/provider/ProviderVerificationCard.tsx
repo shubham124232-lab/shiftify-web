@@ -1,9 +1,8 @@
 "use client";
 
 // Provider PR-V01–V04: minimum business verification checklist and the verification status
-// (Draft · Pending · Business Verified · NDIS Registration Verified · Action Required · Restricted/Suspended)
-// with what that status allows. Document verification stays an auto-approve submission gate (see project policy);
-// "Action Required" is raised only for expired or rejected documents.
+// (Draft · Pending · Business Verified · NDIS Registration Verified · Restricted/Suspended)
+// with what that status allows. Documents are submit-only: their expiry or admin status never changes it.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -22,15 +21,14 @@ interface Me {
   phoneVerified?: boolean;
   marketplace: { missing: string[] } | null;
 }
-interface Doc { docType: string; status: string; expiryDate: string | null }
+interface Doc { docType: string }
 
-type Status = "DRAFT" | "PENDING" | "BUSINESS_VERIFIED" | "NDIS_VERIFIED" | "ACTION_REQUIRED" | "RESTRICTED";
+type Status = "DRAFT" | "PENDING" | "BUSINESS_VERIFIED" | "NDIS_VERIFIED" | "RESTRICTED";
 const STATUS_INFO: Record<Status, { label: string; tone: string; allowed: string }> = {
   DRAFT: { label: "Draft", tone: "bg-slate-100 text-slate-700", allowed: "Build your profile, draft a request and preview opportunities." },
   PENDING: { label: "Pending", tone: "bg-amber-100 text-amber-800", allowed: "Your work is saved. Finish the remaining step to go live." },
   BUSINESS_VERIFIED: { label: "Business Verified", tone: "bg-emerald-100 text-emerald-800", allowed: "You can use eligible Provider Actions." },
   NDIS_VERIFIED: { label: "NDIS Registration Verified", tone: "bg-emerald-100 text-emerald-800", allowed: "You can access registration-eligible opportunities." },
-  ACTION_REQUIRED: { label: "Action Required", tone: "bg-red-100 text-red-800", allowed: "A document needs correcting or renewing — correct it and resubmit." },
   RESTRICTED: { label: "Restricted / Suspended", tone: "bg-red-100 text-red-800", allowed: "You can manage existing obligations only. Contact Shiftify support to review." },
 };
 
@@ -46,14 +44,11 @@ export function ProviderVerificationCard() {
   if (!me) return null;
   const p = me.user.providerProfile;
   const missing = me.marketplace?.missing ?? [];
-  const now = Date.now();
-  const badDocs = docs.filter((d) => d.status === "REJECTED" || d.status === "EXPIRED" || (d.expiryDate && new Date(d.expiryDate).getTime() < now));
   const insuranceDoc = docs.some((d) => d.docType === "PUBLIC_LIABILITY_INSURANCE");
 
   let status: Status = "DRAFT";
   const onlyPlanLeft = missing.length > 0 && missing.every((m) => /subscription|plan/i.test(m));
   if (me.user.status === "SUSPENDED") status = "RESTRICTED";
-  else if (badDocs.length > 0) status = "ACTION_REQUIRED";
   else if (missing.length === 0) status = p?.ndisRegistered && p.ndisProviderNumber ? "NDIS_VERIFIED" : "BUSINESS_VERIFIED";
   else if (onlyPlanLeft) status = "PENDING";
   const info = STATUS_INFO[status];

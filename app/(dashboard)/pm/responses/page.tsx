@@ -8,6 +8,7 @@ import { Inbox } from "lucide-react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Notice, PmModal, STAGE_LABEL, type PmResponse } from "@/components/pm/pm-shared";
+import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 
 export default function PmResponsesPage() {
   const [rows, setRows] = useState<PmResponse[] | null>(null);
@@ -63,6 +64,7 @@ export default function PmResponsesPage() {
                           <span className="pd-badge">{inactive ? (r.status === "DECLINED" ? "Declined" : "Request filled") : r.status === "SHORTLISTED" && r.handoff.stage === "RESPONSE" ? "Shortlisted" : STAGE_LABEL[r.handoff.stage]}</span></div>
                         <div className="pd-row-meta"><span>{r.referral.title}</span>{r.proposedRate != null && <span>${r.proposedRate.toFixed(2)}/hr</span>}<span>{new Date(r.createdAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span></div>
                         {r.introduction && <p className="m-0 mt-1 line-clamp-2 text-sm text-[#69707e]">{r.introduction}</p>}
+                        {canOpenApplicantDocuments(r.status) && <ApplicantDocuments jobId={r.referral.id} applicationId={r.id} />}
                       </div>
                     </div>
                     <div className="pd-row-end"><div className="pd-buttons">

@@ -1,6 +1,5 @@
 "use client";
 
-import { EngagementReviewModal } from "@/components/worker-checks/EngagementReviewModal";
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -45,7 +44,7 @@ interface Applicant {
   applicant: {
     id: string; name: string; avatarUrl?: string | null;
     phoneVerified?: boolean;
-    documents?: { docType: string; expiryDate: string | null; status: string }[];
+    documents?: { docType: string; expiryDate: string | null }[];
     workerProfile?: { rating: number; totalReviews: number; hourlyRate: number | string | null; servicesOffered: string[] | null; experienceLevel: string | null; suburb: string | null; state: string | null; travelRadiusKm: number | null } | null;
     providerProfile?: { averageRating: number; totalRatings: number; coreServices: string[] | null; businessName?: string | null } | null;
   };
@@ -784,22 +783,13 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
   }
 
   const [declineReasons, setDeclineReasons] = useState<Record<string, string>>({});
-  // Worker verification guide (30 Oct 2026): a Coordinator confirming an individual worker needs a current recorded
-  // engagement suitability review. If the API asks for one, open the review and retry the selection afterwards.
-  const [reviewGate, setReviewGate] = useState<{ applicationId: string; workerId: string } | null>(null);
   async function appAction(applicationId: string, action: "select" | "shortlist" | "decline" | "withdraw") {
     setActing(true);
     try {
       await api.patch(`/jobs/${id}/applications/${applicationId}/${action}`, action === "decline" ? { reason: declineReasons[applicationId] || undefined } : {});
       if (action === "select") setOfferUndo(true);
       await loadJob();
-    } catch (e: any) {
-      const msg: string = e?.message ?? "";
-      const workerId = job?.applications?.find((a) => a.id === applicationId)?.applicantUserId;
-      if (action === "select" && workerId && /engagement suitability review|checks changed since your last engagement review/i.test(msg)) {
-        setReviewGate({ applicationId, workerId });
-      } else setError(msg);
-    }
+    } catch (e: any) { setError(e.message); }
     finally { setActing(false); }
   }
 
@@ -1483,7 +1473,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                     {assigning ? "Sending..." : "Send internal assignment"}
                   </Button>
                   <p className="m-0 basis-full text-xs text-slate-500">
-                    The worker must be active and have the required credentials. The participant keeps seeing your organisation as the provider; if you replace the worker later the change is recorded.
+                    The worker must be active and free at this time. The participant keeps seeing your organisation as the provider; if you replace the worker later the change is recorded.
                   </p>
                 </>
               )}
@@ -1511,7 +1501,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 <>
                   <RespondBy deadline={job.respondBy} />
                   <p className="m-0 text-[15px] text-slate-700">
-                    Accepting confirms the booking straight away. Your credentials and any overlapping work are checked when you accept. The exact address and care details are released once the booking is confirmed.
+                    Accepting confirms the booking straight away. Overlapping work is checked when you accept. The exact address and care details are released once the booking is confirmed.
                   </p>
                   <div className="flex flex-wrap gap-2.5">
                     <Button size="lg" className="min-h-[44px]" disabled={acting || (!!job.respondBy && new Date(job.respondBy) <= new Date())} onClick={async () => { await jobAction("confirm-assignment"); setJustAccepted(true); }}>{acting ? "Accepting..." : "Accept offer"}</Button>
@@ -2407,11 +2397,6 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           onClose={() => setShowApply(false)}
           onSuccess={() => { setShowApply(false); loadJob(); }}
         />
-      )}
-      {reviewGate && (
-        <EngagementReviewModal workerId={reviewGate.workerId} jobId={id} defaultParty={user?.name ?? ""}
-          onClose={() => setReviewGate(null)}
-          onRecorded={() => { const g = reviewGate; setReviewGate(null); void appAction(g.applicationId, "select"); }} />
       )}
     </>
   );

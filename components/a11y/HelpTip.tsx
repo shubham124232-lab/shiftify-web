@@ -18,7 +18,7 @@ export const GLOSSARY: Record<string, string> = {
   "timing band": "How soon support starts: Last Min (within 2 hours), Urgent (2–6 hours), Short Notice (6–48 hours) or Routine (over 48 hours).",
   "Respond by": "Offers have a deadline. Last Min 30 minutes, Urgent 2 hours, Short Notice 12 hours, Routine 24 hours, and never later than the start time.",
   "roster authority": "Permission to assign an employee to a shift under their employment agreement. Only employees can be assigned this way — independent workers accept offers themselves.",
-  "worker checks": "Screening and credentials such as the NDIS Worker Screening Check, first aid and Working with Children Check.",
+  "worker checks": "Documents a worker has uploaded. Shiftify does not verify them.",
   connection: "A Plan Manager connection introduces a participant and a professional. It isn't a support booking yet.",
 };
 

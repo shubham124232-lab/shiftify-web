@@ -32,22 +32,21 @@ const WORKER_TYPES: Record<string, string> = {
   DRIVERS_LICENCE: "Driver licence", PUBLIC_LIABILITY_INSURANCE: "Public liability insurance", PERSONAL_ACCIDENT_INSURANCE: "Personal accident insurance",
 };
 const VISIBILITY = [
-  { v: "VERIFICATION_TEAM", l: "Verification team" }, { v: "AUTHORISED_ADMINISTRATORS", l: "Authorised administrators" },
+  { v: "VERIFICATION_TEAM", l: "Not specified" }, { v: "AUTHORISED_ADMINISTRATORS", l: "Authorised administrators" },
   { v: "AUTHORISED_WORKFORCE", l: "Authorised workforce users" }, { v: "AFTER_PERMITTED_ENQUIRY", l: "After permitted enquiry" },
 ];
 const DAY = 86400000;
-// Submission gate for Providers (not a verification gate): these must be on file and unexpired before posting.
+// Submission gate for Providers (not a verification gate): these must be on file before posting. Expiry never blocks.
 const REQUIRED = ["PUBLIC_LIABILITY_INSURANCE", "PROFESSIONAL_INDEMNITY", "NDIS_AUDIT"];
 const typeLabel = (v: string) => TYPES.find((t) => t.v === v)?.l ?? WORKER_TYPES[v]
   ?? (/^[A-Z0-9_]+$/.test(v) ? v.toLowerCase().replace(/_/g, " ").replace(/\bcpr\b/g, "CPR").replace(/^\w/, (c) => c.toUpperCase()) : v);
-const visLabel = (v: string | null) => VISIBILITY.find((x) => x.v === v)?.l ?? "Verification team";
+const visLabel = (v: string | null) => VISIBILITY.find((x) => x.v === v)?.l ?? "Not specified";
 const short = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "No expiry");
 const inp = "mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm";
 const lab = "text-sm font-semibold text-slate-900";
 
-type State = "Current" | "Expiring" | "Expired" | "Action required";
+type State = "Current" | "Expiring" | "Expired";
 function stateOf(d: Doc): State {
-  if (d.status === "REJECTED") return "Action required";
   if (d.expiryDate) {
     const left = Math.ceil((new Date(d.expiryDate).getTime() - Date.now()) / DAY);
     if (left < 0) return "Expired";
@@ -55,7 +54,7 @@ function stateOf(d: Doc): State {
   }
   return "Current";
 }
-const TONE: Record<State, string> = { Current: "pd-badge-green", Expiring: "pd-badge-orange", Expired: "pd-badge-red", "Action required": "pd-badge-red" };
+const TONE: Record<State, string> = { Current: "pd-badge-green", Expiring: "pd-badge-orange", Expired: "pd-badge-red" };
 const nameOf = (d: Doc) => d.title || typeLabel(d.docType);
 
 export function ProviderDocuments() {
@@ -84,7 +83,7 @@ export function ProviderDocuments() {
     const t = q.trim().toLowerCase();
     return !t || nameOf(d).toLowerCase().includes(t) || d.ownerName.toLowerCase().includes(t);
   });
-  const missingRequired = REQUIRED.filter((t) => !current.some((d) => d.ownerKind === "ORGANISATION" && d.docType === t && stateOf(d) !== "Expired" && stateOf(d) !== "Action required"));
+  const missingRequired = REQUIRED.filter((t) => !current.some((d) => d.ownerKind === "ORGANISATION" && d.docType === t));
   const clear = () => { setQ(""); setFilter("ALL"); };
 
   return (
@@ -113,7 +112,7 @@ export function ProviderDocuments() {
       <div className="pd-toolbar">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search evidence or worker" aria-label="Search evidence or worker" />
         <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter status">
-          <option value="ALL">All</option><option value="Current">Current</option><option value="Expiring">Expiring</option><option value="Expired">Expired</option><option value="Action required">Action required</option>
+          <option value="ALL">All</option><option value="Current">Current</option><option value="Expiring">Expiring</option><option value="Expired">Expired</option>
         </select>
         <button type="button" className="pd-btn" onClick={clear}><RotateCcw />Clear filters</button>
       </div>
@@ -173,13 +172,13 @@ function DocumentForm({ renew, workers, onClose, onSaved }: { renew: Doc | null;
   const [issuer, setIssuer] = useState(renew?.issuer ?? renew?.referenceNumber ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const ok = !!title.trim() && !!expiry && !!file;
+  const ok = !!title.trim() && !!file;
 
   async function save() {
     if (!file) return;
     setBusy(true); setErr(null);
     const f = new FormData();
-    f.append("file", file); f.append("docType", docType); f.append("title", title.trim()); f.append("expiryDate", expiry);
+    f.append("file", file); f.append("docType", docType); f.append("title", title.trim()); if (expiry) f.append("expiryDate", expiry);
     f.append("visibility", visibility);
     if (issuer.trim()) { f.append("issuer", issuer.trim()); f.append("referenceNumber", issuer.trim()); }
     if (renew) f.append("replacesId", renew.id);
@@ -205,11 +204,11 @@ function DocumentForm({ renew, workers, onClose, onSaved }: { renew: Doc | null;
         <div className="sm:col-span-2"><label className={lab}>File *</label>
           <input type="file" accept=".pdf,.jpg,.jpeg,.png" className={cn(inp, "py-2.5")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           <p className="m-0 mt-1 text-xs text-slate-500">PDF, JPG or PNG, up to 10 MB.</p></div>
-        <div><label className={lab}>Expiry date *</label><input type="date" className={inp} value={expiry} onChange={(e) => setExpiry(e.target.value)} /></div>
+        <div><label className={lab}>Expiry date (optional)</label><input type="date" className={inp} value={expiry} onChange={(e) => setExpiry(e.target.value)} /></div>
         <div><label className={lab}>Visibility</label>
           <select className={inp} value={visibility} onChange={(e) => setVisibility(e.target.value)}>{VISIBILITY.map((v) => <option key={v.v} value={v.v}>{v.l}</option>)}</select></div>
         <div><label className={lab}>Issuer / reference</label><input className={inp} value={issuer} onChange={(e) => setIssuer(e.target.value)} /></div>
-        <div><label className={lab}>Review state</label><p className="m-0 mt-3 text-sm text-slate-600">Set by Shiftify after upload. It never changes access to the marketplace.</p></div>
+        <div><label className={lab}>Who checks it</label><p className="m-0 mt-3 text-sm text-slate-600">Shiftify does not verify documents. When you apply to a request, the person who posted it can open your documents while your application is active.</p></div>
         {err && <p className="m-0 text-sm text-red-600 sm:col-span-2">{err}</p>}
       </div>
       <div className="pd-modal-foot">
@@ -230,7 +229,7 @@ function DocumentView({ doc, history, onClose, onRenew }: { doc: Doc; history: D
         <h3 className="m-0 mb-2 text-xl font-bold text-slate-900">{nameOf(doc)}</h3>
         <dl className="m-0">
           {row("Owner", <b>{doc.ownerName}</b>)}
-          {row("Review status", <span className={`pd-badge ${TONE[st]}`}>{st}</span>)}
+          {row("Status", <span className={`pd-badge ${TONE[st]}`}>{st}</span>)}
           {row("Expiry", short(doc.expiryDate))}
           {row("Visibility", visLabel(doc.visibility))}
           {row("Type", typeLabel(doc.docType))}

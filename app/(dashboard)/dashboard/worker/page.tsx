@@ -16,6 +16,9 @@ import { TimingCards, TierBadge } from "@/components/provider/timing";
 import { categoryLabel } from "@/components/dashboard/my-requests-card";
 import { useWorkerAccess, WorkerAccessStrip } from "@/components/worker/WorkerAccess";
 
+// Hidden 2026-11-30: document expiry notices are off (code kept).
+const DOCUMENT_EXPIRY_NOTICES_ENABLED: boolean = false;
+
 interface ExpiringDoc { id: string; docType: string; fileName: string; expiryDate: string | null }
 function AvailableNowToggle({ state, onChange }: { state?: { isAvailableNow: boolean; availableNowUntil: string | null }; onChange: () => void }) {
   const { basic, loading } = useWorkerAccess();
@@ -63,10 +66,12 @@ export default function WorkerDashboardPage() {
   }, [managed, reload]);
   useEffect(() => {
     if (managed) return;
-    api.get<{ documents: ExpiringDoc[] }>("/users/me/documents").then((r) => {
-      const soon = Date.now() + 30 * 86400000;
-      setDocs((r.documents ?? []).filter((d) => d.expiryDate && new Date(d.expiryDate).getTime() < soon));
-    }).catch(() => {});
+    if (DOCUMENT_EXPIRY_NOTICES_ENABLED) {
+      api.get<{ documents: ExpiringDoc[] }>("/users/me/documents").then((r) => {
+        const soon = Date.now() + 30 * 86400000;
+        setDocs((r.documents ?? []).filter((d) => d.expiryDate && new Date(d.expiryDate).getTime() < soon));
+      }).catch(() => {});
+    }
     api.get<{ invites: { status: string }[] }>("/job-invites").then((r) => setInvites((r.invites ?? []).filter((i) => i.status === "PENDING").length)).catch(() => setInvites(0));
     api.get<{ jobs: { ownApplicationStatus?: string | null; status: string }[] }>("/jobs/my")
       .then((r) => setConnections((r.jobs ?? []).filter((j) => ["INTERESTED", "SHORTLISTED"].includes(j.ownApplicationStatus ?? "") && j.status === "OPEN").length))

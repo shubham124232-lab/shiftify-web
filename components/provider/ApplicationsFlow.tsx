@@ -17,6 +17,7 @@ import { FeaturedShiftFlow } from "@/components/provider/PromotionFlows";
 import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingWizard";
 import type { PostingTier } from "@/lib/types/posting";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
+import { ApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 
 // Applicant as returned by GET /jobs/:id/applications (poster view).
 interface Applicant {
@@ -25,7 +26,7 @@ interface Applicant {
   proposedRate?: number | string | null; availabilityType?: string | null; note?: string | null;
   applicant: {
     id: string; name: string; phoneVerified?: boolean;
-    documents?: { docType: string; expiryDate: string | null; status: string }[];
+    documents?: { docType: string; expiryDate: string | null }[];
     workerProfile?: { hourlyRate: number | string | null; servicesOffered: string[] | null; experienceLevel: string | null; suburb?: string | null; state?: string | null; travelRadiusKm?: number | null } | null;
     providerProfile?: { businessName?: string | null; coreServices: string[] | null } | null;
   };
@@ -50,13 +51,9 @@ const fmtTime = (d: Date) => d.toLocaleTimeString("en-AU", { hour: "numeric", mi
 
 function rateOf(a: Applicant) { return money(a.proposedRate) ?? money(a.applicant.workerProfile?.hourlyRate); }
 function servicesOf(a: Applicant): string[] { return a.applicant.workerProfile?.servicesOffered ?? a.applicant.providerProfile?.coreServices ?? []; }
-function complianceOf(a: Applicant): string {
-  const docs = a.applicant.documents ?? [];
-  if (docs.length === 0) return "Not provided";
-  const now = Date.now();
-  if (docs.some((d) => d.expiryDate && new Date(d.expiryDate).getTime() < now)) return "Expired item";
-  if (docs.some((d) => d.expiryDate && new Date(d.expiryDate).getTime() < now + 30 * 86400000)) return "Expiring soon";
-  return "Current";
+function documentsOf(a: Applicant): string {
+  const n = a.applicant.documents?.length ?? 0;
+  return n === 0 ? "Not provided" : `${n} submitted`;
 }
 
 const pill = "rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600";
@@ -382,7 +379,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               return (
                 <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-4">
                   <Avatar name={a.applicant.name} />
-                  <div className="min-w-0 flex-1"><p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"} · Credentials: {complianceOf(a)}</p></div>
+                  <div className="min-w-0 flex-1"><p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"} · Documents: {documentsOf(a)}</p></div>
                   <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${stageCls[st]}`}>{stageLabel[st]}</span>
                   {st === "PENDING" && typeof (a.applicationData as Record<string, unknown> | null)?.offerSentAt === "string" && (
                     <RespondBy deadline={offerDeadline((a.applicationData as Record<string, string>).offerSentAt, job.scheduledStartAt)} />
@@ -447,7 +444,6 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   // ── Worker profile ────────────────────────────────────────────────────────
   if (screen === "profile" && active) {
     const w = active.applicant.workerProfile;
-    const comp = complianceOf(active);
     return (
       <Modal title="Worker profile" subtitle={`Application · ${active.id.slice(0, 8)}`} onClose={() => setScreen("applications")}
         footer={<>
@@ -465,7 +461,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             <p className="m-0 mt-1 text-sm text-slate-500">{active.applicant.providerProfile ? "Provider" : "External worker"}{w?.experienceLevel ? ` · ${w.experienceLevel.toLowerCase()} experience` : ""}</p>
             <div className="mt-2 flex gap-2">
               {active.availabilityType ? <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Available</span> : null}
-              <span className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">Credential summary {comp.toLowerCase()}</span>
+              <span className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">Documents: {documentsOf(active).toLowerCase()}</span>
             </div>
           </div>
         </div>
@@ -481,8 +477,9 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         </dl>
         <p className="pd-info-banner" style={{ marginTop: 20 }}>
           <ShieldCheck />
-          Only authorised credential summaries are visible. Raw personal evidence and private contact information follow consent and access rules.
+          Shiftify does not verify documents. Open them and check them yourself. Private contact information follows consent and access rules.
         </p>
+        <ApplicantDocuments jobId={job.id} applicationId={active.id} count={active.applicant.documents?.length ?? 0} />
       </Modal>
     );
   }
@@ -510,6 +507,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">Support requirements</dt><dd className="m-0 text-right text-slate-900">{categoryLabel(job.category)}</dd></div>
         </dl>
         <p className="m-0 mt-3 text-sm text-slate-500">Essential care instructions are released to the confirmed worker.</p>
+        <ApplicantDocuments jobId={job.id} applicationId={active.id} count={active.applicant.documents?.length ?? 0} />
         <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm text-slate-700">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4" />
           I have reviewed credentials, suitability, shift terms and the permitted safety information. Worker acceptance is required before final confirmation.
@@ -534,7 +532,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                   {[
                     ["Availability", a.availabilityType ? a.availabilityType.replace(/_/g, " ").toLowerCase() : "Not provided"],
                     ["Rate", rateOf(a) ?? "Not provided"],
-                    ["Compliance", complianceOf(a)],
+                    ["Documents", documentsOf(a)],
                     ["Services", servicesOf(a).map((s) => s.replace(/_/g, " ")).join(", ") || "Not provided"],
                   ].map(([k, v]) => (
                     <div key={k} className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">{k}</dt><dd className="m-0 font-semibold text-slate-900">{v}</dd></div>

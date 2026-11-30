@@ -27,7 +27,7 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     crumb: "Participant",
     subtitle: "Participant",
     post: { label: "Post support request", href: "/jobs/post" },
-    checks: { label: "Worker Checks", href: "/worker-checks" },
+    checks: { label: "Worker Documents", href: "/worker-checks" },
     footer: "Finding support and posting requests are free for participants. Service agreements and payments are arranged directly.",
     menu: [
       { href: "/profile", label: "My profile" },
@@ -120,7 +120,7 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     crumb: "Plan Manager",
     subtitle: "Plan Manager",
     post: { label: "Post Referral Request", href: "/referrals/post" },
-    checks: { label: "Worker Checks", href: "/worker-checks" },
+    checks: { label: "Worker Documents", href: "/worker-checks" },
     footer: "Authorised referrals and connections. Service agreements and payments stay with the parties.",
     menu: [
       { href: "/profile", label: "Organisation profile" },

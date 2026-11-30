@@ -1,11 +1,12 @@
 "use client";
 
-// Provider PR-LV02/LV03 — owner-only extras on a response card: why it matches, verification and document
-// state, a private note and the reason for passing over a response. Notes/reasons are never shown to the responder.
+// Provider PR-LV02/LV03 — owner-only extras on a response card: why it matches, submitted documents,
+// a private note and the reason for passing over a response. Notes/reasons are never shown to the responder.
 
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { ApplicantDocuments, canOpenApplicantDocuments } from "./ApplicantDocuments";
 
 export interface OwnerToolsApp {
   id: string;
@@ -16,7 +17,7 @@ export interface OwnerToolsApp {
   decisionReason?: string | null;
   applicant: {
     phoneVerified?: boolean;
-    documents?: { docType: string; expiryDate: string | null; status: string }[];
+    documents?: { docType: string; expiryDate: string | null }[];
     workerProfile?: { servicesOffered: string[] | null; suburb: string | null } | null;
     providerProfile?: { coreServices: string[] | null } | null;
   };
@@ -34,16 +35,6 @@ function matchReasons(app: OwnerToolsApp, jobCategory: string, jobSuburb: string
   return out;
 }
 
-function docState(docs: NonNullable<OwnerToolsApp["applicant"]["documents"]>): { label: string; tone: string } {
-  if (docs.length === 0) return { label: "No documents submitted", tone: "text-slate-500" };
-  const now = Date.now();
-  const expired = docs.filter((d) => d.expiryDate && new Date(d.expiryDate).getTime() < now);
-  if (expired.length > 0) return { label: `${expired.length} document${expired.length === 1 ? "" : "s"} expired`, tone: "text-red-600" };
-  const soon = docs.filter((d) => d.expiryDate && new Date(d.expiryDate).getTime() < now + 30 * 86400000);
-  if (soon.length > 0) return { label: `${soon.length} document${soon.length === 1 ? "" : "s"} expiring within 30 days`, tone: "text-amber-700" };
-  return { label: `${docs.length} document${docs.length === 1 ? "" : "s"} submitted, none expired`, tone: "text-emerald-700" };
-}
-
 export function ApplicantOwnerTools({
   jobId, app, jobCategory, jobSuburb, canAct, declineReason, onDeclineReason, onSaved,
 }: {
@@ -54,7 +45,7 @@ export function ApplicantOwnerTools({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const reasons = matchReasons(app, jobCategory, jobSuburb);
-  const docs = docState(app.applicant.documents ?? []);
+  const docCount = app.applicant.documents?.length ?? 0;
 
   async function saveNote() {
     setSaving(true); setSaved(false);
@@ -70,8 +61,9 @@ export function ApplicantOwnerTools({
         <span className={app.applicant.phoneVerified ? "font-semibold text-emerald-700" : "font-semibold text-slate-500"}>
           {app.applicant.phoneVerified ? "✓ Mobile verified" : "Mobile not verified"}
         </span>
-        <span className={docs.tone}>· {docs.label}</span>
+        <span className="text-slate-500">· {docCount === 0 ? "No documents submitted" : `${docCount} document${docCount === 1 ? "" : "s"} submitted`}</span>
       </div>
+      {docCount > 0 && canOpenApplicantDocuments(app.status) && <ApplicantDocuments jobId={jobId} applicationId={app.id} count={docCount} />}
       {reasons.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {reasons.map((r) => <span key={r} className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">{r}</span>)}

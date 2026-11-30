@@ -24,10 +24,9 @@ interface Doc {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// SW doc Window 46 — group the list: Requires attention / Expiring soon / Current / Expired.
-const DOC_GROUPS = ["Requires attention", "Expiring soon", "Current", "Expired"] as const;
+// SW doc Window 46 — group the list: Expiring soon / Current / Expired (typed dates, information only).
+const DOC_GROUPS = ["Expiring soon", "Current", "Expired"] as const;
 function docGroup(d: Doc): (typeof DOC_GROUPS)[number] {
-  if (d.status === "REJECTED") return "Requires attention";
   if (d.expiryDate) {
     const daysLeft = Math.ceil((new Date(d.expiryDate).getTime() - Date.now()) / DAY_MS);
     if (daysLeft < 0) return "Expired";
@@ -71,9 +70,9 @@ const ALL_LABELS = [...DOC_TYPES, ...PROVIDER_DOC_TYPES];
 
 const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
   UPLOADED:  { bg: "var(--td-grey)", color: "var(--td-ink-700)", label: "Uploaded" },
-  VERIFIED:  { bg: "var(--td-dark-text)", color: "var(--td-white)", label: "Verified" },
-  PENDING:   { bg: "var(--td-pink-tint)", color: "var(--td-pink-hover)", label: "Pending" },
-  REJECTED:  { bg: "var(--td-pink)", color: "var(--td-white)", label: "Rejected" },
+  VERIFIED:  { bg: "var(--td-grey)", color: "var(--td-ink-700)", label: "Uploaded" },
+  PENDING:   { bg: "var(--td-grey)", color: "var(--td-ink-700)", label: "Uploaded" },
+  REJECTED:  { bg: "var(--td-grey)", color: "var(--td-ink-700)", label: "Uploaded" },
 };
 
 export default function DocumentsRoute() {
@@ -187,22 +186,20 @@ function DocumentsPage() {
     return (
       <WorkspacePage
         title="Documents"
-        description="Professional evidence and review status. Participant files stay in their case workspace."
+        description="Professional evidence you have submitted. Participant files stay in their case workspace."
         actions={<PrimaryButton onClick={() => setAddOpen(true)}>Add document</PrimaryButton>}
       >
         {error && <ErrorNote>{error}</ErrorNote>}
         <Panel title="Professional documents" bodyClassName="px-5">
-          <p className="m-0 pt-4 text-sm text-[#69707e]">Add professional evidence to your account. An upload is not verification.</p>
+          <p className="m-0 pt-4 text-sm text-[#69707e]">Add professional evidence to your account. Shiftify does not verify documents.</p>
           {loading ? <Empty>Loading…</Empty> : !sorted.length ? <Empty>No documents uploaded yet. Add your insurance and qualifications to get started.</Empty> : (
             <div className="divide-y divide-[#e4e6ed]">
               {sorted.map(doc => {
                 const group = docGroup(doc);
                 const typeLabel = ALL_LABELS.find(t => t.value === doc.docType)?.label ?? doc.docType;
-                const chip = doc.status === "REJECTED" ? <Chip tone="red">Rejected</Chip>
-                  : group === "Expired" ? <Chip tone="red">Expired</Chip>
+                const chip = group === "Expired" ? <Chip tone="red">Expired</Chip>
                   : group === "Expiring soon" ? <Chip tone="amber">Expiring soon</Chip>
-                  : doc.status === "VERIFIED" ? <Chip tone="green">Current</Chip>
-                  : <Chip tone="amber">Pending review</Chip>;
+                  : <Chip tone="green">Submitted</Chip>;
                 return (
                   <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
                     <div className="min-w-0">
@@ -210,7 +207,6 @@ function DocumentsPage() {
                       <p className="mt-1 text-xs text-slate-500">
                         {typeLabel} · {doc.expiryDate ? `Expires ${new Date(doc.expiryDate).toLocaleDateString("en-AU")}` : "No expiry recorded"}
                       </p>
-                      {doc.rejectionReason && <p className="mt-1 text-xs text-red-700">Rejected: {doc.rejectionReason}</p>}
                     </div>
                     <div className="flex items-center gap-3">
                       {chip}
@@ -244,9 +240,9 @@ function DocumentsPage() {
             <dl className="m-0 grid grid-cols-[110px_1fr] gap-y-3 text-sm">
               <dt className="text-[#69707e]">File</dt><dd className="m-0 font-semibold text-slate-900">{viewDoc.fileName}</dd>
               <dt className="text-[#69707e]">Type</dt><dd className="m-0 text-slate-900">{ALL_LABELS.find(t => t.value === viewDoc.docType)?.label ?? viewDoc.docType}</dd>
-              <dt className="text-[#69707e]">Review status</dt><dd className="m-0 text-slate-900">{STATUS_STYLE[viewDoc.status]?.label ?? viewDoc.status}</dd>
+              <dt className="text-[#69707e]">Status</dt><dd className="m-0 text-slate-900">{STATUS_STYLE[viewDoc.status]?.label ?? viewDoc.status}</dd>
             </dl>
-            <p className="m-0 text-xs text-[#69707e]">An upload remains pending until an authorised review.</p>
+            <p className="m-0 text-xs text-[#69707e]">Shiftify does not verify documents.</p>
             <div><OutlineButton onClick={() => { const id = viewDoc.id; setViewDoc(null); void handleDelete(id); }}>Remove</OutlineButton></div>
           </DocModal>
         )}
@@ -337,9 +333,6 @@ function DocumentsPage() {
                           Uploaded {new Date(doc.uploadedAt).toLocaleDateString("en-AU")}
                           {doc.expiryDate && ` · Expires ${new Date(doc.expiryDate).toLocaleDateString("en-AU")}`}
                         </div>
-                        {doc.rejectionReason && (
-                          <div style={{ fontSize: 12, color: "var(--td-pink-hover)", marginTop: 4 }}>Rejected: {doc.rejectionReason}</div>
-                        )}
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end", flexShrink: 0 }}>
                         <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: s.bg, color: s.color }}>
@@ -373,15 +366,13 @@ function DocumentsPage() {
           <CardHeader><CardTitle>{isProvider ? "Required for Providers" : "Required for support workers"}</CardTitle></CardHeader>
           <CardContent>
             {requiredTypes.map(req => {
-              const match = docs.find(d => d.docType === req && d.status !== "REJECTED");
-              const isExpired = match?.expiryDate ? new Date(match.expiryDate).getTime() < Date.now() : false;
-              const have = !!match && !isExpired;
+              const have = docs.some(d => d.docType === req);
               const label = ALL_LABELS.find(t => t.value === req)?.label ?? req;
               return (
                 <div key={req} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--td-grey)" }}>
-                  <span style={{ fontSize: 16 }}>{have ? "✅" : isExpired ? "⚠" : "⭕"}</span>
-                  <span style={{ fontSize: 13, color: have ? "var(--td-ink-700)" : isExpired ? "var(--td-pink-hover)" : "var(--td-muted-dark)", fontWeight: have || isExpired ? 600 : 400 }}>
-                    {label}{isExpired ? " (expired — re-upload needed)" : ""}
+                  <span style={{ fontSize: 16 }}>{have ? "✅" : "⭕"}</span>
+                  <span style={{ fontSize: 13, color: have ? "var(--td-ink-700)" : "var(--td-muted-dark)", fontWeight: have ? 600 : 400 }}>
+                    {label}
                   </span>
                 </div>
               );

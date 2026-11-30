@@ -162,10 +162,9 @@ export const INSURANCE_ROWS: DocRow[] = [
 export const LICENCE_ROW: DocRow = { docType: "DRIVERS_LICENCE", label: "Driver licence", fields: [NUM, EXPIRY] };
 
 // Worker-facing status for a submitted document (Window 9). "Submitted" never means checked.
-export type DocStatusLabel = "Not added" | "Submitted" | "Current" | "Expiring soon" | "Expired" | "Requires attention";
+export type DocStatusLabel = "Not added" | "Submitted" | "Current" | "Expiring soon" | "Expired";
 export function docStatusLabel(doc: { expiryDate?: string | null; status?: string } | undefined | null): DocStatusLabel {
   if (!doc) return "Not added";
-  if (doc.status === "REJECTED") return "Requires attention";
   if (doc.expiryDate) {
     const days = Math.ceil((new Date(doc.expiryDate).getTime() - Date.now()) / 86400000);
     if (days < 0) return "Expired";

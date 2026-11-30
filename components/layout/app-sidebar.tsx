@@ -307,14 +307,14 @@ export function AppSidebar() {
         {isProvider ? <ProviderMenu mobile={mobile} /> : wsRole ? <RoleWorkspaceMenu role={wsRole} mobile={mobile} /> : (
         <nav className={cn("flex flex-1 flex-col justify-between overflow-y-auto", isWorkspace ? "px-3 pb-4 pt-6" : "p-3")}>
           {isCoordinator && (
-            // Worker verification guide (30 Oct 2026): Worker Checks sits at the top of the SC menu, above the post action.
+            // Worker Documents sits at the top of the SC menu, above the post action.
             <Link
               href="/worker-checks"
               onClick={mobile ? () => setMobileOpen(false) : undefined}
               className={cn("mb-2 flex min-h-[36px] items-center gap-2 rounded-lg border px-3.5 py-[8px] text-[13px] font-semibold",
                 pathname?.startsWith("/worker-checks") ? "border-[#c91355] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] text-[#17181d] hover:border-[#c91355]")}
             >
-              <span aria-hidden="true">◇</span> Worker Checks
+              <span aria-hidden="true">◇</span> Worker Documents
             </Link>
           )}
           {isCoordinator && (
@@ -389,14 +389,14 @@ export function AppSidebar() {
     const accountOpen = !!providerAreaFor(pathname ?? "")?.account;
     return (
       <nav className="pd-side flex-1 overflow-y-auto px-3 pb-5 pt-6">
-        {/* Provider demo: Worker Checks sits above Post a Shift, as in the Support Coordinator menu. */}
+        {/* Provider demo: Worker Documents sits above Post a Shift, as in the Support Coordinator menu. */}
         <Link
           href="/worker-checks"
           onClick={close}
           className={cn("mb-2 flex min-h-[36px] items-center gap-2 rounded-lg border px-3.5 py-[8px] text-[13px] font-semibold",
             pathname?.startsWith("/worker-checks") ? "border-[#c91355] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] text-[#17181d] hover:border-[#c91355]")}
         >
-          <span aria-hidden="true">◇</span> Worker Checks
+          <span aria-hidden="true">◇</span> Worker Documents
         </Link>
         <div className="pd-side-post">
           <Link href="/jobs/post" onClick={close} className="pd-btn pd-btn-primary w-full">

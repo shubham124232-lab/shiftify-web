@@ -24,13 +24,6 @@ const STATUS_COLOURS: Record<string, string> = {
   REJECTED:  "bg-slate-100 text-slate-500",
 };
 
-const DOC_STATUS_COLOURS: Record<string, string> = {
-  UPLOADED: "bg-blue-100 text-blue-700",
-  VERIFIED: "bg-green-100 text-green-700",
-  REJECTED: "bg-red-100 text-red-700",
-  EXPIRED:  "bg-orange-100 text-orange-700",
-};
-
 export default function AdminUsersPage() {
   const [users, setUsers]     = useState<AdminUser[]>([]);
   const [total, setTotal]     = useState(0);
@@ -222,13 +215,7 @@ export default function AdminUsersPage() {
                         <p className="text-xs text-slate-400 truncate">
                           {d.fileName} · {new Date(d.uploadedAt).toLocaleDateString("en-AU")}
                         </p>
-                        {d.rejectionReason && (
-                          <p className="text-xs text-red-500 mt-0.5">Reason: {d.rejectionReason}</p>
-                        )}
                       </div>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium shrink-0 ${DOC_STATUS_COLOURS[d.status] ?? "bg-slate-100 text-slate-500"}`}>
-                        {d.status}
-                      </span>
                       <Button size="sm" variant="outline" className="shrink-0"
                         disabled={viewingDocId === d.id}
                         onClick={() => handleOpenDoc(d.id)}>

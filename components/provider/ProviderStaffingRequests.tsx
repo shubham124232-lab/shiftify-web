@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SendInternalOfferFlow, ApproachWorker } from "@/components/provider/InternalOfferDialogs";
 import { DashboardFilterBanner, useDashboardFilter } from "@/components/provider/DashboardFilterBanner";
 import { MapPin, Users, Plus, Send, CalendarDays, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
@@ -57,6 +59,8 @@ export function ProviderStaffingRequests() {
   const [detail, setDetail] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [posting, setPosting] = useState(false);
+  const [offering, setOffering] = useState(false);
+  const router = useRouter();
 
   const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
@@ -121,18 +125,21 @@ export function ProviderStaffingRequests() {
         ) : error ? (
           <p className="pd-quiet-empty m-0 text-red-600">{error}</p>
         ) : rows.length === 0 ? (
-          <div className="pd-quiet-empty">No staffing requests match these filters.</div>
+          <div className="pd-empty">
+            <CalendarDays />
+            <h3>No matching requests</h3>
+            <p>Try different filters or create a staffing request.</p>
+          </div>
         ) : rows.map((j) => (
           <StaffingRequestRow key={j.id} job={j} onView={() => setDetail(j.id)} onManage={() => setReview(j)} />
         ))}
         <div style={{ height: 8 }} />
         <p className="pd-privacy m-0"><ShieldCheck />Applications and confirmations remain accessible after a plan or introductory allowance ends.</p>
-        <div className="pd-buttons" style={{ padding: "12px 0 4px" }}>
-          <Link href="/workers/available" className="pd-btn">Approach a worker</Link>
-          <Link href="/provider/offers-assignments" className="pd-btn pd-btn-primary">Send direct offer</Link>
-        </div>
       </section>
 
+      <ApproachWorker onSend={() => setOffering(true)} />
+
+      {offering && <SendInternalOfferFlow onClose={() => setOffering(false)} onSent={() => router.push("/provider/offers-assignments")} />}
       {review && <ApplicationsFlow job={review} start="manage" onClose={() => { setReview(null); refresh(); }} onViewDetails={() => { const id = review.id; setReview(null); setDetail(id); }} />}
       {detail && <RequestDetailDialog jobId={detail} own onClose={() => { setDetail(null); refresh(); }} />}
       {posting && <PostShiftDialog onClose={() => { setPosting(false); api.get<{ jobs: StaffingRow[] }>("/jobs/my").then((r) => setJobs(r.jobs ?? [])).catch(() => undefined); }} />}

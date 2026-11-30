@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { URGENCY_BADGE } from "@/components/provider/RequestCard";
 import { DashboardFilterBanner, useDashboardFilter } from "@/components/provider/DashboardFilterBanner";
 import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
-import { SendInternalOfferFlow, InternalOfferDetailDialog, OFFER_STATUS, type InternalOffer } from "@/components/provider/InternalOfferDialogs";
+import { SendInternalOfferFlow, ApproachWorker, InternalOfferDetailDialog, OFFER_STATUS, type InternalOffer } from "@/components/provider/InternalOfferDialogs";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 
 interface Offer {
@@ -136,6 +136,7 @@ export default function ProviderOffersAssignmentsPage() {
                 </div>
               )}
             </section>
+            <ApproachWorker onSend={() => setSending(true)} />
           </>
         )}
       </div>

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { cn } from "@/lib/utils";
 import { requirementLabels } from "@/lib/constants/job-filters";
-import { PROVIDER_TIERS } from "@/components/provider/timing";
 
 export interface InternalOffer {
   id: string;
@@ -20,7 +19,6 @@ export interface InternalOffer {
   };
 }
 
-const URGENCY_LABEL: Record<string, string> = Object.fromEntries(PROVIDER_TIERS.map((t) => [t.key, t.label]));
 interface OpenJob { urgency: string; id: string; title: string; suburb: string; scheduledStartAt: string; scheduledEndAt?: string | null; budgetPerHour?: number | string | null; status: string; riskSafetyNotes?: string | null; workerPreferences?: Record<string, unknown> | null }
 interface Member { key: string; name: string; kind: "MANAGED" | "ROSTER"; branch: string | null; skills?: string[]; status: string }
 
@@ -42,9 +40,18 @@ export const OFFER_STATUS: Record<InternalOffer["status"], { label: string; cls:
 
 const footer = "pd-modal-foot";
 
-// Header "Send offer": choose a shift -> Select internal team -> Review shift offer -> send.
+export function ApproachWorker({ onSend }: { onSend: () => void }) {
+  return (
+    <div className="pd-shortcut" style={{ marginTop: 16 }}>
+      <div><strong>Approach a worker</strong></div>
+      <button type="button" className="pd-btn pd-btn-primary pd-btn-sm" onClick={onSend}>Send direct offer</button>
+    </div>
+  );
+}
+
+// "Send direct offer": choose a shift and an internal worker -> Review shift offer -> send.
 export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void; onSent: (offerId: string) => void }) {
-  const [step, setStep] = useState<"request" | "team" | "review">("request");
+  const [step, setStep] = useState<"pick" | "review">("pick");
   const [jobs, setJobs] = useState<OpenJob[] | null>(null);
   const [members, setMembers] = useState<Member[] | null>(null);
   const [job, setJob] = useState<OpenJob | null>(null);
@@ -93,54 +100,41 @@ export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void
           {error && <p className="m-0 mt-2 text-sm text-red-600">{error}</p>}
         </div>
         <div className={cn(footer, "flex items-center justify-between")}>
-          <Button variant="outline" onClick={() => setStep("team")}>Back</Button>
+          <Button variant="outline" onClick={() => setStep("pick")}>Back</Button>
           <Button disabled={!consent || busy} onClick={send}>{busy ? "Sending…" : "Send offer"}</Button>
         </div>
       </ModalShell>
     );
   }
 
-  if (step === "team" && job) {
-    return (
-      <ModalShell title="Select internal team" onClose={onClose}>
-        <div className="pd-modal-body">
-          <p className="m-0 text-lg font-bold text-slate-900">{job.title}</p>
-          <p className="m-0 mt-1 text-sm text-slate-500">Send an offer after checking suitability and availability.</p>
-          <div className="mt-4 space-y-3">
-            {members === null ? <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-              : members.length === 0 ? <p className="m-0 text-sm text-slate-500">No internal team members yet. Add one from Internal Team.</p>
-              : members.map((m) => (
-                <div key={m.key} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="m-0 text-base font-bold text-slate-900">{m.name}</p>
-                    <p className="m-0 text-sm text-slate-500">{[...(m.skills ?? []), ["VERIFIED", "AVAILABLE", "ON_SHIFT", "NOT_SET"].includes(m.status) ? "Current" : "Verification pending"].join(", ").replace(/, (Current|Verification pending)$/, " · $1")}</p>
-                  </div>
-                  <Button size="sm" onClick={() => { setMember(m); setConsent(false); setStep("review"); }}>Send offer</Button>
-                </div>
-              ))}
-          </div>
-        </div>
-        <div className={footer}><Button variant="outline" onClick={() => setStep("request")}>Back to request</Button></div>
-      </ModalShell>
-    );
-  }
+  const selectable = (members ?? []).filter((m) => m.status !== "INVITED");
 
   return (
-    <ModalShell title="Choose an active shift" subtitle="Select the staffing request for this action." onClose={onClose}>
-      <div className="pd-modal-body">
-        {jobs === null ? <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+    <ModalShell title="Send direct offer" onClose={onClose}>
+      <div className="pd-modal-body space-y-4">
+        {jobs === null || members === null ? <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
           : jobs.length === 0 ? <p className="m-0 text-sm text-slate-500">You have no live upcoming shifts. Post a shift first, then send an offer.</p>
-          : <div className="space-y-3">
-              {jobs.map((j) => (
-                <button key={j.id} type="button" onClick={() => { setJob(j); setStep("team"); }}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left transition-colors hover:border-brand-400 hover:bg-brand-50/40">
-                  <span><span className="block text-base font-bold text-slate-900">{j.title}</span><span className="block text-sm text-slate-500">{j.suburb} · {URGENCY_LABEL[j.urgency] ?? j.urgency}</span></span>
-                  <span className="pd-btn pd-btn-primary pd-btn-sm">Select</span>
-                </button>
-              ))}
-            </div>}
+          : selectable.length === 0 ? <p className="m-0 text-sm text-slate-500">No internal team members yet. Add one from Internal Team.</p>
+          : <>
+              <label className="block text-sm font-semibold text-slate-700">Shift
+                <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal" value={job?.id ?? ""} onChange={(e) => setJob(jobs.find((j) => j.id === e.target.value) ?? null)}>
+                  <option value="">Choose a shift</option>
+                  {jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">Worker
+                <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal" value={member?.key ?? ""} onChange={(e) => setMember(selectable.find((m) => m.key === e.target.value) ?? null)}>
+                  <option value="">Choose a worker</option>
+                  {selectable.map((m) => <option key={m.key} value={m.key}>{m.name} · Internal</option>)}
+                </select>
+              </label>
+              <p className="m-0 text-sm text-slate-500">Worker requirements, current eligibility and availability are checked next. External approaches require the existing paid subscription access.</p>
+            </>}
       </div>
-      <div className={footer}><Button variant="outline" onClick={onClose}>Close</Button></div>
+      <div className={cn(footer, "flex items-center justify-between")}>
+        <Button variant="outline" onClick={onClose}>Close</Button>
+        <Button disabled={!job || !member} onClick={() => { setConsent(false); setError(null); setStep("review"); }}>Review offer</Button>
+      </div>
     </ModalShell>
   );
 }

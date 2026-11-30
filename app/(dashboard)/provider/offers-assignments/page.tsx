@@ -37,6 +37,7 @@ export default function ProviderOffersAssignmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [internalOffers, setInternalOffers] = useState<InternalOffer[]>([]);
   const [sending, setSending] = useState(false);
+  const [approaching, setApproaching] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<string | null>(null);
   const [dashFilter, clearDashFilter] = useDashboardFilter(); // "upcoming" from the dashboard tile
@@ -136,12 +137,13 @@ export default function ProviderOffersAssignmentsPage() {
                 </div>
               )}
             </section>
-            <ApproachWorker onSend={() => setSending(true)} />
+            <ApproachWorker onSend={() => setApproaching(true)} />
           </>
         )}
       </div>
       {assignment && <RequestDetailDialog jobId={assignment} own onClose={() => setAssignment(null)} />}
       {sending && <SendInternalOfferFlow onClose={() => setSending(false)} onSent={(id) => { setSending(false); load().then(() => setViewing(id)); }} />}
+      {approaching && <SendInternalOfferFlow direct onClose={() => setApproaching(false)} onSent={(id) => { setApproaching(false); load().then(() => setViewing(id)); }} />}
       {viewingOffer && <InternalOfferDetailDialog offer={viewingOffer} onClose={() => setViewing(null)} onChanged={() => { setViewing(null); load(); }} />}
     </div>
   );

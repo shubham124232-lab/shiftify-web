@@ -139,7 +139,7 @@ export function ProviderStaffingRequests() {
 
       <ApproachWorker onSend={() => setOffering(true)} />
 
-      {offering && <SendInternalOfferFlow onClose={() => setOffering(false)} onSent={() => router.push("/provider/offers-assignments")} />}
+      {offering && <SendInternalOfferFlow direct onClose={() => setOffering(false)} onSent={() => router.push("/provider/offers-assignments")} />}
       {review && <ApplicationsFlow job={review} start="manage" onClose={() => { setReview(null); refresh(); }} onViewDetails={() => { const id = review.id; setReview(null); setDetail(id); }} />}
       {detail && <RequestDetailDialog jobId={detail} own onClose={() => { setDetail(null); refresh(); }} />}
       {posting && <PostShiftDialog onClose={() => { setPosting(false); api.get<{ jobs: StaffingRow[] }>("/jobs/my").then((r) => setJobs(r.jobs ?? [])).catch(() => undefined); }} />}

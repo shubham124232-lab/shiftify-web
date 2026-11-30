@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Download } from "lucide-react";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ModalShell } from "@/components/jobs/post/shared";
 
 interface Report {
   from: string; to: string;
@@ -42,14 +43,15 @@ export default function ProviderReportsPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [period, setPeriod] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setLoading(true); setError(null);
     // The end date is inclusive of the whole day.
     const toEnd = new Date(`${to}T23:59:59`).toISOString();
     return api.get<{ report: Report }>(`/provider-workspace/reports?from=${encodeURIComponent(new Date(`${from}T00:00:00`).toISOString())}&to=${encodeURIComponent(toEnd)}`)
-      .then((r) => setReport(r.report))
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load the report"))
+      .then((r) => { setReport(r.report); return true; })
+      .catch((e) => { setError(e instanceof Error ? e.message : "Failed to load the report"); return false; })
       .finally(() => setLoading(false));
   }, [from, to]);
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -79,6 +81,11 @@ export default function ProviderReportsPage() {
     URL.revokeObjectURL(url);
   }
 
+  const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  async function applyPeriod() {
+    if (await load()) setPeriod(`${dayLabel(from)} to ${dayLabel(to)}`);
+  }
+
   const maxLane = report ? Math.max(1, ...LANES.map((l) => report.lanes[l.key])) : 1;
   return (
     <div className="pd-workspace">
@@ -101,8 +108,18 @@ export default function ProviderReportsPage() {
           <label className="pd-field">To
             <input type="date" value={to} min={from} max={isoDay(today)} onChange={(e) => setTo(e.target.value)} />
           </label>
-          <button type="button" className="pd-btn pd-btn-primary" disabled={loading || !from || !to} onClick={load}>Apply period</button>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={loading || !from || !to} onClick={() => void applyPeriod()}>Apply period</button>
         </div>
+
+        {period && (
+          <ModalShell title="Report period" onClose={() => setPeriod(null)}>
+            <div className="px-6 py-5"><p className="m-0 text-sm text-slate-600">Activity snapshot for {period}.</p></div>
+            <div className="pd-modal-foot">
+              <button type="button" className="pd-btn" onClick={() => setPeriod(null)}>Close</button>
+              <button type="button" className="pd-btn pd-btn-primary" onClick={() => { exportCsv(); setPeriod(null); }}>Export snapshot</button>
+            </div>
+          </ModalShell>
+        )}
 
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
         {loading && !report && <div className="pd-quiet-empty">Loading…</div>}
@@ -144,11 +161,6 @@ export default function ProviderReportsPage() {
                   ] as const).map(([k, v]) => (
                     <div key={k} className="pd-review-row"><span>{k}</span><strong>{v}</strong></div>
                   ))}
-                  {report.spend.total > 0 && (
-                    <p className="pd-small pd-muted" style={{ margin: "12px 0 0" }}>
-                      Platinum Tile {money(report.spend.platinumTile)} · Featured Shift {money(report.spend.featuredShift)} · Direct Connect {money(report.spend.directConnect)}. Shiftify takes 0% commission on support.
-                    </p>
-                  )}
                 </div>
               </section>
             </div>

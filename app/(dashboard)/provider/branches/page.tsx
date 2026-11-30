@@ -37,8 +37,8 @@ const TIMEZONES = [
   "Australia/Perth", "Australia/Darwin", "Australia/Hobart",
 ];
 
-interface Draft { name: string; region: string; address: string; timezone: string; managerUserId: string; serviceLines: string[]; escalationContact: string; contact: string; radius: string }
-const EMPTY: Draft = { name: "", region: "", address: "", timezone: "Australia/Sydney", managerUserId: "", serviceLines: [], escalationContact: "", contact: "", radius: "" };
+interface Draft { name: string; region: string; address: string; timezone: string; managerUserId: string; serviceLines: string[]; escalationContact: string }
+const EMPTY: Draft = { name: "", region: "", address: "", timezone: "Australia/Sydney", managerUserId: "", serviceLines: [], escalationContact: "" };
 
 export default function ProviderBranchesPage() {
   const [branches, setBranches] = useState<BranchRow[]>([]);
@@ -90,7 +90,6 @@ export default function ProviderBranchesPage() {
     setDraft({
       name: b.name, region: b.region ?? "", address: b.address ?? "", timezone: b.timezone ?? "Australia/Sydney",
       managerUserId: b.managerUserId ?? "", serviceLines: b.serviceLines, escalationContact: b.escalationContact ?? "",
-      contact: b.contact ?? "", radius: b.serviceRadiusKm != null ? String(b.serviceRadiusKm) : "",
     });
     setEditing(b.id);
   }
@@ -105,8 +104,6 @@ export default function ProviderBranchesPage() {
       region: draft.region.trim() || undefined,
       address: draft.address.trim() || null,
       escalationContact: draft.escalationContact.trim() || null,
-      contact: draft.contact.trim() || null,
-      serviceRadiusKm: draft.radius.trim() ? Math.max(1, Math.round(Number(draft.radius))) || null : null,
       timezone: draft.timezone || undefined,
       managerUserId: draft.managerUserId || null,
       serviceLines: draft.serviceLines,
@@ -206,12 +203,6 @@ export default function ProviderBranchesPage() {
                     );
                   })}
                 </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className={label}>Branch contact
-                  <input className={`${inp} mt-1 w-full`} value={draft.contact} onChange={(e) => setDraft({ ...draft, contact: e.target.value })} placeholder="Phone or email for this Branch" /></label>
-                <label className={label}>Service radius (km)
-                  <input className={`${inp} mt-1 w-full`} type="number" min={1} max={500} value={draft.radius} onChange={(e) => setDraft({ ...draft, radius: e.target.value })} placeholder="e.g. 25" /></label>
               </div>
               <label className={label}>Escalation contact
                 <input className={`${inp} mt-1 w-full`} value={draft.escalationContact} onChange={(e) => setDraft({ ...draft, escalationContact: e.target.value })} placeholder="Who to call when something goes wrong (name and phone)" /></label>

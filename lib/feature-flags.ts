@@ -8,6 +8,7 @@ export const PROVIDER_EXTRAS: {
   branchWorkTransfer: boolean;
   offersToAnswer: boolean;
   externalDirectOffer: boolean;
+  multiplePropertyPhotos: boolean;
 } = {
   /** Block, Report and Hide conversation. */
   blockAndReport: false,
@@ -21,4 +22,6 @@ export const PROVIDER_EXTRAS: {
   offersToAnswer: false,
   /** "Send direct offer" on each external and saved worker card. */
   externalDirectOffer: false,
+  /** Up to 6 photos on a housing vacancy instead of one. */
+  multiplePropertyPhotos: false,
 };

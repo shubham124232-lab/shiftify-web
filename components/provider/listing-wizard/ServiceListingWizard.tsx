@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
-import { WizardForm, opts, type StepDef, type Values } from "@/components/provider/listing-wizard/WizardForm";
+import { WizardForm, WizardReview, opts, type StepDef, type Values } from "@/components/provider/listing-wizard/WizardForm";
 
 // "Post service or capacity" (approved Provider demo): Service and availability, Capability and continuity, Capacity and schedule,
 // Service area and fit, Commercial and visibility, Review. Same listing API; the demo's extra answers live in serviceDetails.
@@ -42,9 +42,9 @@ function daysFromSchedule(text: unknown, fallback: unknown): string[] {
   const t = typeof text === "string" ? text.toLowerCase() : "";
   const order = DAY_WORDS.map(([k]) => k);
   const found = new Set<string>();
-  const range = t.match(/(mon|tue|wed|thu|fri|sat|sun)[a-z]*s*[-–—]s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*/);
+  const range = t.match(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*[-–—]\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*/);
   if (range) { const a = order.indexOf(range[1].toUpperCase()); const b = order.indexOf(range[2].toUpperCase()); for (let i = a; i !== (b + 1) % 7 || found.size === 0; i = (i + 1) % 7) { found.add(order[i]); if (i === b) break; } }
-  for (const [k, w] of DAY_WORDS) if (new RegExp(`\b${w}`).test(t)) found.add(k);
+  for (const [k, w] of DAY_WORDS) if (new RegExp(`\\b${w}`).test(t)) found.add(k);
   if (found.size) return order.filter((d) => found.has(d));
   return Array.isArray(fallback) ? (fallback as string[]) : [];
 }
@@ -113,10 +113,10 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
   const steps: StepDef[] = [
     { title: "Service and availability", intro: "This advertises support you offer; it is not a workforce request.", fields: [
       { key: "title", label: "Listing title", type: "text", required: true, placeholder: "e.g. Personal care intake open" },
-      { key: "branchId", label: "Branch", type: "select", options: branches.map((b) => ({ v: b.id, l: b.name })) },
+      { key: "branchId", label: "Branch", type: "select", options: branches.map((b) => ({ v: b.id, l: b.name })), required: branches.length > 0 },
       { key: "serviceCategory", label: "Service category", type: "select", options: JOB_CATEGORIES.map((c) => ({ v: c.value, l: c.label })), required: true },
       { key: "availabilityType", label: "Availability type", type: "select", options: AVAILABILITY_TYPES, required: true },
-      { key: "ownerUserId", label: "Intake owner", type: "select", options: [...(user ? [{ v: user.id, l: `${user.name} (Owner)` }] : []), ...owners.map((o) => ({ v: o.id, l: o.name }))] },
+      { key: "ownerUserId", label: "Intake owner", type: "select", options: [...(user ? [{ v: user.id, l: `${user.name} (Owner)` }] : []), ...owners.map((o) => ({ v: o.id, l: o.name }))], required: true },
     ] },
     { title: "Capability and continuity", intro: "Describe current organisational capability.", fields: [
       { key: "description", label: "Services, tasks and outcomes", type: "textarea", required: true },
@@ -126,7 +126,7 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
       { key: "intensity", label: "Support intensity", type: "select", options: INTENSITY },
       { key: "ages", label: "Suitable age groups", type: "checks", options: AGES, required: true },
     ] },
-    { title: "Capacity and schedule", intro: "Publish usable times and quantities; waitlist is not immediate capacity.", fields: [
+    { title: "Capacity and schedule", intro: "Publish usable times and quantities; waitlist is not immediate capacity.", quick: { from: "availableFrom", to: "availabilityEnd" }, fields: [
       { key: "openSlots", label: "Available slots / places", type: "number", required: true },
       { key: "schedule", label: "Days and usable time blocks", type: "textarea", required: true, placeholder: "e.g. Mon–Fri · morning and evening" },
       { key: "availableFrom", label: "Available from", type: "date", required: true },
@@ -136,22 +136,22 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
     ] },
     { title: "Service area and fit", intro: "Describe relevant capability, access and intake limitations.", fields: [
       { key: "suburb", label: "Public region / suburbs", type: "text", required: true },
-      { key: "deliveryMode", label: "Delivery mode", type: "select", options: DELIVERY },
-      { key: "travelRadiusKm", label: "Travel radius km", type: "number" },
       { key: "fit", label: "Participant fit and intake criteria", type: "textarea", required: true },
-      { key: "language", label: "Languages / accessibility capabilities", type: "text" },
       { key: "limitations", label: "Service limitations and safety requirements", type: "textarea" },
+      { key: "language", label: "Languages / accessibility capabilities", type: "text", more: true },
+      { key: "travelRadiusKm", label: "Travel radius km", type: "number", more: true },
+      { key: "deliveryMode", label: "Delivery mode", type: "select", options: DELIVERY, more: true },
     ] },
     { title: "Commercial and visibility", intro: "Ordinary service and capacity publication is free of Provider action charges.", fields: [
       { key: "funding", label: "Funding accepted", type: "checks", options: FUNDING, required: true },
       { key: "rateType", label: "Rate display", type: "select", options: RATE_TYPE },
       { key: "rate", label: "Rate / range", type: "text" },
-      { key: "travelCharges", label: "Travel charges", type: "select", options: TRAVEL },
-      { key: "intakeProcess", label: "Intake process", type: "select", options: INTAKE },
       { key: "audience", label: "Who can enquire?", type: "select", options: AUDIENCE },
       { key: "expiry", label: "Expiry date", type: "date" },
       { key: "autoPause", label: "Auto-pause at zero capacity", type: "select", options: YESNO },
-      { key: "privateNotes", label: "Internal notes", type: "textarea" },
+      { key: "privateNotes", label: "Internal notes", type: "textarea", more: true },
+      { key: "travelCharges", label: "Travel charges", type: "select", options: TRAVEL, more: true },
+      { key: "intakeProcess", label: "Intake process", type: "select", options: INTAKE, more: true },
     ] },
     { title: "Review service listing", intro: "Preview the public details and confirm capacity is current.", fields: [], review: true },
   ];
@@ -174,14 +174,6 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
     } finally { setBusy(false); }
   }
 
-  // Review = the demo's grouped sections: one block per step, one label / value row per answered field.
-  const show = (fd: StepDef["fields"][number]): string => {
-    const v = values[fd.key];
-    if (Array.isArray(v)) return v.map((x) => fd.options?.find((o) => o.v === x)?.l ?? String(x)).join(", ");
-    if (v === undefined || v === null || v === "") return "";
-    return fd.options?.find((o) => o.v === v)?.l ?? String(v);
-  };
-
   return (
     <WizardForm
       title={kind === "capacity" ? "Post capacity slot" : "Post service availability"}
@@ -190,19 +182,12 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
       submitLabel={editing ? "Save changes" : "Publish listing"} canSubmit={confirmed} onSubmit={() => void submit()}
       renderReview={() => (
         <div>
-          {steps.filter((st) => !st.review).map((st) => {
-            const rows = st.fields.map((fd): [string, string] => [fd.label, show(fd)]).filter(([, v]) => v);
-            return rows.length === 0 ? null : (
-              <div key={st.title} className="mb-6">
-                <h3 className="m-0 mb-2 text-base font-extrabold text-slate-900">{st.title}</h3>
-                {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
-              </div>
-            );
-          })}
-          <p className="pd-notice mt-4">Ordinary service and capacity updates do not consume Provider actions. Housing vacancies use a separate 30-day listing package.</p>
+          <p className="m-0 mb-4"><span className="pd-badge pd-badge-green">No Provider action consumed</span></p>
+          <WizardReview steps={steps} values={values} />
+          <p className="pd-notice mt-4">Public preview excludes exact addresses, private care notes, escalation contacts and internal Provider notes. Evidence visibility follows the selected audience.</p>
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#e4e6ed] px-4 py-3 text-sm">
             <input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-            <span>I confirm this information is accurate and capacity is current.</span>
+            <span>I confirm these details are accurate, I have appropriate authority and consent, and I will update capacity or shift status when it changes.</span>
           </label>
         </div>
       )}

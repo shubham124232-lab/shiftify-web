@@ -359,7 +359,7 @@ function CheckoutDialog({ plan, contact, org, initialCode, onClose, onConfirm }:
             <input value={code} onChange={(e) => { setCode(e.target.value); setAppliedCode(null); setCodeMsg(null); }} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
             <Button variant="outline" className="mt-2 !h-9 !text-sm" onClick={() => void applyCode()}>Apply code</Button>
             {codeMsg && <p className="m-0 mt-2 text-sm text-emerald-700">{codeMsg}</p>}
-            <p className="m-0 mt-2 text-xs text-slate-500">One code per checkout; discounts cannot be combined. Annual plans, Shift Pass and Pay-as-you-go are excluded.</p></div>
+            <p className="m-0 mt-2 text-xs text-slate-500">Referral and sales discounts cannot be combined. Annual subscriptions and one-off products are excluded.</p></div>
         )}
         {err && <p className="m-0 text-sm text-red-600">{err}</p>}
       </div>

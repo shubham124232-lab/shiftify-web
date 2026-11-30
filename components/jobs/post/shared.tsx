@@ -615,6 +615,25 @@ export function ShiftPassPrompt({ onPurchased, onDismiss }: { onPurchased: () =>
     );
   }
 
+  // Providers get the approved Provider demo wording and choices.
+  if (activeRole === "PROVIDER") {
+    return (
+      <div className="space-y-4 text-center border border-slate-200 rounded-xl p-5 bg-slate-50">
+        <p className="text-sm font-semibold text-slate-800">Choose access for this action</p>
+        <p className="text-xs text-slate-500">Your introductory actions have been used. This purchase applies to this action only; resulting applications, messages and confirmed work stay accessible.</p>
+        <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+          <p className="text-2xl font-extrabold text-slate-900">{price}</p>
+          <p className="text-xs text-slate-500">Provider Shift Pass · one selected action</p>
+        </div>
+        <div className="flex flex-col gap-2 max-w-xs mx-auto">
+          <Button onClick={() => setScreen("purchase")} className="w-full">Buy Shift Pass</Button>
+          <a href="/subscription"><Button variant="outline" className="w-full">View subscriptions</Button></a>
+          <Button variant="ghost" onClick={onDismiss} className="w-full">Keep draft</Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 text-center border border-slate-200 rounded-xl p-5 bg-slate-50">
       <p className="text-sm font-semibold text-slate-800">{isWorker ? "You've used your 10 introductory Connect actions" : "You've used your 10 introductory actions"}</p>

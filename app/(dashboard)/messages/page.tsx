@@ -131,8 +131,8 @@ function ProviderMessages() {
           <section className="pd-panel">
             <div className="pd-empty">
               <LayoutGrid />
-              <h3>{showArchived ? "No archived conversations" : "No active conversations"}</h3>
-              <p>{showArchived ? "Conversations you archive show up here." : "Each request gets its own thread once someone applies or accepts."}</p>
+              <h3>{showArchived ? "No archived conversations" : "No conversations yet"}</h3>
+              <p>{showArchived ? "Conversations you archive show up here." : "Messages from your staffing requests, responses and enquiries will appear here."}</p>
             </div>
           </section>
         ) : (

@@ -66,6 +66,8 @@ function ProviderMessages() {
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  // "Assignment conversation" / the Manage request Messages tab open /messages?job=<id> on that request's thread.
+  const [wanted] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("job")));
   const [selected, setSelected] = useState<string | null>(null);
   const [chat, setChat] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -77,7 +79,7 @@ function ProviderMessages() {
       .then(({ threads: list }) => {
         const sorted = [...list].filter((t) => showArchived || !t.archived).sort((a, b) => (b.lastMessage?.createdAt ?? "").localeCompare(a.lastMessage?.createdAt ?? ""));
         setThreads(sorted);
-        setSelected((cur) => (cur && sorted.some((t) => t.id === cur) ? cur : sorted[0]?.id ?? null));
+        setSelected((cur) => (cur && sorted.some((t) => t.id === cur) ? cur : wanted && sorted.some((t) => t.id === wanted) ? wanted : sorted[0]?.id ?? null));
       })
       .catch((e) => { setError(e instanceof Error ? e.message : "Could not load messages"); setThreads([]); });
   }

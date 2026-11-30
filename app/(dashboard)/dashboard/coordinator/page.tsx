@@ -237,7 +237,7 @@ export default function CoordinatorDashboard() {
       {/* ── Main + right rail ── */}
       <div className="grid grid-cols-1 gap-[22px] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <Panel title="Needs your attention" action={<HeaderLink href="/jobs/my">All requests</HeaderLink>} bodyClassName="px-5">
+          <Panel title="Needs your action" action={<HeaderLink href="/jobs/my">All requests</HeaderLink>} bodyClassName="px-5">
             {jobsLoading ? <Empty>Loading…</Empty> : !attention.length ? <Empty>No urgent items in this participant view.</Empty> : (
               <div className="divide-y divide-[#e4e6ed]">
                 {attention.slice(0, 5).map(({ key, job, chip, tone }) => {

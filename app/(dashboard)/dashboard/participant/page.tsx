@@ -1,208 +1,107 @@
 "use client";
 
-import "../../../home.css";
-import "../../../shiftboard.css";
-
-import { SetupBanner } from "@/components/dashboard/setup-banner";
-import { useEffect, useState } from "react";
+// Participant dashboard (client demo, 5 Nov 2026): three starting actions, what needs attention, upcoming support,
+// open requests by timing, messages and the support team.
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Search, Plus, ClipboardList, MessageCircle, Users, CalendarDays, Bell } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { ActionTilesCard, type ActionTile } from "@/components/dashboard/action-tiles";
-import { MyRequestsCard, categoryLabel } from "@/components/dashboard/my-requests-card";
-import { DashboardListRow } from "@/components/dashboard/list-row";
-import { QuickActionsPanel, type QuickAction } from "@/components/dashboard/quick-actions-panel";
-import { LiveShiftboardTeaser } from "@/components/dashboard/live-shiftboard-teaser";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getDashboard, type ParticipantDashboard } from "@/lib/api/dashboard";
-import { api } from "@/lib/api";
-import {
-  Zap, Clock, CalendarClock, CalendarDays, Plus, RefreshCw,
-  MessageSquare, ClipboardList, SlidersHorizontal, User,
-} from "lucide-react";
-
-interface SavedPro {
-  id: string;
-  professionalUserId: string;
-  professional: {
-    name: string;
-    workerProfile: { rating: number; totalReviews: number; servicesOffered: string[] | null } | null;
-    providerProfile: { averageRating: number; totalRatings: number; coreServices: string[] | null; businessName: string | null } | null;
-  };
-}
-
-interface MyJob {
-  id: string; title: string; status: string; category: string; postedAt: string;
-  isRecurring: boolean; scheduledStartAt: string; urgency?: string;
-  _count: { applications: number };
-}
+import { SetupBanner } from "@/components/dashboard/setup-banner";
+import { TimingCards } from "@/components/provider/timing";
+import { useParticipantJobs, stageOf, ParticipantRequestRow } from "@/components/participant/ParticipantRequestList";
+import { categoryLabel } from "@/components/dashboard/my-requests-card";
 
 export default function ParticipantDashboard() {
   const { user } = useAuth();
-  const [data,    setData]    = useState<ParticipantDashboard | null>(null);
-  const [myJobs,  setMyJobs]  = useState<MyJob[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [jobsLoading, setJobsLoading] = useState(true);
-  const [savedPros, setSavedPros] = useState<SavedPro[]>([]);
-  const [savedLoading, setSavedLoading] = useState(true);
-  const [error,   setError]   = useState<string | null>(null);
-
-  useEffect(() => {
-    getDashboard()
-      .then((d) => setData(d as ParticipantDashboard))
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-    api.get<{ jobs: MyJob[] }>("/jobs/my")
-      .then((r) => setMyJobs(r.jobs ?? []))
-      .catch(() => {})
-      .finally(() => setJobsLoading(false));
-    api.get<{ saved: SavedPro[] }>("/saved-professionals")
-      .then((r) => setSavedPros(r.saved ?? []))
-      .catch(() => {})
-      .finally(() => setSavedLoading(false));
-  }, []);
-
+  const { jobs, error } = useParticipantJobs();
+  const [tier, setTier] = useState("");
+  const all = jobs ?? [];
+  const attention = useMemo(() => all.filter((j) => ["Responses received", "Completion reported"].includes(stageOf(j))), [all]);
+  const upcoming = useMemo(() => all.filter((j) => ["Confirmed", "In progress"].includes(stageOf(j)))
+    .sort((a, b) => a.scheduledStartAt.localeCompare(b.scheduledStartAt)).slice(0, 4), [all]);
+  const open = useMemo(() => all.filter((j) => j.status === "OPEN"), [all]);
+  const openShown = open.filter((j) => !tier || j.urgency === tier).slice(0, 5);
+  const drafts = all.filter((j) => j.status === "DRAFT").length;
   if (!user) return null;
-
-  const drafts    = myJobs.filter((j) => j.status === "DRAFT");
-  const recurring = myJobs.filter((j) => j.isRecurring && j.status !== "DRAFT" && j.status !== "CANCELLED");
-  const applicationsReceived = data?.stats?.applicationsReceived ?? 0;
-  const unread = data?.stats?.unreadMessages ?? 0;
-
-  const postTiles: ActionTile[] = [
-    { key: "rapid",       icon: Zap,          title: "Rapid",       subtitle: "Within 2 hours", ctaLabel: "Post Rapid request",       href: "/jobs/post?urgency=RAPID",   highlighted: true },
-    { key: "urgent",      icon: Clock,        title: "Urgent",      subtitle: "Within 6 hours",     ctaLabel: "Post Urgent request",      href: "/jobs/post?urgency=URGENT" },
-    { key: "last-minute", icon: CalendarClock,title: "Last-Minute", subtitle: "6–48 hours",         ctaLabel: "Post Last-Minute request", href: "/jobs/post?urgency=LAST_MINUTE" },
-    { key: "routine",     icon: CalendarDays, title: "Routine",     subtitle: "Plan ahead",         ctaLabel: "Post Routine request",     href: "/jobs/post" },
-  ];
-
-  const quickActions: QuickAction[] = [
-    { key: "post-another", icon: Plus,            label: "Post another request",  href: "/jobs/post" },
-    { key: "repeat",       icon: RefreshCw,        label: "Repeat a past request", href: "#", disabled: true },
-    { key: "messages",     icon: MessageSquare,    label: unread > 0 ? `Messages (${unread})` : "Messages", href: "/messages" },
-    { key: "applications", icon: ClipboardList,     label: applicationsReceived > 0 ? `Responses received (${applicationsReceived})` : "Responses received", href: "/jobs/my" },
-    { key: "preferences",  icon: SlidersHorizontal, label: "Update preferences",   href: "/profile/edit" },
-  ];
+  const first = (user.name || "there").split(" ")[0];
 
   return (
-    <div className="sf-home sf-dash">
-      <div className="container-page space-y-6 py-8">
-        <DashboardHeader
-          name={(user.name || (user as any).username || "there").split(" ")[0]}
-          description="What support do you need today?"
-        />
-        <SetupBanner />
+    <div className="ws-page pt-6 pd-dash">
+      <p className="m-0 mb-3 text-xs text-[#9095a0]">Participant / My Dashboard</p>
+      <div className="pd-page-head">
+        <div><h1>Welcome, {first}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">What would you like to do today?</p></div>
+      </div>
+      <SetupBanner />
+      {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-        {error && (
-          <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-        )}
+      <div className="mb-3 grid gap-4 md:grid-cols-3">
+        {[
+          { icon: Search, title: "Find support", body: "Everyday support, home and living, and more", cta: "Start exploring", href: "/participant/find-support" },
+          { icon: Plus, title: "Post a support request", body: "Tell us what support you need", cta: "Start a request", href: "/jobs/post" },
+          { icon: ClipboardList, title: "See my requests", body: "Check progress and responses", cta: "View requests", href: "/jobs/my" },
+        ].map((c) => (
+          <Link key={c.title} href={c.href} className="pd-stat group">
+            <c.icon className="h-6 w-6 rounded-lg bg-[#fff0f5] p-1 text-[#c91355]" strokeWidth={1.7} />
+            <strong className="mt-3 block text-base text-[#17181d]">{c.title}</strong>
+            <span className="block text-sm text-[#69707e]">{c.body}</span>
+            <span className="mt-3 block text-sm font-semibold text-[#c91355]">{c.cta} →</span>
+          </Link>
+        ))}
+      </div>
+      <p className="m-0 mb-6 text-sm text-[#69707e]">Finding support and posting requests are free for participants.{drafts > 0 && <> You have <Link href="/participant/drafts" className="font-semibold text-[#c91355]">{drafts} saved draft{drafts === 1 ? "" : "s"}</Link>.</>}</p>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_1fr]">
-          {/* ── Main column ── */}
-          <div className="space-y-6">
-            <ActionTilesCard
-              title="Post a support request"
-              tiles={postTiles}
-              note="Shiftify is not an emergency service. If there is immediate danger, call 000."
-            />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Needs your attention</h2></div>
+            {jobs === null ? <div className="pd-quiet-empty">Loading…</div> : attention.length === 0 ? (
+              <div className="pd-empty"><Bell /><h3>Nothing to do right now</h3><p>When someone responds or a report is ready, you will see it here.</p></div>
+            ) : (
+              <div style={{ padding: "8px 0" }}>{attention.map((j) => <ParticipantRequestRow key={j.id} job={j} cta={stageOf(j) === "Completion reported" ? "Review report" : "Review responses"} />)}</div>
+            )}
+          </section>
 
-            <MyRequestsCard
-              title="My support requests"
-              tabs={[
-                {
-                  key: "active", label: "Active", empty: "No open requests yet.", total: data?.stats?.activeRequests,
-                  items: loading ? null : (data?.openJobs ?? []).map((j) => ({
-                    id: j.id, href: `/jobs/${j.id}`, cta: "View",
-                    heading: [j.suburb, j.state].filter(Boolean).join(", "),
-                    sub: j.title || categoryLabel(j.category),
-                    urgency: j.urgency, startAt: j.scheduledStartAt, hours: j.totalHours,
-                  })),
-                },
-                {
-                  key: "upcoming", label: "Upcoming", empty: "No upcoming shifts.", total: data?.stats?.upcomingBookings,
-                  items: loading ? null : (data?.upcomingShifts ?? []).map((s) => ({
-                    id: s.id, href: `/jobs/${s.id}`, cta: "View details",
-                    heading: s.suburb, sub: s.title, startAt: s.scheduledStartAt,
-                  })),
-                },
-                {
-                  key: "awaiting", label: "Awaiting confirmation", empty: "Nothing awaiting confirmation.", total: data?.stats?.awaitingConfirmation,
-                  items: loading ? null : (data?.awaitingConfirmation ?? []).map((s) => ({
-                    id: s.id, href: `/jobs/${s.id}`, cta: "Confirm",
-                    heading: s.suburb, sub: s.title, startAt: s.scheduledStartAt,
-                  })),
-                },
-                {
-                  key: "drafts", label: "Drafts", empty: "No drafts yet.",
-                  // Drafts have no suburb yet, so the category leads.
-                  items: jobsLoading ? null : drafts.map((d) => ({
-                    id: d.id, href: `/jobs/${d.id}`, cta: "Edit",
-                    heading: categoryLabel(d.category), sub: d.title || "Untitled draft",
-                    urgency: d.urgency, startAt: d.scheduledStartAt, showStartsIn: false,
-                    meta: `Saved ${new Date(d.postedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`,
-                  })),
-                },
-              ]}
-            />
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Your open requests</h2><Link href="/jobs/my" className="text-sm font-semibold text-[#c91355]">View all requests</Link></div>
+            <div className="p-5 pb-0"><p className="m-0 mb-3 text-sm text-[#69707e]">Choose a timing to see when your support is due to start.</p>
+              <TimingCards value={tier} onChange={setTier} count={(k) => open.filter((j) => !k || j.urgency === k).length} /></div>
+            {openShown.length === 0 ? (
+              <div className="pd-empty"><h3>No requests in this timing</h3><p>Your open requests will appear here.</p><Link href="/jobs/post" className="pd-btn pd-btn-primary">Post a support request</Link></div>
+            ) : <div style={{ padding: "8px 0" }}>{openShown.map((j) => <ParticipantRequestRow key={j.id} job={j} />)}</div>}
+          </section>
+        </div>
 
-            <Card>
-              <CardHeader><CardTitle>Recurring supports</CardTitle></CardHeader>
-              <CardContent className="py-2">
-                {jobsLoading ? (
-                  <p className="py-4 text-sm text-slate-400">Loading…</p>
-                ) : !recurring.length ? (
-                  <p className="py-4 text-sm text-slate-500">No recurring supports set up.</p>
-                ) : (
-                  recurring.slice(0, 5).map((r) => (
-                    <DashboardListRow
-                      key={r.id}
-                      icon={<CalendarDays className="h-5 w-5" />}
-                      title={r.title}
-                      subtitle={new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
-                      href={`/jobs/${r.id}`}
-                      rightLabel="View"
-                    />
-                  ))
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader><CardTitle>Saved workers / providers</CardTitle></CardHeader>
-              <CardContent className="py-2">
-                {savedLoading ? (
-                  <p className="py-3 text-sm text-slate-400">Loading…</p>
-                ) : savedPros.length === 0 ? (
-                  <p className="py-3 text-sm text-slate-500">
-                    You haven&apos;t saved anyone yet. <a href="/find" className="font-semibold text-emerald-700">Find workers</a>
-                  </p>
-                ) : (
-                  savedPros.slice(0, 3).map((p) => {
-                    const wp = p.professional.workerProfile;
-                    const pp = p.professional.providerProfile;
-                    const services = (wp?.servicesOffered ?? pp?.coreServices ?? []).slice(0, 2).join(", ");
-                    const rating = wp && wp.totalReviews > 0 ? wp.rating : pp && pp.totalRatings > 0 ? pp.averageRating : null;
-                    return (
-                      <DashboardListRow
-                        key={p.id}
-                        icon={<User className="h-5 w-5" />}
-                        title={pp?.businessName || p.professional.name}
-                        subtitle={services || undefined}
-                        href="/saved-professionals"
-                        badge={rating !== null ? <span className="text-xs font-semibold text-emerald-700">★ {Number(rating).toFixed(1)}</span> : undefined}
-                      />
-                    );
-                  })
-                )}
-              </CardContent>
-            </Card>
-
-            <LiveShiftboardTeaser />
-          </div>
-
-          {/* ── Right rail ── */}
-          <div className="space-y-6">
-            <QuickActionsPanel actions={quickActions} className="max-w-xs" />
-          </div>
+        <div>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Upcoming support</h2><Link href="/calendar" className="text-sm font-semibold text-[#c91355]">View calendar</Link></div>
+            {upcoming.length === 0 ? (
+              <div className="pd-empty"><CalendarDays /><h3>No upcoming support yet</h3><p>Your confirmed support will appear here.</p></div>
+            ) : (
+              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">
+                {upcoming.map((j) => (
+                  <li key={j.id} className="px-5 py-3">
+                    <Link href={`/jobs/${j.id}`} className="block">
+                      <strong className="block text-sm text-[#17181d]">{j.title || categoryLabel(j.category)}</strong>
+                      <span className="text-xs text-[#69707e]">{new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}{j.deliveredByName ? ` · ${j.deliveredByName}` : ""}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="pd-panel pd-panel-pad">
+            <MessageCircle className="h-5 w-5 text-[#c91355]" strokeWidth={1.7} />
+            <h2 className="m-0 mt-2 text-base font-extrabold text-[#17181d]">Messages</h2>
+            <p className="m-0 mt-1 text-sm text-[#69707e]">Read conversations about your support requests.</p>
+            <Link href="/messages" className="pd-btn pd-btn-sm mt-3">View messages</Link>
+          </section>
+          <section className="pd-panel pd-panel-pad">
+            <Users className="h-5 w-5 text-[#c91355]" strokeWidth={1.7} />
+            <h2 className="m-0 mt-2 text-base font-extrabold text-[#17181d]">Your support team</h2>
+            <p className="m-0 mt-1 text-sm text-[#69707e]">See who helps you and review the access you have recorded.</p>
+            <Link href="/participant/support-team" className="pd-btn pd-btn-sm mt-3">My support team</Link>
+          </section>
+          <p className="m-0 text-xs text-[#69707e]">Shiftify is not an emergency service. If someone is in immediate danger, call 000.</p>
         </div>
       </div>
     </div>

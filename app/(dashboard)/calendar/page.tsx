@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
+import { PageHeader } from "@/components/dashboard/page-header";
 import {
   WorkspacePage, Panel, OutlineButton, ErrorNote, BORDER, useCoordinatorParticipants, useParticipantScope, shortName,
 } from "@/components/coordinator/workspace-ui";
@@ -26,7 +28,87 @@ function startOfWeek(d: Date): Date {
 
 const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
 
+// Participant / independent Support Worker / Plan Manager weekly calendar (client demos): Monday–Sunday with
+// Previous week · This week · Next week; event dates stay fixed when the displayed week changes.
+const ROLE_CAL: Record<string, { title: string; description: string; empty: string; show: (j: Job & { ownApplicationStatus?: string | null; workerConfirmedAt?: string | null }) => boolean }> = {
+  PARTICIPANT: { title: "Calendar", description: "Your agreed support, arranged by start time.", empty: "No scheduled support",
+    show: (j) => ["ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED"].includes(j.status) && (j.status !== "ASSIGNED" || !!j.workerConfirmedAt) },
+  SUPPORT_WORKER: { title: "Calendar", description: "Accepted support and arrangements awaiting your acceptance. Only accepted support is upcoming work.", empty: "No scheduled support",
+    // Selected for the arrangement (awaiting acceptance or accepted), or assigned directly without an application.
+    show: (j) => j.ownApplicationStatus === "SELECTED" || (["ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED"].includes(j.status) && !j.ownApplicationStatus) },
+  PLAN_MANAGER: { title: "Follow-up Calendar", description: "Referral start dates and follow-ups by week. This is not a worker roster.", empty: "No follow-ups",
+    show: (j) => j.status !== "DRAFT" && j.status !== "CANCELLED" },
+};
+
+function WorkspaceCalendar({ role }: { role: string }) {
+  const cfg = ROLE_CAL[role];
+  const [jobs, setJobs] = useState<(Job & { ownApplicationStatus?: string | null; workerConfirmedAt?: string | null })[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  useEffect(() => {
+    api.get<{ jobs: Job[] }>("/jobs/my").then((r) => setJobs(r.jobs ?? [])).catch((e) => setError(e.message));
+  }, []);
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = new Date(weekStart); d.setDate(d.getDate() + i); return d; }), [weekStart]);
+  const byDay = useMemo(() => {
+    const map = new Map<string, typeof jobs>();
+    jobs.filter(cfg.show).sort((a, b) => a.scheduledStartAt.localeCompare(b.scheduledStartAt))
+      .forEach((j) => { const k = dayKey(new Date(j.scheduledStartAt)); map.set(k, [...(map.get(k) ?? []), j]); });
+    return map;
+  }, [jobs, cfg]);
+  const shift = (weeks: number) => setWeekStart((w) => { const d = new Date(w); d.setDate(d.getDate() + weeks * 7); return d; });
+  const range = `${days[0].toLocaleDateString("en-AU", { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}`;
+  return (
+    <>
+      <PageHeader title={cfg.title} description={cfg.description} />
+      <div className="ws-page">
+        {error && <ErrorNote>{error}</ErrorNote>}
+        <section className="pd-panel">
+          <div className="pd-panel-head">
+            <h2>{range} · Weekly view</h2>
+            <div className="pd-buttons">
+              <button type="button" className="pd-btn pd-btn-sm" onClick={() => shift(-1)}>‹ Previous week</button>
+              <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWeekStart(startOfWeek(new Date()))}>This week</button>
+              <button type="button" className="pd-btn pd-btn-sm" onClick={() => shift(1)}>Next week ›</button>
+            </div>
+          </div>
+          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7`}>
+            {days.map((d) => {
+              const k = dayKey(d);
+              const items = byDay.get(k) ?? [];
+              return (
+                <div key={k} className={`min-h-[150px] border-b lg:border-b-0 lg:border-r last:border-r-0 ${BORDER} bg-white`}>
+                  <div className="flex items-baseline justify-between bg-[#f5f6f9] px-3 py-3">
+                    <span className="text-[13px] text-[#17181d]">{d.toLocaleDateString("en-AU", { weekday: "short" })}</span>
+                    <span className="text-[13px] font-bold text-[#c91355]">{d.getDate()}</span>
+                  </div>
+                  <div className="space-y-2 p-3">
+                    {!items.length ? <p className="text-[11px] text-[#a1a6b1]">{cfg.empty}</p> : items.map((j) => (
+                      <Link key={j.id} href={`/jobs/${j.id}`} className="block rounded-md bg-[#fff0f5] p-2 hover:bg-[#ffe1ec]">
+                        <span className="block text-[11px] font-bold text-[#c91355]">{new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ })}</span>
+                        <span className="block text-[11px] text-[#c91355]">{j.title}</span>
+                        {role === "SUPPORT_WORKER" && j.status === "ASSIGNED" && !j.workerConfirmedAt && <span className="block text-[10px] text-[#b96608]">Awaiting acceptance</span>}
+                        {j.deliveredByName && role !== "SUPPORT_WORKER" && <span className="block text-[11px] text-[#c91355]">{j.deliveredByName}</span>}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        <p className="m-0 text-xs text-[#69707e]">Times are shown in Sydney time. Open an event to see the full record.</p>
+      </div>
+    </>
+  );
+}
+
 export default function CalendarPage() {
+  const { activeRole } = useAuth();
+  if (activeRole && ROLE_CAL[activeRole]) return <WorkspaceCalendar role={activeRole} />;
+  return <CoordinatorCalendar />;
+}
+
+function CoordinatorCalendar() {
   const participants = useCoordinatorParticipants();
   const [participant, setParticipant] = useParticipantScope();
   const [jobs, setJobs] = useState<Job[]>([]);

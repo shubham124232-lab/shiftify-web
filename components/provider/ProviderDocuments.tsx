@@ -26,6 +26,11 @@ const TYPES = [
   { v: "QUALIFICATION_CERTIFICATE", l: "Qualification / certificate" }, { v: "POLICIES_PROCEDURES", l: "Quality evidence" },
   { v: "OTHER", l: "Service brochure or intake pack" },
 ];
+// Worker evidence types shown on the Provider's documents list (otherwise derived from the raw enum, e.g. "Wwcc").
+const WORKER_TYPES: Record<string, string> = {
+  WWCC: "WWCC", POLICE_CHECK: "Police check", FIRST_AID: "First aid", CPR: "CPR", MANUAL_HANDLING: "Manual handling",
+  DRIVERS_LICENCE: "Driver licence", PUBLIC_LIABILITY_INSURANCE: "Public liability insurance", PERSONAL_ACCIDENT_INSURANCE: "Personal accident insurance",
+};
 const VISIBILITY = [
   { v: "VERIFICATION_TEAM", l: "Verification team" }, { v: "AUTHORISED_ADMINISTRATORS", l: "Authorised administrators" },
   { v: "AUTHORISED_WORKFORCE", l: "Authorised workforce users" }, { v: "AFTER_PERMITTED_ENQUIRY", l: "After permitted enquiry" },
@@ -33,7 +38,7 @@ const VISIBILITY = [
 const DAY = 86400000;
 // Submission gate for Providers (not a verification gate): these must be on file and unexpired before posting.
 const REQUIRED = ["PUBLIC_LIABILITY_INSURANCE", "PROFESSIONAL_INDEMNITY", "NDIS_AUDIT"];
-const typeLabel = (v: string) => TYPES.find((t) => t.v === v)?.l
+const typeLabel = (v: string) => TYPES.find((t) => t.v === v)?.l ?? WORKER_TYPES[v]
   ?? (/^[A-Z0-9_]+$/.test(v) ? v.toLowerCase().replace(/_/g, " ").replace(/\bcpr\b/g, "CPR").replace(/^\w/, (c) => c.toUpperCase()) : v);
 const visLabel = (v: string | null) => VISIBILITY.find((x) => x.v === v)?.l ?? "Verification team";
 const short = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "No expiry");

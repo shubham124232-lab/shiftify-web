@@ -32,7 +32,7 @@ const roles: Role[] = [
       { amount: '$49.99', unit: '/mo', note: 'Shiftify Basic subscription' },
       { amount: '$9.99', unit: '/use', note: 'Shift Pass, pay as you go' },
     ],
-    addon: 'Available Now — $24.99/mo',
+    addon: 'My Schedule and Available Now included in Basic',
     bestFor: 'Independent support workers',
   },
   {
@@ -84,17 +84,15 @@ const options: Option[] = [
     key: 'connect',
     icon: 'bi-link-45deg',
     title: 'Direct Connect',
-    price: '$9.99',
-    body: 'Charged only when a worker accepts. Up to 3 concurrent invites per shift — the rest withdraw free.',
+    price: 'Included',
+    body: 'Included in every paid Provider plan — no connection fee. Sent from an active external staffing request.',
   },
   {
     key: 'featured',
     icon: 'bi-flag',
     title: 'Featured Shift',
     rows: [
-      ['Rapid', '$19.99 / 60 min'],
-      ['Urgent', '$14.99 / 24 hr'],
-      ['Last-Minute', '$9.99 / 48 hr'],
+      ['Short Notice', '$9.99 / 48 hr'],
       ['Routine', '$21.99 / 7 days'],
     ],
   },
@@ -122,9 +120,9 @@ const options: Option[] = [
 
 /* Featured Shift rows carry their lane colour. */
 const laneClass: Record<string, string> = {
-  Rapid: 'is-rapid',
+  'Last Min': 'is-rapid',
   Urgent: 'is-urgent',
-  'Last-Minute': 'is-lastmin',
+  'Short Notice': 'is-lastmin',
   Routine: 'is-routine',
 };
 

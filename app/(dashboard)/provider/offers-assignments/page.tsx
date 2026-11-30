@@ -16,6 +16,8 @@ import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 interface Offer {
   id: string;
   kind: "INVITE" | "SELECTED";
+  /** External Provider offer stage: PENDING = awaiting the worker, ACCEPTED = worker accepted, confirm it in Manage request. */
+  stage?: "PENDING" | "ACCEPTED" | null;
   to: string;
   sentAt: string | null;
   amountAud: number | null;
@@ -99,12 +101,14 @@ export default function ProviderOffersAssignmentsPage() {
                           <strong className="!text-base">{o.job.title}</strong>
                           <div className="pd-small pd-muted">
                             {o.kind === "INVITE" ? "Invitation to" : "Offered to"} {o.to} · {o.job.suburb} · {fmt(o.job.scheduledStartAt)}
-                            {o.amountAud != null ? ` · Direct Connect $${o.amountAud.toFixed(2)} if accepted` : ""}
+                            {o.amountAud != null ? " · Direct Connect (included in your plan)" : ""}
                           </div>
                         </div>
                         <div className="pd-buttons">
                           <span className={u.cls}>{u.label}</span>
-                          <span className="pd-badge pd-badge-orange">Awaiting reply</span>
+                          {o.stage === "ACCEPTED"
+                            ? <span className="pd-badge pd-badge-green">Accepted · confirm in Manage</span>
+                            : <span className="pd-badge pd-badge-orange">Awaiting reply</span>}
                           <button type="button" className="pd-btn pd-btn-sm" onClick={() => setAssignment(o.job.id)}>View request</button>
                         </div>
                       </div>
@@ -120,8 +124,8 @@ export default function ProviderOffersAssignmentsPage() {
                 <div className="pd-quiet-empty">No confirmed assignments yet. Confirmed shifts show who is working on each one.</div>
               ) : (
                 <div style={{ paddingTop: 16 }}>
-                  {shownAssignments.map((a) => (
-                    <div key={a.id} className="pd-request-row">
+                  {shownAssignments.map((a, i) => (
+                    <div key={`${a.id}-${a.workerName}-${i}`} className="pd-request-row">
                       <div>
                         <strong className="!text-base">{a.title}</strong>
                         <div className="pd-small pd-muted">{a.workerName} · {a.suburb} · {fmtDay(a.scheduledStartAt)}</div>

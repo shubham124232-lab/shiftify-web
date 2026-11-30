@@ -9,7 +9,8 @@ import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 interface Referral { id: string; name: string; role: string; status: "PENDING" | "QUALIFIED" | "NOT_ELIGIBLE"; reason: string | null; createdAt: string }
 interface Data {
   eligible: boolean; ineligibleReason: string | null; code: string; target: number; qualified: number;
-  rewardUnlocked: boolean; rewardCovers: string | null; referrals: Referral[];
+  progress?: number; rewardUnlocked: boolean; rewardCovers: string | null; rewardNote?: string | null; referrals: Referral[];
+  rewards?: { milestone: number; status: "UNLOCKED" | "APPLIED"; unlockedAt: string; appliedAt: string | null }[];
 }
 
 const STATUS: Record<Referral["status"], { label: string; cls: string }> = {
@@ -35,7 +36,10 @@ export default function ReferAndEarnPage() {
     try { await navigator.clipboard.writeText(kind === "code" ? data.code : link); setCopied(kind); setTimeout(() => setCopied(null), 1800); } catch { setError("Could not copy. Select the text and copy it manually."); }
   }
 
-  const remaining = data ? Math.max(0, data.target - data.qualified) : 0;
+  // Counter toward the next free month; it carries on past 10 (each block of 10 unlocks one free month).
+  const towards = data ? (data.progress ?? Math.min(data.qualified, data.target)) : 0;
+  const remaining = data ? Math.max(0, data.target - towards) : 0;
+  const applied = data?.rewards?.filter((r) => r.status === "APPLIED") ?? [];
   return (
     <div className="pd-workspace">
       <div className="pd-content">
@@ -65,20 +69,22 @@ export default function ReferAndEarnPage() {
                     <button type="button" className="pd-btn pd-btn-primary" onClick={() => void copy("link")}>{copied === "link" ? <Check /> : <Copy />}Copy link</button>
                     <button type="button" className="pd-btn" onClick={() => void copy("code")}>{copied === "code" ? <Check /> : <Copy />}Copy code</button>
                   </div>
-                  <p className="pd-note">Referred people get 50% off their first eligible monthly subscription payment, then normal-price renewals. Annual plans, Shift Pass and Pay-as-you-go are excluded. One introductory offer per new customer; discounts cannot be combined.</p>
+                  <p className="pd-note">They can start with their introductory actions. If they subscribe, they receive 50% off their first eligible monthly subscription payment, then normal-price renewals. Annual plans, Shift Pass and Pay-as-you-go are excluded. One introductory offer per new customer; discounts cannot be combined.</p>
                 </div>
               </section>
               <section className="pd-panel">
                 <div className="pd-panel-head"><h2>Your progress</h2></div>
                 <div className="pd-panel-body">
-                  <strong className="pd-referral-count !font-bold">{data.rewardUnlocked ? "Free month unlocked" : `${data.qualified} / ${data.target}`}</strong>
+                  <strong className="pd-referral-count !font-bold">{data.rewardUnlocked ? "Next month free unlocked" : `${towards} / ${data.target}`}</strong>
                   <p className="!text-base" style={{ margin: 0 }}>
                     {data.rewardUnlocked
                       ? `Your next monthly invoice is free${data.rewardCovers ? `, covering the billing cycle after ${new Date(data.rewardCovers).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Your subscription is not cancelled.`
                       : `${remaining} more qualifying registration${remaining === 1 ? "" : "s"} to unlock your next month free.`}
                   </p>
-                  <progress className="pd-referral-progress" value={data.qualified} max={data.target} aria-label="Qualifying referrals"><span className="!text-base">{data.qualified} of {data.target}</span></progress>
-                  <p className="pd-note">One combined counter. Registering through your code and completing the profile qualifies; a paid subscription is not required. This counter is separate from your free-action counter.</p>
+                  {data.rewardNote && <p className="pd-note">{data.rewardNote}</p>}
+                  {applied.length > 0 && <p className="pd-note">Free months already applied: {applied.length}{applied[applied.length - 1]?.appliedAt ? ` (latest ${new Date(applied[applied.length - 1].appliedAt as string).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })})` : ""}.</p>}
+                  <progress className="pd-referral-progress" value={data.rewardUnlocked ? data.target : towards} max={data.target} aria-label="Qualifying referrals"><span className="!text-base">{towards} of {data.target}</span></progress>
+                  <p className="pd-note">One combined counter. Registering through your code and completing the profile qualifies; a paid subscription is not required.</p>
                 </div>
               </section>
             </div>
@@ -95,7 +101,7 @@ export default function ReferAndEarnPage() {
                     <span className={`pd-badge ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>
                   </div>
                 ))}
-                <p className="pd-note">Available to active subscribed Providers. Provider-managed workers, Plan Managers, self-referrals, duplicate accounts and extra Branches of your own organisation do not count.</p>
+                <p className="pd-note">Available to active subscribed Providers. Each genuinely new Provider, Independent Support Worker or Support Coordinator counts once after contact verification and profile completion. Subscription purchase is not required. Internal or Provider-managed workers, Plan Managers, self-referrals, duplicates and additional branches of the same organisation do not qualify. The free month covers your existing monthly plan; an upgrade does not increase the earned reward.</p>
               </div>
             </section>
           </>

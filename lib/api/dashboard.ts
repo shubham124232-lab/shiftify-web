@@ -15,6 +15,27 @@ export interface JobSummary {
   postedAt: string;
   status: string;
   ownApplication?: { status: string } | null;
+  /** Poster-only: real slot counts, offer stages, owner and the demo status (Provider feature guide). */
+  staffing?: StaffingSummary | null;
+}
+
+export type StaffingDisplayStatus = "Draft" | "Live" | "Internal" | "Paused" | "Confirmed" | "Filled" | "Cancelled" | "Expired";
+export interface StaffingSummary {
+  workersRequired: number;
+  filled: number;
+  offersPending: number;
+  offersAccepted: number;
+  displayStatus: StaffingDisplayStatus;
+  paused: boolean;
+  internalOnly: boolean;
+  ownerName: string | null;
+}
+
+/** Offer stage stored on a selected application: PENDING (sent), ACCEPTED (worker accepted), CONFIRMED (Provider confirmed). */
+export function offerStageOf(app: { status: string; applicationData?: unknown }): "PENDING" | "ACCEPTED" | "CONFIRMED" | null {
+  if (app.status !== "SELECTED") return null;
+  const d = (app.applicationData && typeof app.applicationData === "object" ? app.applicationData : {}) as Record<string, unknown>;
+  return d.offerConfirmedAt ? "CONFIRMED" : d.offerAcceptedAt ? "ACCEPTED" : "PENDING";
 }
 
 export interface ShiftSummary {
@@ -24,6 +45,8 @@ export interface ShiftSummary {
   scheduledStartAt: string;
   status: string;
   selectedApplicant?: { name: string } | null;
+  /** Provider staffing: the worker who filled the Provider's own request. */
+  assignedWorker?: { name: string } | null;
 }
 
 // ─── Dashboard feed ───────────────────────────────────────────────────────────
@@ -144,7 +167,7 @@ export interface ProviderDashboard {
   unassignedAccepted: JobSummary[];
   unreadNotifications?: number;
   /** Service pipeline strip: referrals awaiting acceptance, intake, and confirmed starts. */
-  pipeline?: { awaitingAcceptance: number; awaitingIntake: number; startConfirmed: number };
+  pipeline?: { awaitingAcceptance: number; offersToAnswer?: number; awaitingIntake: number; startConfirmed: number };
   /** Other people's open, upcoming requests in a category this Provider services. */
   relevantOpportunities?: JobSummary[];
   /** Newest-first feed of applications, enquiries and confirmations. */

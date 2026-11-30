@@ -1,5 +1,6 @@
 "use client";
 
+import { EasyReadToggle } from "@/components/a11y/EasyRead";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import { UserRole } from "@/lib/types";
 import { BranchWorkspaceSelect } from "@/components/provider/BranchWorkspaceSelect";
 import { ProviderIdentity } from "@/components/provider/ProviderIdentity";
 import { CoordinatorIdentity } from "@/components/coordinator/CoordinatorIdentity";
+import { ROLE_WORKSPACES, isWorkspaceRole, type WorkspaceRole } from "@/lib/constants/role-areas";
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:   "bg-amber-100 text-amber-800",
@@ -112,6 +114,38 @@ export function AppTopbar() {
 
   const isProviderUser = user.activeRole === UserRole.PROVIDER;
   const isCoordinatorUser = user.activeRole === UserRole.COORDINATOR;
+  const wsRole: WorkspaceRole | null = isWorkspaceRole(user.activeRole, user.accountType === "MANAGED") ? (user.activeRole as WorkspaceRole) : null;
+  // Participant / independent Support Worker / Plan Manager: same workspace header as the Provider demo.
+  if (wsRole) {
+    const ws = ROLE_WORKSPACES[wsRole];
+    return (
+      <header className="z-20 flex h-[88px] shrink-0 items-center gap-2 border-b border-[#e4e6ed] bg-white px-3 py-3 sm:gap-6 sm:px-8">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/logo.png" alt="Shiftify" className="h-16 w-24 shrink-0 object-contain sm:w-32" />
+        <span className="hidden min-h-[42px] min-w-[180px] max-w-[300px] flex-col justify-center border-l border-[#e4e6ed] pl-6 leading-tight sm:flex">
+          <small className="text-[10px] font-extrabold uppercase tracking-[1px] text-[#8a8d98]">{ws.crumb} workspace</small>
+          <strong className="truncate text-sm text-[#17181d]">{displayName}</strong>
+        </span>
+        <div className="flex-1" />
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <EasyReadToggle className="hidden sm:inline-flex" />
+          <button
+            type="button"
+            onClick={() => router.push("/notifications")}
+            className="relative grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
+            aria-label="Notifications"
+          >
+            <Bell className="h-[18px] w-[18px]" />
+            {hasUnread && <span className="absolute right-[7px] top-[5px] h-1.5 w-1.5 rounded-full bg-[#c91355]" />}
+          </button>
+          <Link href="/messages" className="grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50" aria-label="Messages">
+            <MessageCircle className="h-[18px] w-[18px]" />
+          </Link>
+          <WorkspaceProfileMenu name={displayName} title={displayName} subtitle={ws.subtitle} items={ws.menu} onSignOut={handleLogout} />
+        </div>
+      </header>
+    );
+  }
   // Provider / Coordinator workspace header: full-width, 88px, logo + identity on the left, bell / messages / profile on the right.
   if (isProviderUser || isCoordinatorUser) {
     return (
@@ -122,6 +156,7 @@ export function AppTopbar() {
         <div className="flex-1" />
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {isProviderUser && <BranchWorkspaceSelect />}
+          <EasyReadToggle className="hidden md:inline-flex" />
           {/* Coordinator demo order: Messages, then Notifications (Provider keeps Notifications first). */}
           <div className={cn("flex items-center gap-2 sm:gap-3", isCoordinatorUser && "flex-row-reverse")}>
             <button
@@ -170,6 +205,7 @@ export function AppTopbar() {
       {/* Right: bell + messages + account menu */}
       <div className="flex items-center gap-2">
         {isProviderUser && <BranchWorkspaceSelect />}
+        <EasyReadToggle className="hidden sm:inline-flex" />
         <button
           type="button"
           onClick={() => router.push("/notifications")}

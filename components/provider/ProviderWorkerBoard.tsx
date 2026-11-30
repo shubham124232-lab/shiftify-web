@@ -10,7 +10,7 @@ import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
 
 // Provider "Find External Workers" and "Saved Workers" (approved demo): worker cards, View profile popup, Save, and Direct Connect
-// (choose an active shift, review the conditional $9.99 charge, send the invitation).
+// (choose an active shift, review the invitation, send it — included in paid Provider plans).
 export type WorkerBoardMode = "find" | "saved";
 
 interface WorkerCardData {
@@ -70,6 +70,7 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [profile, setProfile] = useState<WorkerCardData | null>(null);
   const [connect, setConnect] = useState<WorkerCardData | null>(null);
+  const [offerTo, setOfferTo] = useState<WorkerCardData | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [invites, setInvites] = useState<ConnectInvite[] | null>(null);
   const loadInvites = useCallback(() => {
@@ -189,7 +190,8 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
               <div className="pd-buttons">
                 <button type="button" className="pd-btn pd-btn-sm" onClick={() => setProfile(w)}>View profile</button>
                 <button type="button" className="pd-btn pd-btn-sm" disabled={busyId === w.userId} onClick={() => void toggleSave(w)}><Heart />{saved.has(w.userId) ? "Saved" : "Save"}</button>
-                <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setConnect(w)}>Direct Connect</button>
+                <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setOfferTo(w)}>Send direct offer</button>
+                <button type="button" className="pd-btn pd-btn-sm" onClick={() => setConnect(w)}>Direct Connect</button>
               </div>
             </article>
           ))}
@@ -263,22 +265,26 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
         </ModalShell>
       )}
       {connect && <DirectConnectFlow worker={connect} onClose={() => setConnect(null)} onSent={(msg) => { setConnect(null); setNotice(msg); loadInvites(); }} />}
+      {offerTo && <DirectConnectFlow mode="offer" worker={offerTo} onClose={() => setOfferTo(null)} onSent={(msg) => { setOfferTo(null); setNotice(msg); }} />}
     </div>
   );
 }
 
-// Doc P37-P39: Direct Connect starts only from a valid active external staffing request; the $9.99 is charged only if the worker accepts.
-function DirectConnectFlow({ worker, onClose, onSent }: { worker: WorkerCardData; onClose: () => void; onSent: (msg: string) => void }) {
+// Provider feature guide (5 Nov 2026): Direct Connect starts only from an active external staffing request and is included in
+// every paid Provider plan — no connection fee, checkout or action deduction. Free/PAYG Providers must subscribe first.
+// mode "offer" (client guides, 18 Nov 2026): Send direct offer to a suitable non-applicant. Uses the same paid external
+// approach access; if the worker accepts before the deadline, the booking is confirmed straight away.
+function DirectConnectFlow({ worker, onClose, onSent, mode = "connect" }: { worker: WorkerCardData; onClose: () => void; onSent: (msg: string) => void; mode?: "connect" | "offer" }) {
   const [shifts, setShifts] = useState<ShiftOpt[] | null>(null);
   const [shift, setShift] = useState<ShiftOpt | null>(null);
-  const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Direct Connect is included in a paid Provider plan; without one it is a conditional $9.99.
+  // Direct Connect needs a paid Provider plan; without one the flow points to Billing instead of sending.
   const [included, setIncluded] = useState(false);
 
   useEffect(() => {
-    api.get<{ jobs: ShiftOpt[] }>("/jobs/my").then((r) => setShifts((r.jobs ?? []).filter((j) => j.status === "OPEN" && new Date(j.scheduledStartAt) > new Date()).sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt))))
+    // Only the Provider's own posted shifts — /jobs/my also returns requests it responded to (those carry ownApplicationStatus).
+    api.get<{ jobs: (ShiftOpt & { ownApplicationStatus?: string | null })[] }>("/jobs/my").then((r) => setShifts((r.jobs ?? []).filter((j) => !j.ownApplicationStatus && j.status === "OPEN" && new Date(j.scheduledStartAt) > new Date()).sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt))))
       .catch(() => setShifts([]));
     api.get<{ capacity: unknown | null }>("/provider-org/capacity").then((c) => setIncluded(!!c.capacity)).catch(() => setIncluded(false));
   }, []);
@@ -287,8 +293,13 @@ function DirectConnectFlow({ worker, onClose, onSent }: { worker: WorkerCardData
     if (!shift) return;
     setBusy(true); setError(null);
     try {
-      await api.post(`/job-invites/${shift.id}`, { invitedUserId: worker.userId });
-      onSent(`Direct Connect invitation sent to ${worker.name} for ${shift.title}.${included ? "" : " You are charged $9.99 only if the worker accepts."}`);
+      if (mode === "offer") {
+        await api.post(`/jobs/${shift.id}/direct-offer`, { userId: worker.userId });
+        onSent(`Direct offer sent to ${worker.name} for ${shift.title}. If they accept before the deadline, the booking is confirmed.`);
+      } else {
+        await api.post(`/job-invites/${shift.id}`, { invitedUserId: worker.userId });
+        onSent(`Direct Connect invitation sent to ${worker.name} for ${shift.title}.`);
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send the invitation"); }
     finally { setBusy(false); }
   }
@@ -297,7 +308,7 @@ function DirectConnectFlow({ worker, onClose, onSent }: { worker: WorkerCardData
     return (
       <ModalShell title="Choose an active shift" onClose={onClose}>
         <div className="pd-modal-body">
-          <p className="pd-muted m-0 mb-4 text-sm">Direct Connect must be linked to a valid active external shift.</p>
+          <p className="pd-muted m-0 mb-4 text-sm">{mode === "offer" ? "Choose the active external shift to offer to this worker." : "Direct Connect must be linked to a valid active external shift."}</p>
           {shifts === null ? <div className="pd-quiet-empty">Loading…</div> : shifts.length === 0 ? (
             <p className="pd-notice m-0">You have no active external staffing requests. Post a shift first, then invite a worker to it.</p>
           ) : (
@@ -317,18 +328,34 @@ function DirectConnectFlow({ worker, onClose, onSent }: { worker: WorkerCardData
   }
 
   return (
-    <ModalShell title="Review Direct Connect invitation" subtitle={`${worker.name} · ${shift.title}`} onClose={onClose}>
+    mode === "offer" ? (
+    <ModalShell title="Review direct offer" subtitle={`${worker.name} · ${shift.title}`} onClose={onClose}>
       <div className="pd-modal-body">
-        <p className="m-0 mb-3 text-lg font-bold">{included ? "Included in your Provider subscription" : "$9.99 per accepted connection"}</p>
-        <p className="pd-muted m-0 mb-3 text-sm">Invite this worker to discuss your active staffing request. The worker decides whether to accept and share permitted contact details.</p>
-        <p className="pd-muted m-0 mb-3 text-sm">For a one-worker request, you may have up to three invitations open. The first accepted connection opens and the remaining invitations close. A connection does not confirm a shift or guarantee work.</p>
-        {!included && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ack} onChange={(e) => setAck(e.target.checked)} />I authorise the conditional $9.99 charge for this successful connection. You are not charged for sending, declined or expired invitations.</label>}
+        <p className="m-0 mb-3 text-lg font-bold">{included ? "Included in your paid external approach access" : "Direct offers need a paid Provider plan"}</p>
+        <p className="pd-muted m-0 mb-3 text-sm">The worker receives an offer for this shift with a respond-by deadline. If they accept in time, the booking is confirmed straight away — there&apos;s no second confirmation. Credentials and overlapping work are checked when they accept.</p>
+        <p className="pd-muted m-0 mb-3 text-sm">Accepting an unsolicited offer costs the worker nothing and uses no free action. You can undo the offer for 10 seconds after sending.</p>
+        {!included && <p className="pd-notice m-0">Direct offers to workers who haven&apos;t applied use the external approach access in paid Provider plans. <a href="/subscription" className="font-semibold underline">View plans</a></p>}
         {error && <p className="m-0 mt-3 text-sm text-red-700">{error}</p>}
       </div>
       <div className="pd-modal-foot">
         <button type="button" className="pd-btn" onClick={() => setShift(null)}>Back</button>
-        <button type="button" className="pd-btn pd-btn-primary" disabled={(!included && !ack) || busy} onClick={() => void send()}>{busy ? "Sending…" : "Send invitation"}</button>
+        <button type="button" className="pd-btn pd-btn-primary" disabled={!included || busy} onClick={() => void send()}>{busy ? "Sending…" : "Send direct offer"}</button>
       </div>
     </ModalShell>
+    ) : (
+    <ModalShell title="Review Direct Connect invitation" subtitle={`${worker.name} · ${shift.title}`} onClose={onClose}>
+      <div className="pd-modal-body">
+        <p className="m-0 mb-3 text-lg font-bold">{included ? "Included in your Provider subscription" : "Direct Connect needs a paid Provider plan"}</p>
+        <p className="pd-muted m-0 mb-3 text-sm">Invite this worker to discuss your active staffing request. The worker decides whether to accept and share permitted contact details.</p>
+        <p className="pd-muted m-0 mb-3 text-sm">There is no connection fee, checkout or action deduction. An accepted connection opens a private conversation; a separate offer and confirmation still follow. A connection does not confirm a shift or guarantee work.</p>
+        {!included && <p className="pd-notice m-0">Direct Connect is included in all paid Provider plans (Starter, Team, Growth and Scale). Free and Pay-as-you-go accounts need a subscription to send one; your external posts still receive ordinary applications. <a href="/subscription" className="font-semibold underline">View plans</a></p>}
+        {error && <p className="m-0 mt-3 text-sm text-red-700">{error}</p>}
+      </div>
+      <div className="pd-modal-foot">
+        <button type="button" className="pd-btn" onClick={() => setShift(null)}>Back</button>
+        <button type="button" className="pd-btn pd-btn-primary" disabled={!included || busy} onClick={() => void send()}>{busy ? "Sending…" : "Send invitation"}</button>
+      </div>
+    </ModalShell>
+    )
   );
 }

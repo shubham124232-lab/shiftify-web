@@ -88,7 +88,7 @@ export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void
           {job.riskSafetyNotes && <p className="m-0 mt-3 text-sm text-slate-500">{job.riskSafetyNotes} Essential care instructions released to the confirmed worker.</p>}
           <label className="mt-3 flex items-start gap-2.5 text-sm text-slate-700">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4" />
-            <span>I have reviewed credentials, suitability, shift terms and the permitted safety information. Worker acceptance is required before final confirmation.</span>
+            <span>I have reviewed credentials, suitability, shift terms and the permitted safety information. A valid worker acceptance confirms the booking — no second confirmation is needed.</span>
           </label>
           {error && <p className="m-0 mt-2 text-sm text-red-600">{error}</p>}
         </div>
@@ -179,19 +179,19 @@ export function InternalOfferDetailDialog({ offer, onClose, onChanged }: { offer
         <p className="m-0 mt-1 text-base text-slate-500">{offer.job.riskSafetyNotes ? `${offer.job.riskSafetyNotes} ` : ""}Essential care instructions released to the confirmed worker.</p>
         {skills.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{skills.map((s) => <span key={s} className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{s}</span>)}</div>}
         <p className="m-0 mt-5 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-4 text-sm text-slate-600">
-          {offer.status === "ACCEPTED" ? "The worker has accepted. Confirming rechecks their documents and overlapping shifts, then fills the slot."
+          {offer.status === "ACCEPTED" ? "Accepted under the earlier flow. Finalising rechecks their documents and overlapping shifts, then fills the slot."
             : offer.status === "CONFIRMED" ? "This assignment is confirmed and appears under Confirmed assignments."
-            : "An offer does not award or confirm the shift."}
+            : "When the worker accepts before the deadline, the booking is confirmed automatically."}
         </p>
         {error && <p className="m-0 mt-2 text-sm text-red-600">{error}</p>}
       </div>
       <div className={cn(footer, "flex items-center justify-between")}>
         <Button variant="outline" onClick={onClose}>Close</Button>
-        {offer.status === "ACCEPTED" && <Button disabled={busy} onClick={confirm}>{busy ? "Confirming…" : "Confirm assignment"}</Button>}
+        {offer.status === "ACCEPTED" && <Button disabled={busy} onClick={confirm}>{busy ? "Finalising…" : "Finalise booking"}</Button>}
         {offer.status === "PENDING" && (
           <span className="flex gap-2">
             <Button variant="outline" disabled={busy} onClick={() => answer("DECLINED")}>Preview worker decline</Button>
-            <Button disabled={busy} onClick={() => answer("ACCEPTED")}>Preview worker acceptance</Button>
+            <Button disabled={busy} onClick={() => answer("ACCEPTED")}>Record acceptance (confirms booking)</Button>
           </span>
         )}
       </div>

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { UserRole } from "@/lib/types";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 
-const URGENCY_LABEL: Record<string, string> = { RAPID: "Rapid", URGENT: "Urgent", LAST_MINUTE: "Last-Minute", ROUTINE: "Routine" };
+const URGENCY_LABEL: Record<string, string> = { RAPID: "Last Min", URGENT: "Urgent", LAST_MINUTE: "Short Notice", ROUTINE: "Routine" };
 
 interface JobInvite {
   id: string;

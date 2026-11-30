@@ -3956,3 +3956,21 @@ h1, h2, h3, h4, h5, h6 {
 [data-active-role="PROVIDER"] .btn-md, .pd-modal-backdrop .btn-md { height: 38px; padding: 0 14px; font-size: 13px; font-weight: 600; }
 [data-active-role="PROVIDER"] .btn-sm, .pd-modal-backdrop .btn-sm { height: 36px; padding: 0 12px; font-size: 14px; font-weight: 600; }
 [data-active-role="PROVIDER"] .btn-lg, .pd-modal-backdrop .btn-lg { height: 44px; font-size: 14px; font-weight: 600; }
+
+/* ─── Accessibility baseline (client demos, 18 Nov 2026) ─────────────────────
+   Larger text and tap targets across the app (WCAG 2.2 AA target size), readable form controls (16px stops mobile
+   zoom) and a visible keyboard focus ring. "Easy read" (html.easy-read) enlarges and spaces the whole interface. */
+.pd-btn { min-height: 44px; font-size: 14px; }
+.pd-btn-sm { min-height: 40px; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+input[type="checkbox"], input[type="radio"] { min-width: 18px; min-height: 18px; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid #c91355; outline-offset: 2px; }
+.pd-badge { font-size: 12.5px; }
+
+html.easy-read { font-size: 112.5%; }
+html.easy-read body { line-height: 1.7; letter-spacing: 0.01em; }
+html.easy-read p, html.easy-read li, html.easy-read small, html.easy-read label { font-size: max(1em, 16px); }
+html.easy-read .pd-btn, html.easy-read button { min-height: 48px; font-size: 16px; }
+html.easy-read .pd-row-meta, html.easy-read .pd-small, html.easy-read .text-xs, html.easy-read .text-\[11px\], html.easy-read .text-\[12px\], html.easy-read .text-\[13px\] { font-size: 15px !important; }
+html.easy-read .pd-request-row, html.easy-read .pd-task-row { padding-top: 18px; padding-bottom: 18px; }
+html.easy-read [data-easy-read-hide] { display: none !important; }

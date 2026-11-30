@@ -192,6 +192,7 @@ function DocumentsPage() {
       >
         {error && <ErrorNote>{error}</ErrorNote>}
         <Panel title="Professional documents" bodyClassName="px-5">
+          <p className="m-0 pt-4 text-sm text-[#69707e]">Add professional evidence to your account. An upload is not verification.</p>
           {loading ? <Empty>Loading…</Empty> : !sorted.length ? <Empty>No documents uploaded yet. Add your insurance and qualifications to get started.</Empty> : (
             <div className="divide-y divide-[#e4e6ed]">
               {sorted.map(doc => {

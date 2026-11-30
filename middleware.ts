@@ -43,6 +43,7 @@ const PROTECTED = [
   '/upcoming-support',
   '/earnings',
   '/workers',
+  '/worker-checks',
 ];
 
 // Pages that should NOT be accessible once logged in

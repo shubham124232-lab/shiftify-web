@@ -9,11 +9,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/lib/store/auth.store';
-import { UserStatus } from '@/lib/types';
+import { UserRole, UserStatus } from '@/lib/types';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { BillingHistoryCard } from '@/components/subscription/BillingHistoryCard';
 import { ProviderBilling } from '@/components/subscription/ProviderBilling';
+import { CoordinatorCheckout } from '@/components/subscription/CoordinatorCheckout';
 import {
   WorkspacePage, Panel, SubTabs, Chip, ErrorNote, OutlineButton as WsOutline, PrimaryButton as WsPrimary,
 } from '@/components/coordinator/workspace-ui';
@@ -36,7 +37,7 @@ interface Allowance {
 type Billing = 'MONTHLY' | 'ANNUAL';
 
 const PAGE_COPY: Record<string, { title: string; description: string }> = {
-  SUPPORT_WORKER: { title: 'Membership', description: 'Free, Basic, Shift Pass and Available Now — manage your plan and passes.' },
+  SUPPORT_WORKER: { title: 'Membership', description: 'Choose ongoing access or a single Shift Pass. Basic includes My Schedule and Available Now.' },
   COORDINATOR:    { title: 'Subscription',        description: 'Manage your plan, add-ons and one-time passes.' },
   PROVIDER:       { title: 'Subscription & Billing', description: 'Manage your organisation plan, passes and billing.' },
 };
@@ -79,6 +80,8 @@ export default function SubscriptionPage() {
   const [error,      setError]      = useState<string | null>(null);
   const [notice,     setNotice]     = useState<string | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
+  const [salesCode,  setSalesCode]  = useState('');
+  const [codeBusy,   setCodeBusy]   = useState(false);
 
   const load = useCallback(async () => {
     if (!activeRole) return;
@@ -103,6 +106,9 @@ export default function SubscriptionPage() {
     catch (err: unknown) { setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.'); }
     finally { setWorking(null); }
   }
+
+  // Coordinators go through a checkout review (renewal choice, codes, payment outcome) instead of instant activation.
+  const [checkoutPlan, setCheckoutPlan] = useState<ApiPlan | null>(null);
 
   const selectPlan = (plan: ApiPlan) => run(plan.id, async () => {
     await api.post('/subscriptions/activate', { planId: plan.id });
@@ -177,7 +183,8 @@ export default function SubscriptionPage() {
   const hasAnnual = plans.some(p => isAnnual(p.key));
   const visible = (p: ApiPlan) => isFree(p) || (hasAnnual ? isAnnual(p.key) === wantAnnual : true);
   const basePlans = plans.filter(p => !p.isAddOn && visible(p));
-  const addOnPlans = plans.filter(p => p.isAddOn && visible(p));
+  // Support Worker guide (5 Nov 2026): Workers have no paid add-ons — Available Now is part of Basic.
+  const addOnPlans = activeRole === 'SUPPORT_WORKER' ? [] : plans.filter(p => p.isAddOn && visible(p));
   const ownedAddOnStems = new Set(addOns.map(a => a.plan.key.replace(/_ANNUAL$/, '')));
   const periodWord = wantAnnual ? 'year' : 'month';
 
@@ -232,7 +239,7 @@ export default function SubscriptionPage() {
               : <WsPrimary
                   className="w-full"
                   disabled={!!working || locked}
-                  onClick={() => (kind === 'BASE' ? selectPlan(plan) : selectAddOn(plan))}
+                  onClick={() => setCheckoutPlan(plan)}
                 >
                   {working === plan.id ? 'Working…' : kind === 'ADD_ON' ? `Add ${short(plan)}` : 'Choose Pro'}
                 </WsPrimary>}
@@ -308,6 +315,28 @@ export default function SubscriptionPage() {
           <div className="mt-4"><WsPrimary href="/shift-blast">Explore Shift Blast</WsPrimary></div>
         </div>
 
+        {activeRole === UserRole.COORDINATOR && (
+          <Panel title="Referral or sales code">
+            <p className="text-[13px] text-[#69707e]">New customers can apply one valid code at their first eligible monthly Pro checkout: 50% off that payment, then normal-price renewal. Annual plans, add-ons and Shift Pass are excluded.</p>
+            <label className="mt-3 block text-[13px] font-medium text-[#17181d]">Code for your first monthly Pro checkout
+              <input value={salesCode} onChange={(e) => setSalesCode(e.target.value)} className="mt-1.5 block h-11 w-full max-w-sm rounded-lg border border-[#e4e6ed] px-3 font-normal" />
+            </label>
+            <div className="mt-3">
+              <WsOutline onClick={() => {
+                setError(null); setNotice(null);
+                const monthly = plans.filter(p => !p.isAddOn && !isFree(p) && !isAnnual(p.key)).sort((a, b) => Number(a.amountAud) - Number(b.amountAud))[0];
+                if (!salesCode.trim()) { setError('Enter a referral or sales code first.'); return; }
+                if (!monthly) { setError('No monthly plan is available right now.'); return; }
+                setCodeBusy(true);
+                api.post<{ quote: { offer?: { label?: string } } }>('/subscriptions/quote', { planId: monthly.id, code: salesCode.trim() })
+                  .then((r) => setNotice(`${r.quote.offer?.label ?? 'Code saved'}. It will be applied at your first monthly Pro checkout.`))
+                  .catch((e) => setError(e instanceof Error ? e.message : "That code can't be used."))
+                  .finally(() => setCodeBusy(false));
+              }} disabled={codeBusy}>Save code</WsOutline>
+            </div>
+          </Panel>
+        )}
+
         <Panel title="Add-on renewal dates">
           <p className="text-[13px] text-[#69707e]">{addOns.length ? addOns.map(a => `${a.plan.name.replace(/ add-on$/i, '')} · ${a.cancelledAt ? `Ends ${fmtDate(a.currentPeriodEnd)}` : 'Active · Existing paid term'}`).join(' | ') : 'No active add-ons.'}</p>
         </Panel>
@@ -337,6 +366,10 @@ export default function SubscriptionPage() {
               </div>
             </div>
           </div>
+        )}
+        {checkoutPlan && (
+          <CoordinatorCheckout plan={checkoutPlan} label={short(checkoutPlan)} onClose={() => setCheckoutPlan(null)}
+            onDone={(msg) => { setCheckoutPlan(null); if (!checkoutPlan.isAddOn) setUser({ status: UserStatus.ACTIVE } as any); setNotice(msg); void load(); }} />
         )}
       </WorkspacePage>
     );

@@ -141,22 +141,22 @@ type Phase = 'role'|'workerGoal'|'details'|'plan'|'payment'|'wizard'|'goal';
 
 // Provider PR-S03 — after verification the Provider picks the first thing they want to do.
 const PROVIDER_GOALS = [
-  { href: '/jobs/post',              icon: 'bi-people-fill',      title: 'Fill a staffing gap',            text: 'Post a Rapid, Urgent, Last-Minute or Routine staffing request.' },
+  { href: '/jobs/post',              icon: 'bi-people-fill',      title: 'Fill a staffing gap',            text: 'Post a Last Min, Urgent, Short Notice or Routine staffing request.' },
   { href: '/jobs',                   icon: 'bi-search',           title: 'Find support opportunities',     text: 'Browse participant and coordinator requests you can respond to.' },
   { href: '/provider/post-service',  icon: 'bi-megaphone-fill',   title: 'Advertise services or capacity', text: 'Tell the marketplace what you can take on right now.' },
   { href: '/provider/sil-vacancy',   icon: 'bi-house-heart-fill', title: 'List a SIL, SDA or Home and Living vacancy', text: 'Advertise a housing vacancy.' },
 ] as const;
 // Support Worker Window 2 — what the worker wants to do first. Kept so the dashboard can offer it once setup is done.
 const WORKER_GOALS = [
-  { key: 'FIND_WORK',  href: '/jobs',                  icon: 'bi-search',          title: 'Find support work',                            text: 'Browse Rapid, Urgent, Last-Minute and Routine requests near you.' },
+  { key: 'FIND_WORK',  href: '/jobs',                  icon: 'bi-search',          title: 'Find support work',                            text: 'Browse Last Min, Urgent, Short Notice and Routine requests near you.' },
   { key: 'VISIBLE',    href: '/profile/build?step=14', icon: 'bi-eye-fill',        title: 'Become visible to participants and organisations', text: 'Publish a profile so people can find and invite you.' },
-  { key: 'RAPID',      href: '/jobs?urgency=RAPID',    icon: 'bi-lightning-fill',  title: 'Find Rapid or urgent work',                    text: 'See requests that need support within hours.' },
+  { key: 'RAPID',      href: '/jobs?urgency=RAPID',    icon: 'bi-lightning-fill',  title: 'Find Last Min or urgent work',                    text: 'See requests that need support within hours.' },
   { key: 'PROFILE',    href: '/profile/build',         icon: 'bi-person-badge-fill', title: 'Create my Support Worker profile',           text: 'Set up your services, documents, rates and availability.' },
 ] as const;
 // Support Coordinator SC-A02 — what the coordinator wants to do first.
 const COORDINATOR_GOALS = [
   { key: 'FIND',        href: '/find',               icon: 'bi-search',            title: 'Find workers or providers for a participant', text: 'Search directly and invite suitable support.' },
-  { key: 'POST_URGENT', href: '/jobs/post',          icon: 'bi-lightning-fill',    title: 'Post a Rapid or Urgent request',              text: 'Ask for support within hours.' },
+  { key: 'POST_URGENT', href: '/jobs/post',          icon: 'bi-lightning-fill',    title: 'Post a Last Min or Urgent request',              text: 'Ask for support within hours.' },
   { key: 'CONNECTIONS', href: '/participants',       icon: 'bi-people-fill',       title: 'Manage participant connections',              text: 'Connect participants and manage what you can do for them.' },
   { key: 'NEW_PARTICIPANT', href: '/participants/new', icon: 'bi-person-plus-fill', title: 'Help a new participant find support',        text: 'Add someone who is not yet on Shiftify.' },
   { key: 'PROMOTE',     href: '/profile',            icon: 'bi-megaphone-fill',    title: 'Promote my Support Coordination services',    text: 'Complete the professional profile participants see.' },

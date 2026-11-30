@@ -1,5 +1,6 @@
 "use client";
 
+import { OfferQuickActions } from "@/components/booking/OfferQuickActions";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
@@ -15,7 +16,7 @@ import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 
 interface Notif {
   id: string; type: string; title: string; body: string;
-  read: boolean; createdAt: string; data?: { jobId?: string } | null;
+  read: boolean; createdAt: string; data?: { jobId?: string; respondBy?: string } | null;
 }
 
 // SW doc Window 46 — channel + category opt-in.
@@ -149,6 +150,7 @@ export default function NotificationsPage() {
                 <div style={{ flex: 1 }}>
                   <p><strong>{n.title}</strong> {!n.read && <span className="pd-badge pd-badge-pink">New</span>}</p>
                   <small>{n.body}</small>
+                  <OfferQuickActions type={n.type} data={n.data} role={activeRole} />
                 </div>
                 <button type="button" className="pd-btn pd-btn-sm" onClick={() => open(n)}>Open</button>
               </div>
@@ -177,6 +179,7 @@ export default function NotificationsPage() {
                     {!n.read && <Chip tone={{ bg: "#fff0f5", color: "#c91355" }}>New</Chip>}
                     <p className={`mt-1.5 text-[13px] ${n.read ? "text-[#525766]" : "font-semibold text-[#17181d]"}`}>{n.title}</p>
                     {n.body && <p className="mt-0.5 text-xs text-[#69707e]">{n.body}</p>}
+                    <OfferQuickActions type={n.type} data={n.data} role={activeRole} />
                   </div>
                   <OutlineButton onClick={() => open(n)}>Open</OutlineButton>
                 </div>
@@ -270,6 +273,7 @@ export default function NotificationsPage() {
                     {!n.read && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--td-pink)", flexShrink: 0, marginTop: 5 }} />}
                   </div>
                   <div style={{ fontSize: 13, color: "var(--td-muted-dark)", marginTop: 2, lineHeight: 1.4 }}>{n.body}</div>
+                  <OfferQuickActions type={n.type} data={n.data} role={activeRole} />
                   <div style={{ fontSize: 11, color: "var(--td-muted)", marginTop: 6 }}>{new Date(n.createdAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</div>
                 </div>
               </div>

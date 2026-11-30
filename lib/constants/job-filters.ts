@@ -1,9 +1,9 @@
 // Matches the backend's JobUrgency enum (RAPID | URGENT | LAST_MINUTE | ROUTINE).
 export const URGENCY_TABS: { value: string; label: string }[] = [
   { value: "",            label: "All" },
-  { value: "RAPID",       label: "Rapid" },
+  { value: "RAPID",       label: "Last Min" },
   { value: "URGENT",      label: "Urgent" },
-  { value: "LAST_MINUTE", label: "Last-minute" },
+  { value: "LAST_MINUTE", label: "Short Notice" },
   { value: "ROUTINE",     label: "Routine" },
 ];
 

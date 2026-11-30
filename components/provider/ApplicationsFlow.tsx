@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Portal } from "@/components/ui/portal";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
-import type { JobSummary } from "@/lib/api/dashboard";
+import { offerStageOf, type JobSummary, type StaffingSummary } from "@/lib/api/dashboard";
+import { RespondBy } from "@/components/booking/RespondBy";
+import { UndoBar } from "@/components/booking/UndoBar";
+import { offerDeadline } from "@/components/booking/offer-window";
 import { FeaturedShiftFlow } from "@/components/provider/PromotionFlows";
 import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingWizard";
 import type { PostingTier } from "@/lib/types/posting";
@@ -17,7 +20,8 @@ import { PROVIDER_TIERS } from "@/components/provider/timing";
 
 // Applicant as returned by GET /jobs/:id/applications (poster view).
 interface Applicant {
-  id: string; applicantUserId: string; status: string; createdAt: string;
+  id: string; applicantUserId: string; status: string; createdAt: string; updatedAt?: string;
+  applicationData?: Record<string, unknown> | null;
   proposedRate?: number | string | null; availabilityType?: string | null; note?: string | null;
   applicant: {
     id: string; name: string; phoneVerified?: boolean;
@@ -98,15 +102,21 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   const [active, setActive] = useState<Applicant | null>(null);
   const [consent, setConsent] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [undoApp, setUndoApp] = useState<string | null>(null);
   const [tab, setTab] = useState("Overview");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
+  const [staffing, setStaffing] = useState<StaffingSummary | null>(job.staffing ?? null);
   const load = useCallback(async () => {
     try {
-      const r = await api.get<{ applications: Applicant[] }>(`/jobs/${job.id}/applications`);
+      const [r, j] = await Promise.all([
+        api.get<{ applications: Applicant[] }>(`/jobs/${job.id}/applications`),
+        api.get<{ job: { staffing?: StaffingSummary | null } }>(`/jobs/${job.id}`).catch(() => null),
+      ]);
       setApps(r.applications ?? []);
+      if (j?.job?.staffing) setStaffing(j.job.staffing);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load applications"); setApps([]); }
   }, [job.id]);
   useEffect(() => { void load(); }, [load]);
@@ -139,12 +149,12 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
     try {
       await api.patch(`/jobs/${job.id}/applications/${appId}/${action}`, {});
       await load();
-      if (action === "select") { setNotice("Offer sent. The worker must accept before the shift is confirmed."); setScreen("applications"); setConsent(false); }
+      if (action === "select") { setNotice("Offer sent. When the worker accepts before the deadline, the booking is confirmed automatically."); setUndoApp(appId); setScreen("applications"); setConsent(false); }
     } catch (e) { setError(e instanceof Error ? e.message : "That action failed"); }
     finally { setBusy(null); }
   }
 
-  async function jobAction(kind: "duplicate" | "pause" | "cancel") {
+  async function jobAction(kind: "duplicate" | "pause" | "resume" | "cancel" | "publish-external") {
     setBusy(kind); setError(null);
     try {
       if (kind === "duplicate") {
@@ -152,9 +162,26 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         router.push(`/jobs/${r.job.id}`); return;
       }
       await api.patch(`/jobs/${job.id}/${kind}`, {});
-      setNotice(kind === "pause" ? "Applications paused." : "Request cancelled.");
+      setNotice({
+        pause: "Applications paused. Resume them at any time.",
+        resume: "Applications resumed.",
+        cancel: "Request cancelled.",
+        "publish-external": "Request published externally. One new external publication used your applicable entitlement.",
+      }[kind]);
       setConfirmCancel(false);
+      await load();
     } catch (e) { setError(e instanceof Error ? e.message : "That action failed"); }
+    finally { setBusy(null); }
+  }
+
+  // Legacy only: offers accepted before the 3-step flow still need finalising. New acceptances confirm automatically.
+  async function confirmOffer(a: Applicant) {
+    setBusy(`confirm:${a.id}`); setError(null);
+    try {
+      const r = await api.patch<{ filled: number; required: number; complete: boolean }>(`/jobs/${job.id}/applications/${a.id}/confirm`, {});
+      setNotice(r.complete ? `${a.applicant.name} confirmed. Every slot on this request is now filled.` : `${a.applicant.name} confirmed. ${r.filled} of ${r.required} slots filled.`);
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not confirm the assignment"); }
     finally { setBusy(null); }
   }
 
@@ -166,7 +193,10 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   }
 
   const Err = error ? <p className="m-0 mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null;
-  const Ok = notice ? <p className="m-0 mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p> : null;
+  const Ok = undoApp ? (
+    <div className="mb-3"><UndoBar message="Offer sent." endpoint={`/jobs/${job.id}/undo-offer`} body={{ appId: undoApp }}
+      onDone={() => setUndoApp(null)} onUndone={() => { setUndoApp(null); setNotice("Offer withdrawn."); void load(); }} /></div>
+  ) : notice ? <p className="m-0 mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p> : null;
   const openOffer = (a: Applicant) => { setActive(a); setConsent(false); setError(null); setNotice(null); setScreen("offer"); };
 
   // ── Manage staffing request ───────────────────────────────────────────────
@@ -193,7 +223,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <span className={pill}>{STATUS_LABEL[job.status] ?? job.status}</span>
         </div>
         <h3 className="m-0 mt-3 text-xl font-extrabold text-slate-900">{job.title}</h3>
-        <p className="m-0 mt-2 text-base text-slate-500">{job.suburb} · {fmtDate(job.scheduledStartAt)} · {fmtTime(start0)} · {["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(job.status) ? 1 : 0}/1 slots filled</p>
+        <p className="m-0 mt-2 text-base text-slate-500">{job.suburb} · {fmtDate(job.scheduledStartAt)} · {fmtTime(start0)} · {staffing ? `${staffing.filled}/${staffing.workersRequired}` : `${["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(job.status) ? 1 : 0}/1`} slots filled{staffing?.displayStatus && staffing.displayStatus !== "Live" ? ` · ${staffing.displayStatus}` : ""}</p>
 
         <div className="mt-4 flex gap-6 overflow-x-auto border-b border-slate-200">
           {tabs.map((t) => {
@@ -204,7 +234,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               else if (key === "Applications") setScreen("applications");
               else if (key === "Internal team") setScreen("team");
               else if (key === "Offers & confirmed") setScreen("offers");
-              else if (key === "Messages") { onClose(); router.push("/messages"); }
+              else if (key === "Messages") { onClose(); router.push(`/messages?job=${job.id}`); }
               else if (key === "Activity") setScreen("activity");
             };
             return <button key={t} type="button" onClick={go} className={`-mb-px whitespace-nowrap border-b-2 py-3 text-sm ${tab === key ? "border-[#c91355] font-bold text-[#c91355]" : "border-transparent font-normal text-slate-500 hover:text-slate-800"}`}>{t}</button>;
@@ -235,7 +265,14 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
               <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => jobAction("duplicate")}>{busy === "duplicate" ? "Creating…" : "Duplicate as new"}</Button>
-              <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => { if (job.status !== "OPEN") { setError("Only unfilled live applications can be paused."); return; } void jobAction("pause"); }}>Pause applications</Button>
+              {staffing?.internalOnly && !staffing.paused && (
+                <Button size="sm" disabled={busy !== null} onClick={() => jobAction("publish-external")}>{busy === "publish-external" ? "Publishing…" : "Publish externally"}</Button>
+              )}
+              {staffing?.paused ? (
+                <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => jobAction("resume")}>{busy === "resume" ? "Resuming…" : "Resume applications"}</Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => { if (job.status !== "OPEN") { setError("Only unfilled live applications can be paused."); return; } void jobAction("pause"); }}>Pause applications</Button>
+              )}
               {confirmCancel ? (
                 <>
                   <Button variant="danger" size="sm" disabled={busy !== null} onClick={() => jobAction("cancel")}>Yes, cancel request</Button>
@@ -252,9 +289,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             <p className="m-0">{live.length === 0 ? "No applications yet." : `${live.length} application${live.length === 1 ? "" : "s"} to review.`}</p>
             <Button className="mt-3" size="sm" onClick={() => setScreen("applications")}>Review applications</Button>
           </div>
-        ) : (
-          <p className="mt-5 text-sm text-slate-500">{tab} will be available here soon. For now, open the {onViewDetails ? <button type="button" onClick={onViewDetails} className="font-semibold text-brand-600 hover:underline">full request</button> : <Link href={`/jobs/${job.id}`} className="font-semibold text-brand-600 hover:underline">full request</Link>}.</p>
-        )}
+        ) : null}
       </Modal>
     </>);
   }
@@ -324,10 +359,17 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
 
   // ── Offers and confirmed workers ──────────────────────────────────────────
   if (screen === "offers") {
+    // 3-step flow (18 Nov 2026): offers sent and confirmed bookings. A worker's acceptance confirms the booking.
     const offered = (apps ?? []).filter((a) => a.status === "SELECTED");
+    const stageLabel = { PENDING: "Offer sent", ACCEPTED: "Accepted · finalise (earlier flow)", CONFIRMED: "Confirmed" } as const;
+    const stageCls = { PENDING: "bg-amber-50 text-amber-700", ACCEPTED: "bg-brand-50 text-[#c91355]", CONFIRMED: "bg-emerald-50 text-emerald-700" } as const;
+    const order = { ACCEPTED: 0, PENDING: 1, CONFIRMED: 2 } as const;
+    const sorted = [...offered].sort((x, y) => order[offerStageOf(x) ?? "PENDING"] - order[offerStageOf(y) ?? "PENDING"]);
     return (
       <Modal title="Offers and confirmed workers" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>}>
+        {Err}{Ok}
         <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
+        {staffing && <p className="m-0 mt-1 text-sm text-slate-500">{staffing.filled} of {staffing.workersRequired} slot{staffing.workersRequired === 1 ? "" : "s"} filled. A valid worker acceptance confirms the booking — credentials and overlapping work are checked when they accept.</p>}
         {offered.length === 0 ? (
           <div className="mt-4 rounded-xl border border-slate-200 p-6 text-center">
             <p className="m-0 text-base font-extrabold text-slate-900">No offers</p>
@@ -335,13 +377,22 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            {offered.map((a) => (
-              <div key={a.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4">
-                <Avatar name={a.applicant.name} />
-                <div className="flex-1"><p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"}</p></div>
-                <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Offer sent</span>
-              </div>
-            ))}
+            {sorted.map((a) => {
+              const st = offerStageOf(a) ?? "PENDING";
+              return (
+                <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-4">
+                  <Avatar name={a.applicant.name} />
+                  <div className="min-w-0 flex-1"><p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"} · Credentials: {complianceOf(a)}</p></div>
+                  <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${stageCls[st]}`}>{stageLabel[st]}</span>
+                  {st === "PENDING" && typeof (a.applicationData as Record<string, unknown> | null)?.offerSentAt === "string" && (
+                    <RespondBy deadline={offerDeadline((a.applicationData as Record<string, string>).offerSentAt, job.scheduledStartAt)} />
+                  )}
+                  {st === "ACCEPTED" && (
+                    <Button size="sm" disabled={busy !== null} onClick={() => confirmOffer(a)}>{busy === `confirm:${a.id}` ? "Finalising…" : "Finalise booking"}</Button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </Modal>
@@ -350,20 +401,31 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
 
   // ── Request activity ──────────────────────────────────────────────────────
   if (screen === "activity") {
-    const events = [...(apps ?? [])]
-      .map((a) => ({ id: a.id, at: new Date(a.createdAt), text: `${a.applicant.name} applied to ${job.title}` }))
-      .sort((x, y) => y.at.getTime() - x.at.getTime());
+    const ts = (v: unknown) => (typeof v === "string" || v instanceof Date ? new Date(v as string) : null);
+    const events: { id: string; at: Date; text: string }[] = [];
+    for (const a of apps ?? []) {
+      const d = a.applicationData ?? {};
+      events.push({ id: `${a.id}:applied`, at: new Date(a.createdAt), text: `${a.applicant.name} applied` });
+      const sent = ts(d.offerSentAt), accepted = ts(d.offerAcceptedAt), confirmedAt = ts(d.offerConfirmedAt);
+      if (sent) events.push({ id: `${a.id}:sent`, at: sent, text: `Offer sent to ${a.applicant.name}` });
+      if (accepted) events.push({ id: `${a.id}:accepted`, at: accepted, text: `${a.applicant.name} accepted the offer` });
+      if (confirmedAt) events.push({ id: `${a.id}:confirmed`, at: confirmedAt, text: `${a.applicant.name} confirmed for this request` });
+      if (a.updatedAt && ["SHORTLISTED", "DECLINED", "WITHDRAWN", "REQUEST_FILLED"].includes(a.status)) {
+        const verb = { SHORTLISTED: "shortlisted", DECLINED: "declined", WITHDRAWN: "withdrew their application", REQUEST_FILLED: "notified that the request was filled" }[a.status];
+        events.push({ id: `${a.id}:${a.status}`, at: new Date(a.updatedAt), text: `${a.applicant.name} ${verb}` });
+      }
+    }
+    events.push({ id: "posted", at: new Date(job.postedAt), text: "Request created" });
+    events.sort((x, y) => y.at.getTime() - x.at.getTime());
     return (
       <Modal title="Request activity" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>}>
         <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
-        <p className="m-0 mt-1 text-sm text-slate-500">Activity is scoped to this request and the people authorised to see it.</p>
-        {events.length === 0 ? <p className="mt-4 text-sm text-slate-500">No activity yet.</p> : (
-          <ul className="m-0 mt-4 list-none divide-y divide-slate-100 p-0">
-            {events.map((e) => (
-              <li key={e.id} className="py-3"><p className="m-0 text-sm text-slate-800">{e.text}</p><p className="m-0 mt-0.5 text-xs text-slate-400">{e.at.toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p></li>
-            ))}
-          </ul>
-        )}
+        <p className="m-0 mt-1 text-sm text-slate-500">Applications, offers and confirmations on this request. Internal team checks are under Team Availability.</p>
+        <ul className="m-0 mt-4 list-none divide-y divide-slate-100 p-0">
+          {events.map((e) => (
+            <li key={e.id} className="py-3"><p className="m-0 text-sm text-slate-800">{e.text}</p><p className="m-0 mt-0.5 text-xs text-slate-400">{e.at.toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p></li>
+          ))}
+        </ul>
       </Modal>
     );
   }
@@ -373,7 +435,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
     return (
       <Modal title="Select external worker" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back to request</Button>}>
         <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
-        <p className="m-0 mt-1 text-sm text-slate-500">One-worker shift: up to three invitations; only the first accepted opens and is charged.</p>
+        <p className="m-0 mt-1 text-sm text-slate-500">Direct Connect is included in paid Provider plans — no connection fee. A connection is followed by a separate offer and confirmation.</p>
         <div className="mt-4 rounded-xl border border-slate-200 p-5 text-center">
           <p className="m-0 text-sm text-slate-600">Find an eligible external worker, then invite them with Direct Connect.</p>
           <Link href="/workers/available"><Button className="mt-3" size="sm">Find external workers</Button></Link>
@@ -520,7 +582,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                   </div>
                 </div>
                 {shortlisted ? <span className="rounded-md bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">Shortlisted</span> : null}
-                {sel ? <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Offer sent</span> : null}
+                {sel ? (() => { const st = offerStageOf(a); return <button type="button" onClick={() => setScreen("offers")} className={`rounded-md px-2.5 py-1 text-xs font-semibold ${st === "CONFIRMED" ? "bg-emerald-50 text-emerald-700" : st === "ACCEPTED" ? "bg-brand-50 text-[#c91355]" : "bg-amber-50 text-amber-700"}`}>{st === "CONFIRMED" ? "Confirmed" : st === "ACCEPTED" ? "Accepted · finalise" : "Offer sent"}</button>; })() : null}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">{servicesOf(a).slice(0, 4).map((s) => <span key={s} className={pill}>{s.replace(/_/g, " ")}</span>)}</div>
               <div className="mt-3 flex flex-wrap gap-2">

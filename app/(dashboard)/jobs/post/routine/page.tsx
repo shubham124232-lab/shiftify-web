@@ -19,8 +19,7 @@ import {
   FundingTypeStep, RateStep, RoutineWorkerStep, RoutinePreferencesStep, hasRoutinePreferenceChoice,
   ReviewRow, LiveRequestScreen, CheckboxRow, AddressReleaseNotice, ShiftPassPrompt, inp, lbl,
   buildSafetyFlagsPayload, buildFundingPayload, buildRoutinePreferencesPayload,
-  audienceOf, locationOptions, applyPerson, safetySummary, fundingSummary, hasSafetyChoice, providerContextError, ProviderAuthorityConfirm, ProviderDeadlineField,
-} from "@/components/jobs/post/shared";
+  audienceOf, locationOptions, applyPerson, safetySummary, fundingSummary, hasSafetyChoice, providerContextError, ProviderAuthorityConfirm, ProviderDeadlineField, stageForKey, fastPostKeys, MoreDetailsPanel, QuickDateTimeChips, QuickDateChips, QuickDurationChips, savePostingDefaults, loadPostingDefaults } from "@/components/jobs/post/shared";
 import { getCatalogueCategory } from "@/lib/constants/support-catalogue";
 import {
   EMPTY_PERSON, EMPTY_MULTI_CATALOGUE, EMPTY_SAFETY, EMPTY_FUNDING, EMPTY_PROVIDER_CONTEXT, type ProviderContext, EMPTY_ROUTINE_PREFERENCES,
@@ -83,12 +82,18 @@ function RoutineJourneyBase() {
   const isProvider = activeRole === "PROVIDER";
   const audience = audienceOf(isCoordinator, isProvider);
   // A guest who already chose "I need support myself" on /jobs/post is not asked "who" a second time.
+  // Fast posting (client demos, 18 Nov 2026): What → When → Where → Review; optional screens open from "Add more details".
+  const [moreDetails, setMoreDetails] = useState(false);
   const keysAll = isCoordinator ? COORDINATOR_KEYS : isProvider ? PROVIDER_KEYS : PARTICIPANT_KEYS;
-  const keys = !isAuth && !isCoordinator ? keysAll.filter((k) => k !== "person") : keysAll;
+  const keysFull = !isAuth && !isCoordinator ? keysAll.filter((k) => k !== "person") : keysAll;
+  const keys = fastPostKeys(keysFull, moreDetails, isProvider);
   const TOTAL_STEPS = keys.length;
   const [step, setStep] = useState(0);
   const key = keys[Math.min(step, keys.length - 1)];
-  const goTo = (k: StepKey) => setStep(keys.indexOf(k));
+  const goTo = (k: StepKey) => {
+    if (!keys.includes(k) && keysFull.includes(k)) { setMoreDetails(true); setStep(keysFull.indexOf(k)); return; }
+    setStep(keys.indexOf(k));
+  };
   const [error, setError] = useState<string | null>(null);
   const [shiftPassBlocked, setShiftPassBlocked] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -146,7 +151,14 @@ function RoutineJourneyBase() {
   useEffect(() => {
     if (!isAuth) setGuestRole(loadGuestRole());
     const d = (isAuth ? loadResumableDraft("ROUTINE", activeRole) : loadGuestDraft("ROUTINE")) as Record<string, unknown> | null;
-    if (!d) return;
+    if (!d) {
+      const def = loadPostingDefaults();
+      if (def?.suburb) setSuburb(def.suburb);
+      if (def?.state) setState(def.state);
+      if (def?.postcode) setPostcode(def.postcode);
+      if (def?.locationType) setLocationType(def.locationType);
+      return;
+    }
     if (d.pattern) setPattern(d.pattern as Pattern);
     if (typeof d.purpose === "string") setPurpose(d.purpose);
     if (d.person) setPerson(d.person as PersonReceivingSupport);
@@ -206,7 +218,7 @@ function RoutineJourneyBase() {
     if (isRecurringPattern(pattern) && !(parseFloat(ongoingHoursPerVisit) > 0)) return "Enter the hours per visit.";
     if (ongoingEndDate && isRecurringPattern(pattern) && new Date(ongoingEndDate) < new Date(ongoingStartDate)) return "The end date must be after the start date.";
     const m = (firstStartEnd().start.getTime() - Date.now()) / 60000;
-    if (m <= 48 * 60) return "Routine Support starts more than 48 hours from now. For sooner support, post a Last-Minute, Urgent or Rapid request.";
+    if (m <= 48 * 60) return "Routine Support starts more than 48 hours from now. For sooner support, post a Short Notice, Urgent or Last Min request.";
     return null;
   }
 
@@ -349,6 +361,7 @@ function RoutineJourneyBase() {
       clearGuestDraft();
       // PR-R06 — the server saves a Provider request as a draft when minimum verification is incomplete.
       const heldForVerification = !asDraft && res.job.status === "DRAFT";
+      if (!asDraft) savePostingDefaults({ suburb: suburb.trim(), state, postcode, locationType });
       setSubmitted({ id: res.job.id, isDraft: asDraft || heldForVerification, verificationRequired: heldForVerification });
     } catch (err: unknown) {
       if (err instanceof ApiError && err.code === "SUBSCRIPTION_LIMIT") {
@@ -395,11 +408,12 @@ function RoutineJourneyBase() {
   const responseSummary = isCoordinator
     ? responseRoutes.map((r) => COORDINATOR_ROUTES.find((x) => x.v === r)?.l ?? r).join(", ")
     : isProvider ? [providerCtx.responseDeadline ? `Respond by ${new Date(providerCtx.responseDeadline).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}` : "", ...introSteps].filter(Boolean).join(", ")
-    : responseMethods.join(", ");
+    : responseMethods.join(", ") || "Not specified";
   const personLabel = isProvider ? "Your organisation" : (person.who === "EXISTING_PARTICIPANT" ? person.existingParticipantName : person.someoneElseName) || "Not selected";
 
   return (
     <WizardScreen
+      stage={stageForKey(key)}
       tierLabel="Routine Support" screenTitle={titles[key]} step={step} total={TOTAL_STEPS}
       error={error} onBack={back} onNext={next}
       belowError={shiftPassBlocked ? (
@@ -433,14 +447,14 @@ function RoutineJourneyBase() {
         <div className="space-y-4">
           {pattern === "ONE_TIME" && (
             <div className="grid grid-cols-2 gap-3">
-              <div><label className={lbl}>Date &amp; start time *</label><input type="datetime-local" className={inp} value={oneTimeDate} onChange={(e) => setOneTimeDate(e.target.value)} /></div>
-              <div><label className={lbl}>Duration (hours)</label><input type="number" min="0.5" step="0.5" className={inp} value={oneTimeDuration} onChange={(e) => setOneTimeDuration(e.target.value)} /></div>
+              <div><label className={lbl}>Date &amp; start time *</label><QuickDateTimeChips value={oneTimeDate} onChange={setOneTimeDate} /><input type="datetime-local" className={inp} value={oneTimeDate} onChange={(e) => setOneTimeDate(e.target.value)} /></div>
+              <div><label className={lbl}>Duration (hours)</label><QuickDurationChips value={oneTimeDuration} onChange={setOneTimeDuration} /><input type="number" min="0.5" step="0.5" className={inp} value={oneTimeDuration} onChange={(e) => setOneTimeDuration(e.target.value)} /></div>
             </div>
           )}
           {isRecurringPattern(pattern) && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div><label className={lbl}>Start date *</label><input type="date" className={inp} value={ongoingStartDate} onChange={(e) => setOngoingStartDate(e.target.value)} /></div>
+                <div><label className={lbl}>Start date *</label><QuickDateChips value={ongoingStartDate} onChange={setOngoingStartDate} /><input type="date" className={inp} value={ongoingStartDate} onChange={(e) => setOngoingStartDate(e.target.value)} /></div>
                 <div><label className={lbl}>Start time / time window *</label><input type="time" className={inp} value={ongoingStartTime} onChange={(e) => setOngoingStartTime(e.target.value)} /></div>
               </div>
               <div>
@@ -452,7 +466,7 @@ function RoutineJourneyBase() {
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <div><label className={lbl}>Hours per visit</label><input type="number" min="0.5" step="0.5" className={inp} value={ongoingHoursPerVisit} onChange={(e) => setOngoingHoursPerVisit(e.target.value)} /></div>
+                <div><label className={lbl}>Hours per visit</label><QuickDurationChips value={ongoingHoursPerVisit} onChange={setOngoingHoursPerVisit} /><input type="number" min="0.5" step="0.5" className={inp} value={ongoingHoursPerVisit} onChange={(e) => setOngoingHoursPerVisit(e.target.value)} /></div>
                 <div>
                   <label className={lbl}>Frequency</label>
                   <select className={inp} value={ongoingFrequency} onChange={(e) => setOngoingFrequency(e.target.value)}>
@@ -542,6 +556,12 @@ function RoutineJourneyBase() {
             ))}
           </div>
         </div>
+      )}
+      {key === "review" && !moreDetails && (
+        <MoreDetailsPanel
+          items={keysFull.filter((k) => !keys.includes(k)).map((k) => ({ key: k, label: titles[k] }))}
+          onOpen={(k) => goTo(k as StepKey)}
+        />
       )}
       {key === "review" && (
         <div className="space-y-4">

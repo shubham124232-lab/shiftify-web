@@ -23,21 +23,22 @@ interface Job {
   participantName?: string | null; ownApplicationStatus?: string | null;
 }
 
-type Tab = "TODAY" | "UPCOMING" | "RECURRING" | "AWAITING" | "COMPLETED" | "CANCELLED";
+// Support Worker guide (5 Nov 2026) filters: All · Awaiting acceptance · Upcoming · In progress · Completed · Cancelled.
+type Tab = "ALL" | "AWAITING" | "UPCOMING" | "TODAY" | "COMPLETED" | "CANCELLED";
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: "TODAY",     label: "Today" },
+  { key: "ALL",       label: "All" },
+  { key: "AWAITING",  label: "Awaiting acceptance" },
   { key: "UPCOMING",  label: "Upcoming" },
-  { key: "RECURRING", label: "Recurring" },
-  { key: "AWAITING",  label: "Awaiting your acceptance" },
+  { key: "TODAY",     label: "In progress" },
   { key: "COMPLETED", label: "Completed" },
   { key: "CANCELLED", label: "Cancelled" },
 ];
 
 const EMPTY_COPY: Record<Tab, string> = {
-  TODAY: "Support happening today will show up here.",
-  UPCOMING: "Confirmed support awaiting its start date will show up here.",
-  RECURRING: "Confirmed recurring support will show up here.",
+  ALL: "Agreed support appears here once you have been chosen for an arrangement.",
+  TODAY: "Support you have checked in to will show up here.",
+  UPCOMING: "Only accepted arrangements become upcoming work.",
   AWAITING: "When someone selects you, the confirmation to accept appears here.",
   COMPLETED: "Completed support will show up here.",
   CANCELLED: "Support that was cancelled will show up here.",
@@ -62,23 +63,23 @@ export default function MySupportPage() {
   }, []);
 
   // Only work the worker has actually been chosen for belongs here — not open connections.
-  const mine = jobs.filter(j => j.selectedApplicantUserId === user?.id || j.assignedWorkerUserId === user?.id);
+  const mine = jobs.filter(j => j.selectedApplicantUserId === user?.id || j.assignedWorkerUserId === user?.id || j.ownApplicationStatus === "SELECTED");
   const now = new Date();
   const bucket = (j: Job): Tab | null => {
     if (j.status === "CANCELLED") return "CANCELLED";
     if (j.status === "COMPLETED" || j.status === "CONFIRMED") return "COMPLETED";
+    // A Provider offer on a multi-worker request stays OPEN until every slot is confirmed.
+    if (j.status === "OPEN" && j.ownApplicationStatus === "SELECTED") return "AWAITING";
     if (j.status === "ASSIGNED" && !j.workerConfirmedAt) return "AWAITING";
     if (j.status === "IN_PROGRESS") return "TODAY";
-    if (j.status === "ASSIGNED") {
-      if (sameLocalDay(new Date(j.scheduledStartAt), now)) return "TODAY";
-      return j.isRecurring ? "RECURRING" : "UPCOMING";
-    }
+    if (j.status === "ASSIGNED") return "UPCOMING";
     return null;
   };
-  const rows = (t: Tab) => mine.filter(j => bucket(j) === t || (t === "RECURRING" && j.isRecurring && j.status === "ASSIGNED" && !!j.workerConfirmedAt && bucket(j) === "TODAY"));
+  void sameLocalDay; void now;
+  const rows = (t: Tab) => mine.filter(j => t === "ALL" ? bucket(j) !== null : bucket(j) === t);
   const counts = Object.fromEntries(TABS.map(t => [t.key, rows(t.key).length])) as Record<Tab, number>;
   // Open on the first tab that has something in it.
-  const active: Tab = tab ?? (TABS.find(t => counts[t.key] > 0)?.key ?? "TODAY");
+  const active: Tab = tab ?? "ALL";
   const shown = rows(active);
 
   function statusChip(j: Job) {

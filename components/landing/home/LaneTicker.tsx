@@ -5,9 +5,9 @@ import { useHomeData, type HomeData } from './useHomeData';
 interface Item { label: string; text: string; color: string }
 
 const items: Item[] = [
-  { label: 'Rapid',        text: 'Support needed in the next 60 minutes',        color: 'var(--sf-rapid-core)'   },
-  { label: 'Urgent',       text: 'Support needed in 1 to 4 hours',               color: 'var(--sf-urgent-core)'  },
-  { label: 'Last-minute',  text: 'Support needed in 4 to 48 hours',              color: 'var(--sf-lastmin-core)' },
+  { label: 'Last Min',        text: 'Support needed in the next 2 hours',        color: 'var(--sf-rapid-core)'   },
+  { label: 'Urgent',       text: 'Support needed in over 2 to 6 hours',               color: 'var(--sf-urgent-core)'  },
+  { label: 'Short Notice',  text: 'Support needed in over 6 to 48 hours',              color: 'var(--sf-lastmin-core)' },
   { label: 'Routine',      text: 'One-time or recurring support beyond 48 hours', color: 'var(--sf-routine-core)' },
   { label: 'SIL / SDA',    text: 'Discover accommodation vacancies',             color: 'var(--sf-routine-core)' },
 ];

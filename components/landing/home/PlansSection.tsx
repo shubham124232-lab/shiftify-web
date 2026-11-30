@@ -155,7 +155,7 @@ export default function PlansSection() {
 
         <div className="sf-plan-strip">
           <b>Optional marketplace tools:</b>{' '}
-          Featured Shifts from $9.99 · Direct Connect $9.99 per accepted connection ·
+          Featured Shifts from $9.99 · Direct Connect included in all paid Provider plans ·
           SIL/SDA listings from $199/30 days · Platinum Sponsorship from $499.99/month
           <div style={{ fontSize: 11.5, marginTop: 4, color: 'var(--sf-muted)' }}>Prices include GST.</div>
         </div>

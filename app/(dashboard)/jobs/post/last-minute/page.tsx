@@ -1,6 +1,6 @@
 "use client";
 
-// Last-Minute Support journey — support needed over 6 hours and up to 48 hours. Authoritative
+// Short Notice Support journey — support needed over 6 hours and up to 48 hours. Authoritative
 // documents per role:
 //   Participant → Participant Posting Journeys L-01..L-12
 //   Coordinator → SC Journey SC-P00..P02 (participant + authority first) then SC-L01..L12
@@ -18,8 +18,7 @@ import {
   ReviewRow, LiveRequestScreen, CheckboxRow, AddressReleaseNotice, ShiftPassPrompt, inp, lbl,
   buildWorkerPreferencesPayload, buildSafetyFlagsPayload, buildFundingPayload, buildSelectedTasksPayload,
   audienceOf, locationOptions, applyPerson, requirementsSummary, safetySummary, fundingSummary,
-  hasRequirementsChoice, hasSafetyChoice, fundingChoiceError, providerContextError, ProviderAuthorityConfirm, ProviderDeadlineField,
-} from "@/components/jobs/post/shared";
+  hasRequirementsChoice, hasSafetyChoice, fundingChoiceError, providerContextError, ProviderAuthorityConfirm, ProviderDeadlineField, stageForKey, fastPostKeys, MoreDetailsPanel, QuickDurationChips, savePostingDefaults, loadPostingDefaults } from "@/components/jobs/post/shared";
 import { getCatalogueCategory } from "@/lib/constants/support-catalogue";
 import {
   EMPTY_PERSON, EMPTY_CATALOGUE, EMPTY_REQUIREMENTS, EMPTY_SAFETY, EMPTY_FUNDING, EMPTY_PROVIDER_CONTEXT, type ProviderContext,
@@ -59,12 +58,18 @@ function LastMinuteJourneyBase() {
   const isProvider = activeRole === "PROVIDER";
   const audience = audienceOf(isCoordinator, isProvider);
   // A guest who already chose "I need support myself" on /jobs/post is not asked "who" a second time.
+  // Fast posting (client demos, 18 Nov 2026): What → When → Where → Review; optional screens open from "Add more details".
+  const [moreDetails, setMoreDetails] = useState(false);
   const keysAll = isCoordinator ? COORDINATOR_KEYS : isProvider ? PROVIDER_KEYS : PARTICIPANT_KEYS;
-  const keys = !isAuth && !isCoordinator ? keysAll.filter((k) => k !== "person") : keysAll;
+  const keysFull = !isAuth && !isCoordinator ? keysAll.filter((k) => k !== "person") : keysAll;
+  const keys = fastPostKeys(keysFull, moreDetails, isProvider);
   const TOTAL_STEPS = keys.length;
   const [step, setStep] = useState(0);
   const key = keys[Math.min(step, keys.length - 1)];
-  const goTo = (k: StepKey) => setStep(keys.indexOf(k));
+  const goTo = (k: StepKey) => {
+    if (!keys.includes(k) && keysFull.includes(k)) { setMoreDetails(true); setStep(keysFull.indexOf(k)); return; }
+    setStep(keys.indexOf(k));
+  };
   const [error, setError] = useState<string | null>(null);
   const [shiftPassBlocked, setShiftPassBlocked] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -116,7 +121,14 @@ function LastMinuteJourneyBase() {
   useEffect(() => {
     if (!isAuth) setGuestRole(loadGuestRole());
     const d = (isAuth ? loadResumableDraft("LAST_MINUTE", activeRole) : loadGuestDraft("LAST_MINUTE")) as Record<string, unknown> | null;
-    if (!d) return;
+    if (!d) {
+      const def = loadPostingDefaults();
+      if (def?.suburb) setSuburb(def.suburb);
+      if (def?.state) setState(def.state);
+      if (def?.postcode) setPostcode(def.postcode);
+      if (def?.locationType) setLocationType(def.locationType);
+      return;
+    }
     if (d.timingOption) setTimingOption(d.timingOption as TimingOption);
     if (typeof d.startDateTime === "string") setStartDateTime(d.startDateTime);
     if (d.person) setPerson(d.person as PersonReceivingSupport);
@@ -163,8 +175,8 @@ function LastMinuteJourneyBase() {
       const m = (new Date(startDateTime).getTime() - Date.now()) / 60000;
       if (!startDateTime) return "Date, start time and duration are required.";
       if (m < -1) return "Choose a start time from now onwards.";
-      if (m <= 360) return "Last-Minute Support starts more than 6 hours from now. For sooner support, post an Urgent or Rapid request.";
-      if (m > 48 * 60) return "Last-Minute Support must start within 48 hours. For a later start, post a Routine request.";
+      if (m <= 360) return "Short Notice Support starts more than 6 hours from now. For sooner support, post an Urgent or Last Min request.";
+      if (m > 48 * 60) return "Short Notice Support must start within 48 hours. For a later start, post a Routine request.";
     }
     if (key === "schedule" && !(isCoordinator && endTime) && !(parseFloat(durationHours) > 0)) return isCoordinator ? "Enter an end time or a duration." : "Date, start time and duration are required.";
     if (key === "schedule" && isCoordinator && endTime && new Date(`${startDateTime.slice(0, 10)}T${endTime}`).getTime() <= new Date(startDateTime).getTime()) return "The end time must be after the start time.";
@@ -205,7 +217,7 @@ function LastMinuteJourneyBase() {
     if (step === TOTAL_STEPS - 1) {
       // A request saved before signing up may have waited past the time it asked for.
       const m = (new Date(startDateTime).getTime() - Date.now()) / 60000;
-      if (!startDateTime || m <= 360 || m > 48 * 60) { goTo("when"); setError("Your start time no longer fits a Last-Minute request (more than 6 hours and within 48 hours from now). Choose a new start time."); return; }
+      if (!startDateTime || m <= 360 || m > 48 * 60) { goTo("when"); setError("Your start time no longer fits a Short Notice request (more than 6 hours and within 48 hours from now). Choose a new start time."); return; }
       void submitCommon(false); return;
     }
     const nextStep = step + 1;
@@ -237,8 +249,8 @@ function LastMinuteJourneyBase() {
         : (flexible ? (flexWindow || "FLEXIBLE_SLIGHT") : "EXACT");
 
       const body: Record<string, unknown> = {
-        title: `${category?.label ?? "Support"} — Last-Minute Support`,
-        description: note.trim() || `Last-Minute support request: ${category?.label ?? ""}`,
+        title: `${category?.label ?? "Support"} — Short Notice Support`,
+        description: note.trim() || `Short Notice support request: ${category?.label ?? ""}`,
         category: catalogue.categoryId,
         urgency: "LAST_MINUTE",
         scheduledStartAt: start.toISOString(),
@@ -266,6 +278,7 @@ function LastMinuteJourneyBase() {
       clearGuestDraft();
       // PR-R06 — the server saves a Provider request as a draft when minimum verification is incomplete.
       const heldForVerification = !asDraft && res.job.status === "DRAFT";
+      if (!asDraft) savePostingDefaults({ suburb: suburb.trim(), state, postcode, locationType });
       setSubmitted({ id: res.job.id, isDraft: asDraft || heldForVerification, verificationRequired: heldForVerification });
     } catch (err: unknown) {
       if (err instanceof ApiError && err.code === "SUBSCRIPTION_LIMIT") {
@@ -276,12 +289,12 @@ function LastMinuteJourneyBase() {
     } finally { setSaving(false); }
   }
 
-  if (submitted) return <LiveRequestScreen tier="LAST_MINUTE" tierLabel="Last-Minute Support" jobId={submitted.id} isDraft={submitted.isDraft} verificationRequired={submitted.verificationRequired} audience={isProvider ? "PROVIDER" : isCoordinator ? "COORDINATOR" : undefined} />;
+  if (submitted) return <LiveRequestScreen tier="LAST_MINUTE" tierLabel="Short Notice Support" jobId={submitted.id} isDraft={submitted.isDraft} verificationRequired={submitted.verificationRequired} audience={isProvider ? "PROVIDER" : isCoordinator ? "COORDINATOR" : undefined} />;
 
   const category = getCatalogueCategory(catalogue.categoryId);
   const titles: Record<StepKey, string> = {
     when: "When is support needed?",
-    person: isCoordinator ? "Who is this support request for?" : isProvider ? "Staffing request for your organisation" : "Who needs this Last-Minute Support?",
+    person: isCoordinator ? "Who is this support request for?" : isProvider ? "Staffing request for your organisation" : "Who needs this Short Notice Support?",
     service: "What support is needed?",
     tasks: "What help is needed?",
     location: isCoordinator ? "Where will support take place?" : "Where will support take place?",
@@ -291,12 +304,12 @@ function LastMinuteJourneyBase() {
     safety: "What should suitable workers/providers know?",
     funding: isProvider ? "Rate and engagement" : "How will this support be paid for?",
     updates: isCoordinator ? "How would you like to receive updates?" : "How would you like updates?",
-    review: isCoordinator ? "Check the Last-Minute Support request" : "Check your Last-Minute Support request",
+    review: isCoordinator ? "Check the Short Notice Support request" : "Check your Short Notice Support request",
   };
   const nextLabel =
-    key === "updates" ? "Review Last-Minute request"
-    : key === "funding" && isProvider ? "Review Last-Minute request"
-    : key === "review" ? (isAuth ? (isProvider ? "Publish request" : "Post Last-Minute request" + (isCoordinator ? "" : " — Free")) : "Sign up to post this request")
+    key === "updates" ? "Review Short Notice request"
+    : key === "funding" && isProvider ? "Review Short Notice request"
+    : key === "review" ? (isAuth ? (isProvider ? "Publish request" : "Post Short Notice request" + (isCoordinator ? "" : " — Free")) : "Sign up to post this request")
     : "Continue";
   const updateMethodList = isCoordinator ? COORDINATOR_UPDATE_METHODS : PARTICIPANT_UPDATE_METHODS;
   const timingOptions: { v: TimingOption; l: string }[] = isCoordinator
@@ -311,7 +324,8 @@ function LastMinuteJourneyBase() {
 
   return (
     <WizardScreen
-      tierLabel="Last-Minute Support" screenTitle={titles[key]} step={step} total={TOTAL_STEPS}
+      stage={stageForKey(key)}
+      tierLabel="Short Notice Support" screenTitle={titles[key]} step={step} total={TOTAL_STEPS}
       error={error} onBack={back} onNext={next}
       belowError={shiftPassBlocked ? (
         <ShiftPassPrompt onPurchased={() => { setShiftPassBlocked(false); void submitCommon(false); }} onDismiss={() => setShiftPassBlocked(false)} />
@@ -339,7 +353,7 @@ function LastMinuteJourneyBase() {
       )}
       {key === "person" && (
         <PersonStep
-          value={person} onChange={patch(setPerson, person)} tierLabel="Last-Minute Support" isCoordinator={isCoordinator} isProvider={isProvider} providerContext={providerCtx} onProviderContextChange={patchProviderCtx}
+          value={person} onChange={patch(setPerson, person)} tierLabel="Short Notice Support" isCoordinator={isCoordinator} isProvider={isProvider} providerContext={providerCtx} onProviderContextChange={patchProviderCtx}
           authorityConfirmed={postingAuthorityConfirmed} onAuthorityChange={setPostingAuthorityConfirmed}
         />
       )}
@@ -386,6 +400,7 @@ function LastMinuteJourneyBase() {
           {isCoordinator && <div className="w-40"><label className={lbl}>End time</label><input type="time" className={inp} value={endTime} onChange={(e) => setEndTime(e.target.value)} /></div>}
           <div className="w-40">
             <label className={lbl}>{isCoordinator ? "Or duration (hours)" : "Duration (hours) *"}</label>
+            {!(isCoordinator && !!endTime) && <QuickDurationChips value={durationHours} onChange={setDurationHours} />}
             <input type="number" min="0.5" step="0.5" className={inp} value={durationHours} onChange={(e) => setDurationHours(e.target.value)} disabled={isCoordinator && !!endTime} />
           </div>
           {isCoordinator ? (
@@ -440,6 +455,12 @@ function LastMinuteJourneyBase() {
             </div>
           )}
         </div>
+      )}
+      {key === "review" && !moreDetails && (
+        <MoreDetailsPanel
+          items={keysFull.filter((k) => !keys.includes(k)).map((k) => ({ key: k, label: titles[k] }))}
+          onOpen={(k) => goTo(k as StepKey)}
+        />
       )}
       {key === "review" && (
         <div className="space-y-4">

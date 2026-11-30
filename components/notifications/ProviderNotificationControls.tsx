@@ -1,6 +1,6 @@
 "use client";
 
-// Provider PR-N02 notification controls: channels by urgency, quiet hours with Rapid/Urgent exception,
+// Provider PR-N02 notification controls: channels by urgency, quiet hours with Last Min/Urgent exception,
 // location and service filters, assigned and backup administrator. Saved per change.
 
 import { useEffect, useState } from "react";
@@ -81,7 +81,7 @@ export function ProviderNotificationControls({ initial }: { initial: ProviderPre
           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs">
             <label>From <input type="time" className="rounded border border-slate-200 px-1" value={prefs.quietStart ?? "21:00"} onChange={(e) => save({ quietStart: e.target.value })} /></label>
             <label>To <input type="time" className="rounded border border-slate-200 px-1" value={prefs.quietEnd ?? "07:00"} onChange={(e) => save({ quietEnd: e.target.value })} /></label>
-            <label className="flex items-center gap-1"><input type="checkbox" checked={prefs.urgentExceptions !== false} onChange={(e) => save({ urgentExceptions: e.target.checked })} />Still alert me for Rapid and Urgent</label>
+            <label className="flex items-center gap-1"><input type="checkbox" checked={prefs.urgentExceptions !== false} onChange={(e) => save({ urgentExceptions: e.target.checked })} />Still alert me for Last Min and Urgent</label>
           </div>
         )}
       </div>

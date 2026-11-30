@@ -1,5 +1,6 @@
 "use client";
 
+import { EngagementReviewModal } from "@/components/worker-checks/EngagementReviewModal";
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -25,6 +26,10 @@ import { ApplicantOwnerTools } from "@/components/jobs/ApplicantOwnerTools";
 import { AddToCalendarButton } from "@/components/jobs/AddToCalendarButton";
 import type { LucideIcon } from "lucide-react";
 import { ShieldAlert, HeartPulse, Users, KeyRound, PhoneCall, ListChecks, Flag, Send, MessageSquare } from "lucide-react";
+import { HandoffActions } from "@/components/pm/HandoffActions";
+import { AcceptOfferPanel } from "@/components/booking/AcceptOfferPanel";
+import { RespondBy } from "@/components/booking/RespondBy";
+import { UndoBar } from "@/components/booking/UndoBar";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -73,6 +78,10 @@ interface JobDetail {
   addressLine?: string | null;
   postcode?: string | null;
   workerConfirmedAt?: string | null;
+  // Provider staffing offer stage for the viewing worker: PENDING (accept now), ACCEPTED (awaiting the organisation), CONFIRMED.
+  myOfferStage?: "PENDING" | "ACCEPTED" | "CONFIRMED" | null;
+  // Offer response deadline while an offer is waiting (timing-band window, capped at the shift start).
+  respondBy?: string | null;
   createdAt?: string;
   liveStats?: { eligibleWorkers: number; responses: number } | null;
   viewerPermissions?: { canShortlist: boolean; canMessage: boolean; canConfirmBookings: boolean; canManageReplacements: boolean };
@@ -222,6 +231,9 @@ export default function JobDetailPage() {
   const [providerEligible, setProviderEligible] = useState(true);
   const [teamWorkers,    setTeamWorkers]    = useState<TeamWorker[]>([]);
   const [pickedWorkerId, setPickedWorkerId] = useState("");
+  const [justAccepted,   setJustAccepted]   = useState(false);
+  const [offerUndo,      setOfferUndo]      = useState(false);
+  const [repostAuthority, setRepostAuthority] = useState(false);
   const [assigning,      setAssigning]      = useState(false);
   const [reviews,        setReviews]        = useState<Review[]>([]);
   const [reviewRating,   setReviewRating]   = useState(0);
@@ -258,6 +270,8 @@ export default function JobDetailPage() {
   const [notifyReplacements, setNotifyReplacements] = useState(true);
   const [cancelSummary, setCancelSummary] = useState<{ promotedTitle: string | null } | null>(null);
   const [compareView, setCompareView] = useState(false);
+  // SC feature guide: compare up to three responses side by side.
+  const [compareIds, setCompareIds] = useState<string[]>([]);
   // The detail payload carries the top 10 responses; the rest are paged in on demand.
   const [moreApps, setMoreApps] = useState<Applicant[]>([]);
   const [appsPage, setAppsPage] = useState(1);
@@ -476,6 +490,8 @@ export default function JobDetailPage() {
     finally { setAssigning(false); }
   }
 
+  const [questioning, setQuestioning] = useState(false);
+  const [questionNote, setQuestionNote] = useState("");
   async function jobAction(action: string, payload: Record<string, any> = {}) {
     setActing(true);
     try {
@@ -664,7 +680,7 @@ export default function JobDetailPage() {
     setError(null);
     setPublishNeedsPass(false);
     try {
-      await api.patch(`/jobs/${id}/publish`, {});
+      await api.patch(`/jobs/${id}/publish`, { authorityConfirmed: repostAuthority });
       await loadJob();
     } catch (e: any) {
       if (e instanceof ApiError && e.code === "SUBSCRIPTION_LIMIT") setPublishNeedsPass(true);
@@ -768,12 +784,22 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
   }
 
   const [declineReasons, setDeclineReasons] = useState<Record<string, string>>({});
+  // Worker verification guide (30 Oct 2026): a Coordinator confirming an individual worker needs a current recorded
+  // engagement suitability review. If the API asks for one, open the review and retry the selection afterwards.
+  const [reviewGate, setReviewGate] = useState<{ applicationId: string; workerId: string } | null>(null);
   async function appAction(applicationId: string, action: "select" | "shortlist" | "decline" | "withdraw") {
     setActing(true);
     try {
       await api.patch(`/jobs/${id}/applications/${applicationId}/${action}`, action === "decline" ? { reason: declineReasons[applicationId] || undefined } : {});
+      if (action === "select") setOfferUndo(true);
       await loadJob();
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) {
+      const msg: string = e?.message ?? "";
+      const workerId = job?.applications?.find((a) => a.id === applicationId)?.applicantUserId;
+      if (action === "select" && workerId && /engagement suitability review|checks changed since your last engagement review/i.test(msg)) {
+        setReviewGate({ applicationId, workerId });
+      } else setError(msg);
+    }
     finally { setActing(false); }
   }
 
@@ -822,7 +848,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               </div>
             </div>
   );
-  const canInvoice = ["COMPLETED", "CONFIRMED"].includes(job.status) && ["COORDINATOR", "PROVIDER", "SUPPORT_WORKER"].includes(activeRole as string);
+  // Support Worker guide (5 Nov 2026): completion records coordination only — no invoice or payment calculation for workers.
+  const participantQueryAt = ((job as unknown as { completionRecord?: { participantQuery?: { at?: string } } | null }).completionRecord?.participantQuery?.at) ?? null;
+  const canInvoice = ["COMPLETED", "CONFIRMED"].includes(job.status) && ["COORDINATOR", "PROVIDER"].includes(activeRole as string);
   const allApps: Applicant[] = [
     ...(job.applications ?? []),
     ...moreApps.filter(m => !(job.applications ?? []).some(a => a.id === m.id)),
@@ -846,6 +874,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
     activeRole === "PROVIDER" &&
     job.status === "ASSIGNED" &&
     job.selectedApplicant?.id === user?.id &&
+    !!job.workerConfirmedAt && // legacy only: new offers choose the employee on the accept screen
     !job.assignedWorker;
   const workerPartyId = job.assignedWorker?.id ?? job.selectedApplicant?.id;
   const isReviewParty = job.status === "CONFIRMED" && (user?.id === job.postedBy.id || user?.id === workerPartyId);
@@ -928,7 +957,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               {job.workerConfirmedAt
                 ? "Confirmed — full address released above"
                 : isOwner
-                  ? "Awaiting worker/provider confirmation — the exact address stays hidden until they accept"
+                  ? "Offer sent — waiting for them to accept. The exact address stays hidden until the booking is confirmed"
                   : "Accept the assignment below to see the exact address"}
             </p>
           )}
@@ -1127,9 +1156,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                     <label className="text-xs font-semibold text-slate-600 block mb-1">How quickly is replacement support needed?</label>
                     <select value={replUrgency} onChange={e => setReplUrgency(e.target.value)} className="h-9 px-2.5 border border-slate-200 rounded-md text-sm w-full">
                       <option value="">Keep original timing type</option>
-                      <option value="RAPID">Rapid — within 2 hours</option>
+                      <option value="RAPID">Last Min — within 2 hours</option>
                       <option value="URGENT">Urgent — within 6 hours</option>
-                      <option value="LAST_MINUTE">Last-Minute — within 48 hours</option>
+                      <option value="LAST_MINUTE">Short Notice — 6 to 48 hours</option>
                       <option value="ROUTINE">Routine replacement — more than 48 hours</option>
                     </select>
                   </div>
@@ -1175,6 +1204,26 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 <p className="text-sm font-semibold text-slate-800">Draft — not yet visible to workers</p>
                 <p className="text-xs text-slate-500 mt-0.5">Review the details on this page. A request uses one action only when you publish it.</p>
               </div>
+              {(() => {
+                const review = (job.responsePreferences as { repostReview?: { dates?: boolean; authority?: boolean; address?: boolean } } | null | undefined)?.repostReview;
+                if (!review) return null;
+                return (
+                  <div className="w-full rounded-xl border border-amber-200 bg-amber-50 p-4 text-[15px] text-amber-900" role="status">
+                    <strong className="block">This is a copy of an earlier request — review it before publishing</strong>
+                    <ul className="m-0 mt-2 list-disc pl-5">
+                      <li>{review.dates ? "Update the dates and times (use Edit details below)." : "Dates updated ✓"}</li>
+                      {review.address && <li>The private address was cleared. Add it again in Edit details if it's needed.</li>}
+                      {review.authority && <li>Confirm you're still authorised to post this request.</li>}
+                    </ul>
+                    {review.authority && (
+                      <label className="mt-3 flex min-h-[44px] items-start gap-2.5">
+                        <input type="checkbox" className="mt-1 h-5 w-5" checked={repostAuthority} onChange={(e) => setRepostAuthority(e.target.checked)} />
+                        <span>I&apos;m still authorised to post this request{job.postedByRoleLabel && job.postedByRoleLabel !== "Participant" ? " for the participant" : ""}.</span>
+                      </label>
+                    )}
+                  </div>
+                );
+              })()}
               <Button disabled={acting} onClick={publishDraft}>Publish request</Button>
               {publishNeedsPass && (
                 <div className="w-full">
@@ -1289,13 +1338,31 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
+        {/* Plan Manager referral: participant decision / professional handoff (renders only when this viewer has a step to answer) */}
+        <HandoffActions jobId={job.id} />
+
         {/* Owner actions */}
         {isOwner && (
           <Card>
             <CardHeader><CardTitle>Actions</CardTitle></CardHeader>
             <CardContent style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               {job.status === "COMPLETED" && (
-                <Button variant="outline" disabled={acting} onClick={() => jobAction("confirm")}>Confirm Completion</Button>
+                <>
+                  <Button disabled={acting} onClick={() => jobAction("confirm")}>Accept completion report</Button>
+                  {/* Participant demo: question the report instead — the record stays awaiting review. */}
+                  <Button variant="outline" disabled={acting} onClick={() => setQuestioning((v) => !v)}>Question this report</Button>
+                </>
+              )}
+              {job.status === "COMPLETED" && questioning && (
+                <div className="w-full space-y-2">
+                  <textarea value={questionNote} onChange={(e) => setQuestionNote(e.target.value)} rows={3} maxLength={2000}
+                    placeholder="Explain what doesn't match the support you received"
+                    className="w-full rounded-lg border border-slate-200 p-3 text-sm" />
+                  <Button size="sm" disabled={acting || !questionNote.trim()} onClick={async () => { await jobAction("question-completion", { note: questionNote.trim() }); setQuestioning(false); setQuestionNote(""); }}>Send for review</Button>
+                </div>
+              )}
+              {job.status === "COMPLETED" && participantQueryAt && (
+                <p className="m-0 w-full text-sm text-amber-700">You questioned this report on {new Date(participantQueryAt).toLocaleDateString("en-AU")}. It stays awaiting review.</p>
               )}
               {["OPEN", "ASSIGNED"].includes(job.status) && (
                 <Button variant="outline" disabled={acting} onClick={() => setShowCancelModal(true)}>Cancel request</Button>
@@ -1368,7 +1435,12 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             <span style={{ fontSize: 13, color: APP_STATUS_COLOR[ownApp.status] ?? "var(--td-dark-text-soft)", flex: 1 }}>
               {ownApp.status === "WITHDRAWN" ? (activeRole === "PROVIDER" ? "You withdrew your response." : "You withdrew your connection.")
                 : ownApp.status === "DECLINED" ? (activeRole === "PROVIDER" ? "Unsuccessful — your organisation response was not taken forward." : "Your connection was not taken forward.")
-                : ownApp.status === "SELECTED" ? (activeRole === "PROVIDER" ? "Accepted — your organisation has been selected. Nominate or confirm your delivery arrangement below." : "The initiator has selected you — review the arrangement and accept to confirm the support.")
+                // Plan Manager referrals: the handoff decides the stage (3-step flow, 18 Nov 2026).
+                : /plan manager/i.test(job.postedByRoleLabel ?? "") && ownApp.status === "SELECTED" ? "Connected — the referral introduction is recorded. Arrange staffing and the service agreement directly; a connection isn't a support booking."
+                : /plan manager/i.test(job.postedByRoleLabel ?? "") && ownApp.status === "SHORTLISTED" ? "Proposed to the participant — if they approve, you'll be asked to accept here."
+                : /plan manager/i.test(job.postedByRoleLabel ?? "") && ownApp.status === "INTERESTED" ? "Response sent — waiting for the Plan Manager to review it."
+                : ownApp.status === "SELECTED" && job.workerConfirmedAt ? "Booking confirmed. You accepted this offer."
+                : ownApp.status === "SELECTED" ? (activeRole === "PROVIDER" ? "You've received an offer. Choose the employee who will attend and accept below — that confirms the booking." : "You've received an offer. Review the arrangement and accept below — that confirms the booking.")
                 : ownApp.status === "REQUEST_FILLED" ? "This request was filled by someone else."
                 : activeRole === "PROVIDER" ? `Organisation response ${ownApp.status === "SHORTLISTED" ? "shortlisted" : "submitted"} — waiting for the poster's decision.`
                 : ownApp.status === "SHORTLISTED" ? "Connected — awaiting the initiator's decision (you are on their shortlist)." : "Connected — awaiting the initiator's decision. The request stays open until a worker is confirmed."}
@@ -1431,9 +1503,33 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
+        {isWorker && user?.accountType !== "MANAGED" && job.status === "OPEN" && (job.myOfferStage === "PENDING" || job.myOfferStage === "ACCEPTED") && (
+          <Card>
+            <CardHeader><CardTitle>{job.myOfferStage === "PENDING" ? "You've been offered this shift" : "Offer accepted"}</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              {job.myOfferStage === "PENDING" ? (
+                <>
+                  <RespondBy deadline={job.respondBy} />
+                  <p className="m-0 text-[15px] text-slate-700">
+                    Accepting confirms the booking straight away. Your credentials and any overlapping work are checked when you accept. The exact address and care details are released once the booking is confirmed.
+                  </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    <Button size="lg" className="min-h-[44px]" disabled={acting || (!!job.respondBy && new Date(job.respondBy) <= new Date())} onClick={async () => { await jobAction("confirm-assignment"); setJustAccepted(true); }}>{acting ? "Accepting..." : "Accept offer"}</Button>
+                    {job.applications?.find((a) => a.applicantUserId === user?.id) && (
+                      <Button variant="outline" disabled={acting} onClick={() => { const mine = job.applications?.find((a) => a.applicantUserId === user?.id); if (mine) void jobAction(`applications/${mine.id}/withdraw`); }}>Decline offer</Button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="m-0 text-sm text-slate-700">You accepted this offer before the 3-step booking flow. The organisation will finalise it — you'll be notified when it's confirmed.</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {isWorker && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && job.status === "ASSIGNED" && !job.workerConfirmedAt && (
           <Card>
-            <CardHeader><CardTitle>Your confirmed support</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{activeRole === "PROVIDER" ? "Offer for your organisation" : "You've been offered this support"}</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3">
               {/* Connect Window 4 / Window 30 — the final arrangement, in one place, before the worker accepts */}
               <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
@@ -1447,24 +1543,43 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Address</dt><dd className="m-0 text-slate-800">{job.addressLine ?? "Released once you accept"}</dd></div>
                 <div className="sm:col-span-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cancellation</dt><dd className="m-0 text-slate-800">You can cancel later from My Support with a reason. Late cancellations are recorded on your reliability profile.</dd></div>
               </dl>
-              <p className="text-sm text-slate-700 m-0">
-                Accept this assignment to confirm you'll be attending — this releases the exact address and the participant's contact details to you. If something needs to change first, request a change instead of declining outright.
+              <p className="text-[15px] text-slate-700 m-0">
+                {activeRole === "PROVIDER"
+                  ? "Choose which of your employees will attend and accept. The booking is confirmed immediately and the employee is notified — they don't accept separately."
+                  : "Accepting confirms the booking and releases the exact address and the participant's contact details to you. If something needs to change first, request a change instead of declining."}
               </p>
-              <div className="flex gap-2.5 flex-wrap">
-                <Button disabled={acting} onClick={() => jobAction("confirm-assignment")}>
-                  {acting ? "Confirming..." : "Accept confirmed support"}
-                </Button>
-                <Button variant="outline" disabled={acting} onClick={() => setShowChangeForm(v => !v)}>
-                  Request change
-                </Button>
-                <Button variant="outline" disabled={acting} onClick={declineAssignment}
-                  className="border-red-500 text-red-500 hover:bg-red-50">
-                  Decline
-                </Button>
-              </div>
+              <AcceptOfferPanel
+                jobId={job.id}
+                respondBy={job.respondBy}
+                isProvider={activeRole === "PROVIDER"}
+                onAccepted={() => { setJustAccepted(true); void loadJob(); }}
+                extraActions={<>
+                  <Button variant="outline" className="min-h-[44px]" disabled={acting} onClick={() => setShowChangeForm(v => !v)}>Request change</Button>
+                  <Button variant="outline" disabled={acting} onClick={declineAssignment}
+                    className="min-h-[44px] border-red-500 text-red-500 hover:bg-red-50">Decline</Button>
+                </>}
+              />
               {showChangeForm && changeFormEl}
             </CardContent>
           </Card>
+        )}
+
+        {offerUndo && isOwner && job.status === "ASSIGNED" && !job.workerConfirmedAt && (
+          <UndoBar message={`Offer sent to ${job.selectedApplicant?.name ?? "the professional"}. Accepting confirms the booking.`} endpoint={`/jobs/${job.id}/undo-offer`}
+            onDone={() => setOfferUndo(false)} onUndone={() => { setOfferUndo(false); void loadJob(); }} />
+        )}
+        {isOwner && job.status === "ASSIGNED" && !job.workerConfirmedAt && !offerUndo && job.respondBy && (
+          <Card>
+            <CardContent className="flex flex-wrap items-center gap-3 py-4">
+              <strong className="text-[15px] text-slate-800">Offer sent to {job.selectedApplicant?.name ?? "the professional"}</strong>
+              <RespondBy deadline={job.respondBy} />
+              <span className="text-sm text-slate-500">When they accept, the booking is confirmed automatically. If the offer expires, the request reopens.</span>
+            </CardContent>
+          </Card>
+        )}
+        {justAccepted && (!!job.workerConfirmedAt || job.myOfferStage === "CONFIRMED") && (
+          <UndoBar message="Booking confirmed." endpoint={`/jobs/${job.id}/undo-accept`}
+            onDone={() => setJustAccepted(false)} onUndone={() => { setJustAccepted(false); void loadJob(); }} />
         )}
 
         {isWorker && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && ["ASSIGNED", "IN_PROGRESS"].includes(job.status) && !!job.workerConfirmedAt && (
@@ -1505,7 +1620,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
-        {/* Meet-and-greet (SW doc Window 29) — optional introduction for Last-Minute or Routine only,
+        {/* Meet-and-greet (SW doc Window 29) — optional introduction for Short Notice or Routine only,
             offered while OPEN or ASSIGNED-unconfirmed */}
         {["LAST_MINUTE", "ROUTINE"].includes(job.urgency) && ["OPEN", "ASSIGNED"].includes(job.status) && (isOwner || ownApp || job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && (
           <Card>
@@ -1802,8 +1917,23 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             </CardHeader>
             <CardContent>
               {compareView && allApps.length > 1 ? (
-                /* SC journey M03 — side-by-side comparison instead of scrolling a sequential list */
+                /* SC journey M03 — side-by-side comparison of up to three responses */
                 <div className="overflow-x-auto">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-slate-600">Compare up to three:</span>
+                    {allApps.map((a) => {
+                      const picked = (compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id)).includes(a.id);
+                      const current = compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id);
+                      return (
+                        <button key={a.id} type="button"
+                          onClick={() => setCompareIds(picked ? current.filter((x) => x !== a.id) : current.length >= 3 ? current : [...current, a.id])}
+                          disabled={!picked && current.length >= 3}
+                          className={`rounded-full border px-3 py-1 ${picked ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 disabled:opacity-40"}`}>
+                          {a.applicant.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <table className="w-full text-sm border-collapse min-w-[560px]">
                     <thead>
                       <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
@@ -1818,7 +1948,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                       </tr>
                     </thead>
                     <tbody>
-                      {allApps.map(app => {
+                      {allApps.filter((a) => (compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id)).includes(a.id)).map(app => {
                         const { rating, reviewCount, rate, skillLabels, coverage } = applicantDisplay(app);
                         return (
                           <tr key={app.id} className="border-b border-slate-100 align-top">
@@ -1836,7 +1966,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                               </div>
                             </td>
                             <td className="py-2.5 pr-3 text-xs whitespace-nowrap">{new Date(app.createdAt).toLocaleDateString("en-AU")}</td>
-                            <td className="py-2.5 pr-3 font-semibold whitespace-nowrap" style={{ color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>{APP_STATUS_LABEL[app.status] ?? app.status}</td>
+                            <td className="py-2.5 pr-3 font-semibold whitespace-nowrap" style={{ color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>{app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}</td>
                             {job.status === "OPEN" && (
                               <td className="py-2.5 pr-3">
                                 {["INTERESTED", "SHORTLISTED"].includes(app.status) ? (
@@ -1844,7 +1974,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                                     {app.status === "INTERESTED" && canShortlist && (
                                       <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "shortlist")} style={{ borderColor: "var(--td-muted-dark)", color: "var(--td-muted-dark)" }}>Shortlist</Button>
                                     )}
-                                    {canConfirmBookings && <Button size="sm" disabled={acting} onClick={() => appAction(app.id, "select")}>Select</Button>}
+                                    {canConfirmBookings && <Button size="sm" disabled={acting} onClick={() => appAction(app.id, "select")}>Send offer</Button>}
                                     {canShortlist && <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "decline")} style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>Decline</Button>}
                                   </div>
                                 ) : "—"}
@@ -1938,7 +2068,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                       )}
                     </div>
                     <span style={{ fontSize: 12, fontWeight: 600, color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>
-                      {APP_STATUS_LABEL[app.status] ?? app.status}
+                      {app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}
                     </span>
                     {job.status === "OPEN" && ["INTERESTED", "SHORTLISTED"].includes(app.status) && (
                       <div style={{ display: "flex", gap: 6 }}>
@@ -1951,7 +2081,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                         )}
                         {canConfirmBookings && (
                           <Button size="sm" disabled={acting} onClick={() => appAction(app.id, "select")}>
-                            Select
+                            Send offer
                           </Button>
                         )}
                         {canShortlist && (
@@ -2277,6 +2407,11 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           onClose={() => setShowApply(false)}
           onSuccess={() => { setShowApply(false); loadJob(); }}
         />
+      )}
+      {reviewGate && (
+        <EngagementReviewModal workerId={reviewGate.workerId} jobId={id} defaultParty={user?.name ?? ""}
+          onClose={() => setReviewGate(null)}
+          onRecorded={() => { const g = reviewGate; setReviewGate(null); void appAction(g.applicationId, "select"); }} />
       )}
     </>
   );

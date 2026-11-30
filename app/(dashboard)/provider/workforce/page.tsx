@@ -136,8 +136,8 @@ export default function InternalTeamPage() {
                   </div>
                   <div className="pd-tags">
                     <span className={`pd-badge ${st.cls}`}>{st.label}</span>
-                    {m.credentialStatus === "CURRENT" && <span className="pd-badge pd-badge-blue">Checks current</span>}
-                    {m.upcomingAssignments > 0 && <span className="pd-badge">{m.upcomingAssignments} upcoming</span>}
+                    {m.credentialStatus === "CURRENT" ? <span className="pd-badge pd-badge-blue">Checks current</span>
+                      : m.kind === "ROSTER" && <span className="pd-badge pd-badge-orange">Verification pending</span>}
                   </div>
                   {m.skills && m.skills.length > 0 && (
                     <div className="pd-tags">{m.skills.slice(0, 5).map((k) => <span key={k} className="pd-badge">{k}</span>)}</div>
@@ -149,7 +149,7 @@ export default function InternalTeamPage() {
                   <div className="pd-buttons">
                     <button type="button" className="pd-btn pd-btn-sm" onClick={() => setProfile(m)}>View profile</button>
                     <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => { setProfile(m); setOffering(true); }}>Offer shift</button>
-                    <Link href="/worker-checks" className="pd-btn pd-btn-sm">Worker documents</Link>
+                    <Link href="/worker-checks" className="pd-btn pd-btn-sm">Worker checks</Link>
                   </div>
                 </article>
               );

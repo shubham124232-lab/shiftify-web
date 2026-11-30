@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { ModalShell, inp, lbl, stepLabel } from "@/components/jobs/post/shared";
 import type { WorkforceBranch, WorkforceTeamMember } from "@/components/provider/TeamMembersTab";
 
-const STEPS = ["1. Identity and organisational link", "2. Skills and coverage", "3. Personal access"];
+const STEPS = ["1. Identity and organisational link", "2. Skills and eligibility", "3. Personal access"];
 const SERVICES = ["Personal Care", "Community Access", "Daily Living", "Overnight Support", "Complex Care", "Behaviour Support", "Transport", "Respite", "Psychosocial Support"];
 const COMPETENCIES = ["First Aid", "CPR", "Manual Handling", "Hoist", "Medication competency", "NDIS screening", "WWCC", "Driver licence"];
 const LANGUAGES = ["English", "Arabic", "Urdu", "Hindi", "Mandarin", "Auslan"];
-const CREDENTIALS = [{ v: "CURRENT", l: "Current" }, { v: "NEEDS_REVIEW", l: "Needs review" }, { v: "NOT_PROVIDED", l: "Not provided" }] as const;
+const CREDENTIALS = [{ v: "NEEDS_REVIEW", l: "Pending" }, { v: "CURRENT", l: "Current" }] as const;
 
 export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: string; onClose: () => void; onSaved: (msg: string) => void }) {
   const editing = !!memberId;
@@ -27,11 +27,8 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
   const [relationship, setRelationship] = useState<"EMPLOYEE" | "CONTRACTOR" | "OTHER">("EMPLOYEE");
   const [skills, setSkills] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>(["English"]);
-  const [credential, setCredential] = useState<"CURRENT" | "NEEDS_REVIEW" | "NOT_PROVIDED">("NOT_PROVIDED");
+  const [credential, setCredential] = useState<"CURRENT" | "NEEDS_REVIEW">("NEEDS_REVIEW");
   const [years, setYears] = useState("");
-  const [locations, setLocations] = useState("");
-  const [accessLevel, setAccessLevel] = useState<"STANDARD" | "LIMITED">("STANDARD");
-  const [visibility, setVisibility] = useState<"ORGANISATION_ONLY" | "VISIBLE_TO_PARTICIPANTS">("ORGANISATION_ONLY");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,15 +43,13 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
       const m = t?.teamMembers.find((x) => x.id === memberId);
       if (m) {
         setName(m.name); setMobile(m.mobile); setEmail(m.email ?? ""); setBranchId(m.branch.id);
-        setRelationship(m.relationshipType ?? "EMPLOYEE"); setSkills(m.skills ?? []); setLocations((m.locations ?? []).join(", "));
-        setLanguages(m.languages ?? []); setCredential(m.credentialStatus ?? "NOT_PROVIDED"); setYears(m.experienceYears != null ? String(m.experienceYears) : "");
-        setAccessLevel(m.accessLevel ?? "STANDARD"); setVisibility(m.profileVisibility ?? "ORGANISATION_ONLY");
+        setRelationship(m.relationshipType ?? "EMPLOYEE"); setSkills(m.skills ?? []);
+        setLanguages(m.languages ?? []); setCredential(m.credentialStatus === "CURRENT" ? "CURRENT" : "NEEDS_REVIEW"); setYears(m.experienceYears != null ? String(m.experienceYears) : "");
       }
     }).catch((e) => setError(e instanceof Error ? e.message : "Could not load the team member"))
       .finally(() => setLoading(false));
   }, [editing, memberId]);
 
-  const list = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
   const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const extraSkills = skills.filter((x) => !SERVICES.includes(x) && !COMPETENCIES.includes(x));
   const extra = { languages, credentialStatus: credential, experienceYears: years.trim() ? Math.max(0, Math.round(Number(years))) || 0 : null };
@@ -66,14 +61,14 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
     try {
       if (editing) {
         await api.patch(`/provider-org/team-members/${memberId}`, {
-          name: name.trim(), branchId, skills, locations: list(locations), ...extra,
-          relationshipType: relationship, accessLevel, profileVisibility: visibility,
+          name: name.trim(), branchId, skills, ...extra,
+          relationshipType: relationship,
         });
         onSaved("Team member updated.");
       } else {
         const res = await api.post<{ teamMember?: { inviteStatus?: string }; inviteStatus?: string }>("/provider-org/team-members", {
-          name: name.trim(), mobile: mobile.trim(), email: email.trim(), branchId, skills, locations: list(locations), ...extra,
-          relationshipType: relationship, accessLevel, profileVisibility: visibility, consentAcknowledged: true,
+          name: name.trim(), mobile: mobile.trim(), email: email.trim(), branchId, skills, ...extra,
+          relationshipType: relationship, accessLevel: "STANDARD", consentAcknowledged: true,
         });
         onSaved((res?.teamMember?.inviteStatus ?? res?.inviteStatus) === "VERIFIED" ? "Team Member added and auto-approved for testing. In live use they verify their own email before they are active." : "Invitation sent. The team member verifies their own email before they are active.");
       }
@@ -105,12 +100,12 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
                   {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
               <label className="block text-sm font-semibold text-slate-700">Relationship <span className="text-brand-600">*</span>
                 <select className={`${field} mt-1`} value={relationship} onChange={(e) => setRelationship(e.target.value as typeof relationship)}>
-                  <option value="EMPLOYEE">Employee</option><option value="CONTRACTOR">Contractor</option><option value="OTHER">Other verified relationship</option></select></label>
+                  <option value="EMPLOYEE">Employee</option><option value="CONTRACTOR">Contractor</option><option value="OTHER">Agency relationship</option></select></label>
             </div>
           </>
         ) : step === 1 ? (
           <>
-            <h3 className="m-0 text-xl font-bold text-slate-900">Skills and coverage</h3>
+            <h3 className="m-0 text-xl font-bold text-slate-900">Skills and eligibility</h3>
             <p className="m-0 -mt-2 text-sm text-slate-500">Account access is separate from permission to deliver a shift.</p>
             <div>
               <p className="m-0 text-sm font-semibold text-slate-700">Services and skills <span className="text-brand-600">*</span></p>
@@ -136,22 +131,19 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
               <label className="block text-sm font-semibold text-slate-700">Credential review
                 <select className={`${field} mt-1`} value={credential} onChange={(e) => setCredential(e.target.value as typeof credential)}>
                   {CREDENTIALS.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}</select></label>
-              <label className="block text-sm font-semibold text-slate-700">Relevant experience (years)
-                <input className={`${field} mt-1`} type="number" min={0} max={60} value={years} onChange={(e) => setYears(e.target.value)} placeholder="e.g. 4" /></label>
             </div>
-            <label className="block text-sm font-semibold text-slate-700">Locations they cover (optional, comma-separated)
-              <input className={`${field} mt-1`} value={locations} onChange={(e) => setLocations(e.target.value)} placeholder="e.g. Parramatta, Blacktown" /></label>
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold text-slate-700">Add more details</summary>
+              <label className="mt-2 block text-sm font-semibold text-slate-700">Relevant experience (years)
+                <input className={`${field} mt-1`} type="number" min={0} max={60} value={years} onChange={(e) => setYears(e.target.value)} placeholder="e.g. 4" /></label>
+            </details>
           </>
         ) : (
           <>
             <h3 className="m-0 text-xl font-bold text-slate-900">Personal access</h3>
             <p className="m-0 -mt-2 text-sm text-slate-500">Internal workers have no Provider-wide marketplace access.</p>
             <label className="block text-sm font-semibold text-slate-700">Portal access
-              <select className={`${field} mt-1`} value={accessLevel} onChange={(e) => setAccessLevel(e.target.value as typeof accessLevel)}>
-                <option value="STANDARD">Own offers, assignments, calendar and messages</option><option value="LIMITED">Own assignments only</option></select></label>
-            <label className="block text-sm font-semibold text-slate-700">Profile visibility
-              <select className={`${field} mt-1`} value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>
-                <option value="ORGANISATION_ONLY">Organisation only</option><option value="VISIBLE_TO_PARTICIPANTS">Visible to Participants and Coordinators when nominated</option></select></label>
+              <select className={`${field} mt-1`} disabled><option>Own offers, assignments, calendar and messages</option></select></label>
             {!editing && (
               <label className="flex items-start gap-2 text-sm text-slate-600">
                 <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

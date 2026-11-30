@@ -14,6 +14,7 @@ import { RequestDetailDialog, NearbyRequestsDialog } from "@/components/provider
 import { Button } from "@/components/ui/button";
 import { RefreshCw, Users, LayoutGrid, X } from "lucide-react";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 interface Inquiry {
@@ -46,16 +47,32 @@ function opportunityLabel(o: OpportunityResponse): string {
   if (o.status === "INTERESTED") return o.viewedAt ? "Viewed" : "Submitted";
   return ({ SHORTLISTED: "Shortlisted", SELECTED: "Accepted", DECLINED: "Unsuccessful", WITHDRAWN: "Withdrawn", REQUEST_FILLED: "Closed" } as Record<string, string>)[o.status] ?? o.status;
 }
-// Provider doc P65: New -> Responded -> Follow-up/Assessment -> Converted/Confirmed -> Closed; housing adds inspection/compatibility.
-const SERVICE_STATUSES = [
-  { v: "NEW", l: "New" }, { v: "RESPONDED", l: "Responded" }, { v: "FOLLOW_UP", l: "Follow-up" }, { v: "ASSESSMENT", l: "Assessment" },
+// One intake status list for every enquiry type (approved Provider demo).
+const INTAKE_STATUSES = [
+  { v: "NEW", l: "New" }, { v: "RESPONDED", l: "Responded" }, { v: "FOLLOW_UP", l: "Follow-up" }, { v: "ASSESSMENT", l: "Assessment" }, { v: "INSPECTION", l: "Inspection" },
   { v: "CONFIRMED", l: "Confirmed" }, { v: "CONVERTED", l: "Converted" }, { v: "UNSUITABLE", l: "Unsuitable" }, { v: "CLOSED", l: "Closed" }, { v: "ARCHIVED", l: "Archived" },
 ];
-const ENQUIRY_STATUSES: Record<"DIRECT" | "CAPACITY", { v: string; l: string }[]> = { DIRECT: SERVICE_STATUSES, CAPACITY: SERVICE_STATUSES };
-const VACANCY_STATUSES = [
-  { v: "NEW", l: "New" }, { v: "QUALIFIED", l: "Qualified" }, { v: "INSPECTION", l: "Inspection / discussion" }, { v: "COMPATIBILITY", l: "Compatibility" },
-  { v: "IN_PROGRESS", l: "In progress" }, { v: "CONFIRMED", l: "Confirmed" }, { v: "UNSUITABLE", l: "Unsuitable" }, { v: "CLOSED", l: "Closed" }, { v: "ARCHIVED", l: "Archived" },
-];
+// Older housing values: shown only on a saved enquiry that already has one.
+const OLD_VACANCY_STATUSES = [{ v: "QUALIFIED", l: "Qualified" }, { v: "COMPATIBILITY", l: "Compatibility" }, { v: "IN_PROGRESS", l: "In progress" }];
+const statusesFor = (current: string) => [...INTAKE_STATUSES, ...OLD_VACANCY_STATUSES.filter((s) => s.v === current)];
+
+// Which enquiries and proposals each shared status filter covers. Statuses a record cannot have match none.
+function threadMatches(t: Thread, f: ProviderStatusFilter) {
+  if (!f) return true;
+  if (f === "New") return t.unread || t.status === "NEW";
+  if (f === "Live" || f === "Current") return t.status !== "CLOSED" && t.status !== "ARCHIVED";
+  if (f === "Filled") return t.status === "CONVERTED";
+  return t.status === f.toUpperCase();
+}
+function opportunityMatches(o: OpportunityResponse, f: ProviderStatusFilter) {
+  const open = o.status === "INTERESTED" || o.status === "SHORTLISTED";
+  if (!f) return true;
+  if (f === "Live" || f === "Current" || f === "Pending") return open;
+  if (f === "New") return o.status === "INTERESTED" && !o.viewedAt;
+  if (f === "Accepted" || f === "Confirmed") return o.status === "SELECTED";
+  if (f === "Filled") return o.status === "REQUEST_FILLED";
+  return false;
+}
 const APPOINTMENT_TYPES = [{ v: "INTAKE_CALL", l: "Intake call" }, { v: "PROPERTY_INSPECTION", l: "Property inspection" }, { v: "COMPATIBILITY_MEETING", l: "Compatibility meeting" }];
 const AVAILABILITY: Record<string, string> = {
   YES_EXACT: "Available at the requested time", YES_ADJUSTED: "Available at an adjusted time",
@@ -71,12 +88,12 @@ function StatusPill({ label }: { label: string }) {
   return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{label}</span>;
 }
 
-const STATUS_LABELS: Record<string, string> = Object.fromEntries([...SERVICE_STATUSES, ...VACANCY_STATUSES].map((s) => [s.v, s.l]));
+const STATUS_LABELS: Record<string, string> = Object.fromEntries([...INTAKE_STATUSES, ...OLD_VACANCY_STATUSES].map((s) => [s.v, s.l]));
 
 // Provider doc P65 "Enquiry detail": assign an intake owner, set the status, keep a private note, schedule a call or inspection.
 function IntakeDialog({ thread, me, admins, onClose, onSaved }: { thread: Thread; me: string; admins: AdminOpt[]; onClose: () => void; onSaved: () => void }) {
   const root = thread.messages.find((m) => m.id === thread.rootId) ?? thread.messages[0];
-  const statuses = thread.kind === "HOME_LIVING" ? VACANCY_STATUSES : SERVICE_STATUSES;
+  const statuses = statusesFor(thread.status);
   const [owner, setOwner] = useState(thread.intake?.ownerUserId ?? "");
   const [status, setStatus] = useState(thread.status);
   const [note, setNote] = useState(thread.intake?.internalNote ?? "");
@@ -210,7 +227,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
   const [admins, setAdmins] = useState<AdminOpt[]>([]);
   const [mapOpen, setMapOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [statusF, setStatusF] = useState("");
+  const [statusF, setStatusF] = useState<ProviderStatusFilter>("");
   useEffect(() => {
     if (view === "responses") return;
     api.get<{ administrators: AdminOpt[] }>("/provider-org/administrators").then((r) => setAdmins((r.administrators ?? []).filter((a) => a.status === "ACTIVE"))).catch(() => undefined);
@@ -293,19 +310,17 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
   const [openConv, setOpenConv] = useState<string | null>(null);
   const interest = threads
     .filter((t) => !q.trim() || `${t.other} ${t.listingTitle ?? ""} ${t.messages.map((m) => m.body).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()))
-    .filter((t) => !statusF || t.status === statusF || (statusF === "NEW" && t.unread));
+    .filter((t) => threadMatches(t, statusF));
   const interestList = (
     <>
       <div className="pd-toolbar">
         <input placeholder="Search enquiries" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search enquiries" />
-        <select value={statusF} onChange={(e) => setStatusF(e.target.value)} aria-label="Status">
-          <option value="">All</option><option value="NEW">New</option><option value="FOLLOW_UP">Follow-up</option><option value="CONFIRMED">Confirmed</option><option value="CLOSED">Closed</option>
-        </select>
+        <StatusFilter value={statusF} onChange={setStatusF} />
         <button type="button" className="pd-btn" onClick={() => { setQ(""); setStatusF(""); }}><RefreshCw />Clear filters</button>
       </div>
       <section className="pd-panel">
         <div className="pd-panel-head"><h2>Incoming interest</h2></div>
-        {interest.length === 0 ? <div className="pd-quiet-empty">No incoming interest yet. Answering an enquiry is free and never uses a Provider Action.</div> : (
+        {interest.length === 0 ? <div className="pd-quiet-empty"><strong className="block">No enquiries match</strong>Clear filters to view all permitted enquiries.</div> : (
           <div style={{ paddingTop: 16 }}>
             {interest.map((t) => {
               const label = t.unread || t.status === "NEW" ? "New" : t.status === "FOLLOW_UP" ? "Follow-up" : (STATUS_LABELS[t.status] ?? t.status);
@@ -358,7 +373,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
   const threadList = (list: Thread[], emptyTitle: string) => list.length === 0 ? empty(emptyTitle, "Answering an enquiry is free — it never uses a Provider Action.") : (
     <div className="flex flex-col gap-2.5">
       {list.map((t) => {
-        const statuses = t.kind === "HOME_LIVING" ? VACANCY_STATUSES : ENQUIRY_STATUSES[t.kind];
+        const statuses = statusesFor(t.status);
         const canReply = t.messages.some((m) => m.recipientUserId === me);
         return (
           <div key={t.rootId} className={`bg-white border rounded-xl px-4 py-3.5 ${t.unread ? "border-indigo-300" : "border-slate-200"}`}>
@@ -406,8 +421,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
     </div>
   );
 
-  const filteredOpps = opps.filter((o) => (!statusF || opportunityLabel(o) === statusF) && (!q.trim() || `${o.job.title} ${o.job.suburb ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())));
-  const oppStatuses = Array.from(new Set(opps.map(opportunityLabel)));
+  const filteredOpps = opps.filter((o) => opportunityMatches(o, statusF) && (!q.trim() || `${o.job.title} ${o.job.suburb ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())));
 
   return (
     <div className={pdView ? "pd-workspace" : "contents"}>
@@ -425,10 +439,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
           </div>
           <div className="pd-toolbar">
             <input placeholder="Search records" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search responses" />
-            <select value={statusF} onChange={(e) => setStatusF(e.target.value)} aria-label="Status">
-              <option value="">All statuses</option>
-              {oppStatuses.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
+            <StatusFilter value={statusF} onChange={setStatusF} />
             <button type="button" className="pd-btn" onClick={() => { setQ(""); setStatusF(""); }}><RefreshCw />Clear filters</button>
           </div>
         </>
@@ -439,10 +450,10 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
             <ProviderAreaTabs />
             <div>
               <h1>Enquiries and applications</h1>
-              <p>Respond, allocate an intake owner and track the next step on applications and enquiries about your posts and listings.</p>
+              <p>Respond, allocate an intake owner and track the next step.</p>
             </div>
             <div className="pd-buttons">
-              <button type="button" className="pd-btn" onClick={() => setTab(tab === "workers" ? "enquiries" : "workers")}><Users />{tab === "workers" ? "Incoming interest" : `Worker applications${newWorkers > 0 ? ` (${newWorkers})` : ""}`}</button>
+              <Link href="/jobs/my" className="pd-btn"><Users />Worker applications{newWorkers > 0 ? ` (${newWorkers})` : ""}</Link>
             </div>
           </div>
         </>

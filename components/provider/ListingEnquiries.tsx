@@ -13,7 +13,8 @@ export interface ListingInquiry {
 
 const STATUS_LABEL: Record<string, string> = {
   NEW: "New", RESPONDED: "Responded", FOLLOW_UP: "Follow-up", CONVERTED: "Converted", CLOSED: "Closed",
-  QUALIFIED: "Qualified", INSPECTION: "Inspection", IN_PROGRESS: "In progress",
+  QUALIFIED: "Qualified", INSPECTION: "Inspection", IN_PROGRESS: "In progress", COMPATIBILITY: "Compatibility",
+  ASSESSMENT: "Assessment", CONFIRMED: "Confirmed", UNSUITABLE: "Unsuitable", ARCHIVED: "Archived",
 };
 
 // Enquiries received about one listing (service capacity or housing vacancy).

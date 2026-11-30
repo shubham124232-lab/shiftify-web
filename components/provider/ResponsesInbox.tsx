@@ -59,7 +59,7 @@ const VACANCY_STATUSES = [
 const APPOINTMENT_TYPES = [{ v: "INTAKE_CALL", l: "Intake call" }, { v: "PROPERTY_INSPECTION", l: "Property inspection" }, { v: "COMPATIBILITY_MEETING", l: "Compatibility meeting" }];
 const AVAILABILITY: Record<string, string> = {
   YES_EXACT: "Available at the requested time", YES_ADJUSTED: "Available at an adjusted time",
-  PARTIAL: "Can cover part of the request", DISCUSS: "Wants to discuss availability", UNAVAILABLE: "Unavailable",
+  PARTIAL: "Can cover part of the request", DISCUSS: "Wants to discuss availability", UNAVAILABLE: "Unavailable", WAITLIST: "Future referral / waitlist",
 };
 const RATE: Record<string, string> = {
   ACCEPT: "Accepts the offered rate", OFFER_OWN: "Proposes own rate", QUOTE_AFTER: "Will quote after discussion", DISCUSS: "Rate to discuss",

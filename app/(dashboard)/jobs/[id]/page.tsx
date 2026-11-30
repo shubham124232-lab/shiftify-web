@@ -190,7 +190,7 @@ const PROVIDER_DELIVERY_LABEL: Record<string, string> = {
 };
 const AVAILABILITY_LABEL: Record<string, string> = {
   YES_EXACT: "Available at the requested time", YES_ADJUSTED: "Available at an adjusted time",
-  PARTIAL: "Can cover part of the request", DISCUSS: "Wants to discuss availability", UNAVAILABLE: "Unavailable",
+  PARTIAL: "Can cover part of the request", DISCUSS: "Wants to discuss availability", UNAVAILABLE: "Unavailable", WAITLIST: "Future referral / waitlist",
 };
 const RATE_RESPONSE_LABEL: Record<string, string> = {
   ACCEPT: "accepts the posted rate", QUOTE_AFTER: "quote after discussion", DISCUSS: "to be discussed",

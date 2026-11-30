@@ -14,6 +14,7 @@ import { NearbyRequestsDialog } from "@/components/provider/RequestDialogs";
 import type { ProviderRequestRow } from "@/components/provider/RequestCard";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_TIERS, TimingCards } from "@/components/provider/timing";
+import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
 
 // Provider opportunity lists (Browse / Matched / Saved Requests). One card layout and one set of popups, three data sources.
 export type BoardMode = "browse" | "matched" | "saved";
@@ -22,7 +23,7 @@ const ENDPOINT: Record<BoardMode, string> = { browse: "/provider-workspace/brows
 const EMPTY: Record<BoardMode, { title: string; body: string }> = {
   browse: { title: "No requests found", body: "Change your filters or check back when more Participants and Coordinators post." },
   matched: { title: "No matching requests right now", body: "New matches appear as Participants and Coordinators post. Matching uses your live service listings." },
-  saved: { title: "No requests found", body: "Save opportunities from Browse Requests or Matched Requests to keep them here." },
+  saved: { title: "No requests found", body: "Save opportunities or change your filters." },
 };
 const URGENCY: Record<string, { label: string; cls: string; icon: React.ReactNode }> = Object.fromEntries(
   PROVIDER_TIERS.map((t) => [t.key, { label: t.label, cls: `pd-badge ${t.badge}`, icon: <t.icon /> }]),
@@ -30,6 +31,17 @@ const URGENCY: Record<string, { label: string; cls: string; icon: React.ReactNod
 const FUNDING: Record<string, string> = { SELF_MANAGED: "Self-managed", PLAN_MANAGED: "Plan-managed", NDIA_MANAGED: "NDIA-managed", PRIVATE: "Private", MIXED: "Mixed", DISCUSS: "To discuss" };
 const RESPONSE: Record<string, string> = { INTERESTED: "Responded", SHORTLISTED: "Shortlisted", SELECTED: "Accepted", DECLINED: "Unsuccessful", WITHDRAWN: "Withdrawn", REQUEST_FILLED: "Closed" };
 const URGENCY_RANK = ["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
+// Which requests each shared status filter covers. Statuses a request cannot have (Draft, Confirmed, Paused) match none.
+function matchesStatus(r: ProviderRequestRow, s: ProviderStatusFilter) {
+  const open = r.open !== false;
+  if (!s) return true;
+  if (s === "Live" || s === "Current" || s === "Available") return open;
+  if (s === "New") return open && !r.responseStatus;
+  if (s === "Pending") return r.responseStatus === "INTERESTED" || r.responseStatus === "SHORTLISTED";
+  if (s === "Accepted") return r.responseStatus === "SELECTED";
+  if (s === "Filled" || s === "Expired" || s === "Archived") return !open;
+  return false;
+}
 const catLabel = (v: string) => JOB_CATEGORIES.find((c) => c.value === v)?.label ?? v;
 const when = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
 
@@ -51,6 +63,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
   const [poster, setPoster] = useState("");
   const [urgency, setUrgency] = useState(params.get("urgency") ?? "");
   const [service, setService] = useState("");
+  const [status, setStatus] = useState<ProviderStatusFilter>("");
   // Provider doc P40: funding, region, one-off/recurring, date, duration and response-deadline filters, plus sorting.
   const [funding, setFunding] = useState("");
   const [region, setRegion] = useState("");
@@ -83,6 +96,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
 
   const needle = q.trim().toLowerCase();
   const list = useMemo(() => (rows ?? [])
+    .filter((r) => matchesStatus(r, status))
     .filter((r) => !poster || r.posterKind === poster)
     .filter((r) => !urgency || r.urgency === urgency)
     .filter((r) => !service || r.category === service)
@@ -96,9 +110,9 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
     .filter((r) => showHidden || !hidden.includes(r.id))
     .sort((a, b) => sort === "newest" ? +new Date(b.createdAt ?? 0) - +new Date(a.createdAt ?? 0)
       : sort === "urgency" ? URGENCY_RANK.indexOf(a.urgency) - URGENCY_RANK.indexOf(b.urgency) : 0),
-  [rows, poster, urgency, service, needle, funding, region, schedule, fromDate, duration, deadline, sort, hidden, showHidden]);
-  const filtered = !!(q || poster || urgency || service || funding || region || schedule || fromDate || duration || deadline);
-  const clear = () => { setQ(""); setPoster(""); setUrgency(""); setService(""); setFunding(""); setRegion(""); setSchedule(""); setFromDate(""); setDuration(""); setDeadline(""); setSort("match"); };
+  [rows, status, poster, urgency, service, needle, funding, region, schedule, fromDate, duration, deadline, sort, hidden, showHidden]);
+  const filtered = !!(q || status || poster || urgency || service || funding || region || schedule || fromDate || duration || deadline);
+  const clear = () => { setQ(""); setStatus(""); setPoster(""); setUrgency(""); setService(""); setFunding(""); setRegion(""); setSchedule(""); setFromDate(""); setDuration(""); setDeadline(""); setSort("match"); };
 
   async function toggleSave(r: ProviderRequestRow) {
     setBusyId(r.id); setError(null);
@@ -134,10 +148,8 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
       </div>
       <div className="pd-toolbar" style={SHOW_EXTRA_FILTERS && moreFilters ? { marginBottom: 12 } : undefined}>
         <input placeholder="Search service, suburb or request" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search requests" />
-        <select value={urgency} onChange={(e) => setUrgency(e.target.value)} aria-label="Timing">
-          <option value="">All</option>{PROVIDER_TIERS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-        </select>
-        <button type="button" className="pd-btn" onClick={clear}><RefreshCw />Clear filters</button>
+        <StatusFilter value={status} onChange={setStatus} />
+        <button type="button" className="pd-btn" onClick={() => { clear(); }}><RefreshCw />Clear filters</button>
         {SHOW_EXTRA_FILTERS && <button type="button" onClick={() => setMoreFilters((v) => !v)} className="text-sm font-semibold text-slate-600 hover:text-slate-900">{moreFilters ? "Fewer filters" : "More filters"}</button>}
         {SHOW_EXTRA_FILTERS && moreFilters && <div className="flex w-full flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
           <select className={field} value={poster} onChange={(e) => setPoster(e.target.value)} aria-label="Posted by">
@@ -190,7 +202,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
           <div className="pd-empty">
             <LayoutGrid />
             <h3>{filtered ? "No requests found" : EMPTY[mode].title}</h3>
-            <p>{filtered ? "Change your filters to see more requests." : EMPTY[mode].body}</p>
+            <p>{filtered ? "Save opportunities or change your filters." : EMPTY[mode].body}</p>
             {mode === "matched" && !filtered && <Link href="/provider/services" className="pd-btn pd-btn-primary">Post your services</Link>}
           </div>
         </section>

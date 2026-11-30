@@ -9,6 +9,7 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { RespondBy } from "@/components/booking/RespondBy";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 interface StartRow {
   id: string;
@@ -155,7 +156,7 @@ export default function ProviderConfirmedStartsPage() {
     </>
   );
 
-  const total = data ? data.awaitingAcceptance.length + (data.offersReceived?.length ?? 0) + data.awaitingIntake.length + data.startConfirmed.length : 0;
+  const total = data ? data.awaitingAcceptance.length + (PROVIDER_EXTRAS.offersToAnswer ? data.offersReceived?.length ?? 0 : 0) + data.awaitingIntake.length + data.startConfirmed.length : 0;
   return (
     <div className="pd-workspace">
       <div className="pd-content">
@@ -184,8 +185,8 @@ export default function ProviderConfirmedStartsPage() {
         )}
         {data && total > 0 && (
           <>
-            <Section title="Offers to answer" hint="No offers are waiting for you. When a Participant or Coordinator sends your organisation an offer, accept it here and choose the employee who will attend — that confirms the booking."
-              rows={data.offersReceived ?? []} action={(r) => <Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-primary" style={{ minHeight: 44 }}>Review and accept</Link>} />
+            {PROVIDER_EXTRAS.offersToAnswer && <Section title="Offers to answer" hint="No offers are waiting for you. When a Participant or Coordinator sends your organisation an offer, accept it here and choose the employee who will attend — that confirms the booking."
+              rows={data.offersReceived ?? []} action={(r) => <Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-primary" style={{ minHeight: 44 }}>Review and accept</Link>} />}
             <Section title="Awaiting acceptance" hint="No proposals are waiting for a reply. Proposals you send on Matched Requests appear here until the poster decides." rows={data.awaitingAcceptance} action={view("View request")} />
             <Section title="Awaiting intake" hint="No accepted referrals yet. An accepted Provider proposal appears here for intake and worker allocation." rows={data.awaitingIntake} action={intakeActions} />
             <Section title="Start confirmed" hint="Confirmed starts appear here once the booking is confirmed." rows={data.startConfirmed} action={startActions} />

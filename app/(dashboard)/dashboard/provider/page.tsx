@@ -22,6 +22,7 @@ import {
   Briefcase, Calendar, Users, Plus, Clock, MapPin, RefreshCw, HelpCircle,
   MessageCircle, Check, Zap, X,
 } from "lucide-react";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 // Time until a request starts, e.g. "Starts in 42 min".
 function startsIn(iso: string): string {
@@ -177,6 +178,7 @@ export default function ProviderDashboardPage() {
   const opportunities = data?.relevantOpportunities ?? [];
   const upcoming = data?.activeShifts ?? [];
   const pipeline = data?.pipeline;
+  const offersToAnswer = PROVIDER_EXTRAS.offersToAnswer ? pipeline?.offersToAnswer ?? 0 : 0;
   const branchName = branchId ? (branchOpts.find((b) => b.id === branchId)?.name ?? null) : null;
   const activity = data?.recentActivity ?? [];
 
@@ -299,15 +301,15 @@ export default function ProviderDashboardPage() {
             <div className="pd-panel-head"><h2>Needs your action</h2></div>
             {loading ? (
               <p className="pd-quiet-empty m-0">Loading…</p>
-            ) : attention.length === 0 && expiring.length === 0 && !(pipeline?.offersToAnswer) ? (
+            ) : attention.length === 0 && expiring.length === 0 && !offersToAnswer ? (
               <p className="pd-quiet-empty m-0">Nothing needs your action right now.</p>
             ) : (
               <>
-                {(pipeline?.offersToAnswer ?? 0) > 0 && (
+                {offersToAnswer > 0 && (
                   <div className="pd-task-row pd-attention-row">
                     <span className="pd-icon-tile pd-icon-tile-alert"><Clock /></span>
                     <div>
-                      <strong>{pipeline!.offersToAnswer} offer{pipeline!.offersToAnswer === 1 ? "" : "s"} to answer</strong>
+                      <strong>{offersToAnswer} offer{offersToAnswer === 1 ? "" : "s"} to answer</strong>
                       <p>Accept and choose the employee who will attend — that confirms the booking. Offers expire.</p>
                     </div>
                     <Link href="/provider/confirmed-starts" className="pd-btn pd-btn-primary">Review offers</Link>
@@ -399,7 +401,7 @@ export default function ProviderDashboardPage() {
             <div className="pd-pipeline">
               {([
                 // The demo shows three steps; "Offers to answer" appears only while an offer is waiting.
-                ...((pipeline?.offersToAnswer ?? 0) > 0 ? [["Offers to answer", pipeline?.offersToAnswer ?? 0, "/provider/confirmed-starts"] as const] : []),
+                ...(offersToAnswer > 0 ? [["Offers to answer", offersToAnswer, "/provider/confirmed-starts"] as const] : []),
                 ["Awaiting acceptance", pipeline?.awaitingAcceptance ?? 0, "/provider/my-responses"] as const,
                 ["Awaiting intake",     pipeline?.awaitingIntake ?? 0,     "/provider/confirmed-starts"] as const,
                 ["Start confirmed",     pipeline?.startConfirmed ?? 0,     "/provider/confirmed-starts"] as const,

@@ -14,6 +14,7 @@ import { RequestDetailDialog, NearbyRequestsDialog } from "@/components/provider
 import { Button } from "@/components/ui/button";
 import { RefreshCw, Users, LayoutGrid, X } from "lucide-react";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 interface Inquiry {
   id: string; body: string; createdAt: string; readAt: string | null;
@@ -323,7 +324,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
                     <div className="pd-buttons">
                       {canOpen
                         ? <button type="button" className="pd-btn pd-btn-primary pd-btn-sm" onClick={() => setIntakeFor(t.rootId)}>Open enquiry</button>
-                        : <button type="button" className="pd-btn" onClick={() => setOpenConv(openConv === t.rootId ? null : t.rootId)}>{openConv === t.rootId ? "Hide conversation" : "Conversation"}</button>}
+                        : <button type="button" className="pd-btn" onClick={() => setOpenConv(openConv === t.rootId ? null : t.rootId)}>{!PROVIDER_EXTRAS.blockAndReport ? "Open enquiry" : openConv === t.rootId ? "Hide conversation" : "Conversation"}</button>}
                     </div>
                   </article>
                   {openConv === t.rootId && <div style={{ margin: "0 24px 16px" }}>{threadList([t], "")}</div>}
@@ -390,8 +391,8 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
               {t.messages.some((m) => m.recipientUserId === me && m.id === t.rootId) && <button type="button" onClick={() => setIntakeFor(t.rootId)} className="text-xs font-semibold text-indigo-600 hover:underline">Open enquiry</button>}
               {t.unread && <button type="button" onClick={() => markViewed(t.rootId)} className="text-xs font-semibold text-indigo-600 hover:underline">Mark as viewed</button>}
               {canReply && <button type="button" onClick={() => setReplyFor(replyFor === t.rootId ? null : t.rootId)} className="text-xs font-semibold text-indigo-600 hover:underline">Reply</button>}
-              {t.messages.some((m) => m.senderUserId !== me) && <button type="button" disabled={busy} onClick={() => blockOther(t)} className="text-xs font-semibold text-rose-600 hover:underline">Block</button>}
-              {t.messages.some((m) => m.senderUserId !== me) && <button type="button" disabled={busy} onClick={() => reportThread(t)} className="text-xs font-semibold text-slate-500 hover:underline">Report</button>}
+              {PROVIDER_EXTRAS.blockAndReport && t.messages.some((m) => m.senderUserId !== me) && <button type="button" disabled={busy} onClick={() => blockOther(t)} className="text-xs font-semibold text-rose-600 hover:underline">Block</button>}
+              {PROVIDER_EXTRAS.blockAndReport && t.messages.some((m) => m.senderUserId !== me) && <button type="button" disabled={busy} onClick={() => reportThread(t)} className="text-xs font-semibold text-slate-500 hover:underline">Report</button>}
             </div>
             {replyFor === t.rootId && (
               <div className="mt-2 flex gap-2">

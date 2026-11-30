@@ -1,0 +1,21 @@
+// Features we have that the client's demo does not show. They are kept in the code and switched off.
+// To turn one on, change its value to true and redeploy.
+// The SIL/SDA registration block is a Backend rule: set ENABLE_SIL_SDA_REGISTRATION_BLOCK=true there.
+export const PROVIDER_EXTRAS: {
+  blockAndReport: boolean;
+  replacementAndPublishExternally: boolean;
+  workerLoginAndRemove: boolean;
+  branchWorkTransfer: boolean;
+  offersToAnswer: boolean;
+} = {
+  /** Block, Report and Hide conversation. */
+  blockAndReport: false,
+  /** "Replacement workflow" and "Publish externally" on a staffing request. */
+  replacementAndPublishExternally: false,
+  /** "Add worker with login" and "Remove" for team members. */
+  workerLoginAndRemove: false,
+  /** Move a Branch's active work to another Branch while deactivating it. */
+  branchWorkTransfer: false,
+  /** "Offers to answer" on Service starts and the dashboard. */
+  offersToAnswer: false,
+};

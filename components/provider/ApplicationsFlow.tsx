@@ -18,6 +18,7 @@ import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingW
 import type { PostingTier } from "@/lib/types/posting";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
 import { ApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 // Applicant as returned by GET /jobs/:id/applications (poster view).
 interface Applicant {
@@ -262,7 +263,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
               <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => jobAction("duplicate")}>{busy === "duplicate" ? "Creating…" : "Duplicate as new"}</Button>
-              {staffing?.internalOnly && !staffing.paused && (
+              {PROVIDER_EXTRAS.replacementAndPublishExternally && staffing?.internalOnly && !staffing.paused && (
                 <Button size="sm" disabled={busy !== null} onClick={() => jobAction("publish-external")}>{busy === "publish-external" ? "Publishing…" : "Publish externally"}</Button>
               )}
               {staffing?.paused ? (
@@ -278,7 +279,9 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               ) : (
                 <Button variant="outline" size="sm" className="border-red-200 bg-red-50 text-[#c92243] hover:bg-red-100" onClick={() => setConfirmCancel(true)}>Cancel request</Button>
               )}
-              <Button variant="outline" size="sm" onClick={() => { setError(null); setScreen("replacement"); }}>Replacement workflow</Button>
+              {PROVIDER_EXTRAS.replacementAndPublishExternally && (
+                <Button variant="outline" size="sm" onClick={() => { setError(null); setScreen("replacement"); }}>Replacement workflow</Button>
+              )}
             </div>
           </div>
         ) : tab === "Applications" ? (

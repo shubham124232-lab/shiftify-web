@@ -11,6 +11,7 @@ import { OrgCapacityBar } from "@/components/provider/OrgCapacityBar";
 import { ModalShell, inp } from "@/components/jobs/post/shared";
 import { BRANCH_SERVICE_LINES } from "@/components/provider/branchOptions";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 export interface BranchRow {
   id: string;
@@ -238,16 +239,18 @@ export default function ProviderBranchesPage() {
           <ModalShell title="Branch has active work" onClose={() => { setActiveWork(null); setTransferTo(""); }}>
             <div className="space-y-3 px-6 py-5">
               <p className="m-0 text-sm text-slate-600">Transfer active requests and assignments before deactivating {activeWork.branch.name}. History and ownership must remain accessible.</p>
+              {PROVIDER_EXTRAS.branchWorkTransfer && <>
               <p className="m-0 text-xs text-slate-500">{activeWork.message}</p>
               <label className={label}>Transfer to
                 <select className={`${inp} mt-1 w-full`} value={transferTo} onChange={(e) => setTransferTo(e.target.value)}>
                   <option value="">Choose a Branch</option>
                   {branches.filter((x) => x.isActive && x.id !== activeWork.branch.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select></label>
+              </>}
             </div>
             <div className="pd-modal-foot">
               <Link href="/jobs/my"><Button variant="outline">View Branch requests</Button></Link>
-              <Button disabled={!transferTo || busyId === activeWork.branch.id} onClick={() => void setActive(activeWork.branch, false, transferTo)}>Transfer and deactivate</Button>
+              {PROVIDER_EXTRAS.branchWorkTransfer && <Button disabled={!transferTo || busyId === activeWork.branch.id} onClick={() => void setActive(activeWork.branch, false, transferTo)}>Transfer and deactivate</Button>}
             </div>
           </ModalShell>
         )}

@@ -29,6 +29,7 @@ import { HandoffActions } from "@/components/pm/HandoffActions";
 import { AcceptOfferPanel } from "@/components/booking/AcceptOfferPanel";
 import { RespondBy } from "@/components/booking/RespondBy";
 import { UndoBar } from "@/components/booking/UndoBar";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -292,6 +293,7 @@ export default function JobDetailPage() {
   const [closeOutcome, setCloseOutcome] = useState("FILLED_CONFIRMED");
   const [closeFeedback, setCloseFeedback] = useState("");
   const [blockingUserId, setBlockingUserId] = useState<string | null>(null);
+  const hideBlock = activeRole === "PROVIDER" && !PROVIDER_EXTRAS.blockAndReport;
   const [showRunningLate, setShowRunningLate] = useState(false);
   const [lateMinutes, setLateMinutes] = useState("15");
   const [privateNote, setPrivateNote] = useState("");
@@ -2138,7 +2140,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                       <div className="flex items-center gap-2 px-1 text-[11px] text-slate-400">
                         <span className="font-semibold text-slate-500">{mine ? "You" : m.senderName}</span>
                         <span>{new Date(m.createdAt).toLocaleString("en-AU", { dateStyle: "short", timeStyle: "short" })}</span>
-                        {!mine && (
+                        {!mine && !hideBlock && (
                           <button
                             type="button"
                             onClick={() => blockUser(m.senderId)}
@@ -2200,7 +2202,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             </div>
           </div>
           <div className="px-6 py-5">
-            {showBlockPanel && otherPartyId && !blocked && (
+            {!hideBlock && showBlockPanel && otherPartyId && !blocked && (
               <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col gap-2.5">
                 <p className="m-0 text-sm font-semibold text-slate-800">Block or limit contact</p>
                 {([
@@ -2220,7 +2222,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               </div>
             )}
             {blocked && !flagSent && <p className="mb-3 mt-0 text-xs text-slate-500">Contact limited. You can review this in Blocked users.</p>}
-            {!flagSent && otherPartyId && !blocked && !showBlockPanel && (
+            {!hideBlock && !flagSent && otherPartyId && !blocked && !showBlockPanel && (
               <div className="mb-3"><Button size="sm" variant="outline" onClick={() => { setBlkOption("MESSAGES"); setShowBlockPanel(true); }}>Block or limit contact</Button></div>
             )}
             {flagSent ? (

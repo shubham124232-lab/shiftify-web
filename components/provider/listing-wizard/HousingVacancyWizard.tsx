@@ -78,6 +78,8 @@ export function HousingVacancyWizard({ listing, onClose, onDone }: { listing?: R
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(editing);
+  // The Backend decides whether SIL/SDA publishing needs a registration (off by default).
+  const [blockOn, setBlockOn] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -89,12 +91,14 @@ export function HousingVacancyWizard({ listing, onClose, onDone }: { listing?: R
       setOwners((a.administrators ?? []).map((x) => ({ id: x.user.id, name: x.user.name })));
       setValues((cur) => ({ ...cur, branchId: cur.branchId || bl[0]?.id || "", ownerUserId: cur.ownerUserId || (editing ? "" : user?.id ?? "") }));
     });
+    api.get<{ sdaRegistrationBlock?: boolean }>("/provider/listings?category=HOUSING")
+      .then((r) => setBlockOn(!!r.sdaRegistrationBlock)).catch(() => setBlockOn(false));
     api.get<{ user: { providerProfile?: { ndisRegistered?: boolean } | null } }>("/users/me")
       .then((r) => setRegistered(!!r.user?.providerProfile?.ndisRegistered)).catch(() => setRegistered(null));
   }, []);
 
   const restricted = values.vacancyCategory === "SIL" || values.vacancyCategory === "SDA";
-  const blocked = restricted && registered === false;
+  const blocked = blockOn && restricted && registered === false;
   const ownerOpts = [...(user ? [{ v: user.id, l: `${user.name} (Owner)` }] : []), ...owners.map((o) => ({ v: o.id, l: o.name }))];
 
   const steps: StepDef[] = [

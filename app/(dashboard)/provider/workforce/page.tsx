@@ -14,6 +14,7 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { SendInternalOfferFlow } from "@/components/provider/InternalOfferDialogs";
 import { TeamMemberDialog } from "@/components/provider/TeamMemberDialog";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 interface Member {
   key: string; name: string; kind: "MANAGED" | "ROSTER"; branch: string | null;
@@ -107,7 +108,7 @@ export default function InternalTeamPage() {
         <div className="pd-info-banner">
           <Users width={18} height={18} className="shrink-0" />
           <span>Internal workers see their own offers, assignments, calendar and messages. No independent marketplace action is used for internal work.</span>
-          <Link href="/team/new" className="pd-textbtn" style={{ marginLeft: "auto", flexShrink: 0 }}>Add worker with login</Link>
+          {PROVIDER_EXTRAS.workerLoginAndRemove && <Link href="/team/new" className="pd-textbtn" style={{ marginLeft: "auto", flexShrink: 0 }}>Add worker with login</Link>}
         </div>
 
         {loading ? (
@@ -193,7 +194,7 @@ export default function InternalTeamPage() {
             <div className="pd-modal-foot">
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setProfile(null)}>Close</Button>
-                <Button variant="ghost" disabled={removing} onClick={() => void remove(profile)}>Remove</Button>
+                {PROVIDER_EXTRAS.workerLoginAndRemove && <Button variant="ghost" disabled={removing} onClick={() => void remove(profile)}>Remove</Button>}
               </div>
               <div className="flex gap-2">
                 {profile.kind === "MANAGED"

@@ -140,19 +140,19 @@ function IntakeDialog({ thread, me, admins, onClose, onSaved }: { thread: Thread
           <p className="pd-small pd-muted" style={{ margin: "4px 0 16px" }}>{thread.other}</p>
           <p className="pd-notice" style={{ whiteSpace: "pre-wrap", margin: "0 0 20px" }}>{root.body}</p>
           <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
-            <label className="block">Assign intake owner
+            <label className="flex flex-col gap-2">Assign intake owner
               <select value={owner} onChange={(e) => setOwner(e.target.value)}>
                 <option value="">Unassigned</option>
                 <option value={me}>You (organisation owner)</option>
                 {admins.map((a) => <option key={a.id} value={a.user.id}>{a.user.name}</option>)}
               </select></label>
-            <label className="block">Status
+            <label className="flex flex-col gap-2">Status
               <select value={status} onChange={(e) => setStatus(e.target.value)}>
                 {statuses.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}</select></label>
-            <label className="block sm:col-span-2">Private internal note
+            <label className="flex flex-col gap-2 sm:col-span-2">Private internal note
               <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} /></label>
           </div>
-          <p className="pd-note">Receiving and responding to a direct enquiry is free. A CRM status does not replace Participant consent or confirmed support.</p>
+          <p className="pd-note" style={{ fontSize: 14 }}>Receiving and responding to a direct enquiry is free. A CRM status does not replace Participant consent or confirmed support.</p>
           {error && <p className="m-0 mt-3 text-sm text-red-700">{error}</p>}
         </div>
         <div className="pd-modal-foot">

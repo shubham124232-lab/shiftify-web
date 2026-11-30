@@ -10,7 +10,7 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { requirementLabels } from "@/lib/constants/job-filters";
 import { ApplicationsFlow, type ApplicationsScreen } from "@/components/provider/ApplicationsFlow";
-import type { JobSummary } from "@/lib/api/dashboard";
+import type { JobSummary, StaffingSummary } from "@/lib/api/dashboard";
 import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingWizard";
 import { ProviderRespondModal } from "@/components/jobs/ProviderRespondModal";
 import { TierBadge } from "@/components/provider/timing";
@@ -26,6 +26,7 @@ interface JobDetail {
   workerPreferences?: Record<string, unknown> | null;
   selectedApplicant?: { id: string; name: string } | null;
   _count?: { applications: number; messages: number };
+  staffing?: StaffingSummary | null;
 }
 
 const STATUS: Record<string, string> = { OPEN: "Open", CONFIRMED: "Confirmed", COMPLETED: "Completed", CANCELLED: "Cancelled", DRAFT: "Draft", ASSIGNED: "Assigned", IN_PROGRESS: "In progress" };
@@ -57,7 +58,7 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
     api.get<{ job: JobDetail }>(`/jobs/${jobId}`).then((r) => setJob(r.job)).catch((e) => setError(e instanceof Error ? e.message : "Could not load request"));
   }, [jobId, reload]);
   const u = job ? (URGENCY[job.urgency] ?? URGENCY.ROUTINE) : null;
-  const confirmed = !!job && ["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(job.status);
+  const confirmed = !!job && (job.staffing ? ["Confirmed", "Filled"].includes(job.staffing.displayStatus) : ["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(job.status));
   const skills = job ? requirementLabels(job.workerPreferences) : [];
 
   if (editing && job) {
@@ -73,6 +74,7 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
     const summary: JobSummary = {
       id: job.id, title: job.title, category: job.category, urgency: job.urgency, suburb: job.suburb, state: job.state,
       scheduledStartAt: job.scheduledStartAt, totalHours: job.totalHours != null ? Number(job.totalHours) : null, postedAt: job.scheduledStartAt, status: job.status,
+      staffing: job.staffing ?? null,
     };
     return <ApplicationsFlow job={summary} start={flow} onClose={onClose} onViewDetails={() => setFlow(null)} />;
   }
@@ -84,7 +86,7 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
         <div className="pd-modal-body">
           <div className="mt-1 flex flex-wrap gap-2">
             {u && <span className={u.cls}>{u.icon}{u.label}</span>}
-            <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${confirmed ? "bg-emerald-50 text-emerald-700" : "bg-[#f1f3f7] text-[#66717f]"}`}>{job.status === "OPEN" ? "Live" : (STATUS[job.status] ?? job.status)}</span>
+            <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${confirmed ? "bg-emerald-50 text-emerald-700" : "bg-[#f1f3f7] text-[#66717f]"}`}>{job.staffing?.displayStatus ?? (job.status === "OPEN" ? "Live" : (STATUS[job.status] ?? job.status))}</span>
           </div>
           <h3 className="m-0 mt-3 text-xl font-extrabold text-[#17181d]">{job.title}</h3>
           <p className="m-0 mt-1 text-sm text-[#69707e]">{job.suburb}{job.state ? ` · ${job.state}` : ""}</p>
@@ -112,14 +114,14 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
                 <div><dt className="text-xs text-[#69707e]">Starts</dt><dd className="m-0 font-semibold text-[#17181d]">{whenDot(job.scheduledStartAt)}</dd></div>
                 <div><dt className="text-xs text-[#69707e]">Ends</dt><dd className="m-0 font-semibold text-[#17181d]">{whenDot(job.scheduledEndAt)}</dd></div>
                 <div><dt className="text-xs text-[#69707e]">Rate</dt><dd className="m-0 font-semibold text-[#17181d]">{job.budgetPerHour ? `$${Number(job.budgetPerHour).toFixed(2)} / hr` : "—"}</dd></div>
-                <div><dt className="text-xs text-[#69707e]">Filled slots</dt><dd className="m-0 font-semibold text-[#17181d]">{confirmed ? 1 : 0} / 1</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Filled slots</dt><dd className="m-0 font-semibold text-[#17181d]">{job.staffing ? `${job.staffing.filled} / ${job.staffing.workersRequired}` : `${confirmed ? 1 : 0} / 1`}</dd></div>
                 <div><dt className="text-xs text-[#69707e]">Applications</dt><dd className="m-0 font-semibold text-[#17181d]">{job._count?.applications ?? 0}</dd></div>
-                <div><dt className="text-xs text-[#69707e]">Owner</dt><dd className="m-0 font-semibold text-[#17181d]">{job.postedBy?.name ?? "—"}</dd></div>
+                <div><dt className="text-xs text-[#69707e]">Owner</dt><dd className="m-0 font-semibold text-[#17181d]">{job.staffing?.ownerName ?? job.postedBy?.name ?? "—"}</dd></div>
               </dl>
               <div className="space-y-2">
                 <Button variant="outline" className="!h-9 w-full !text-sm" onClick={() => setFlow("team")}>Check internal team</Button>
                 <Button className="!h-9 w-full bg-[#c91355] !text-sm hover:bg-[#b01048]" onClick={() => setFlow("applications")}>View applications</Button>
-                <Link href="/messages" className="block"><Button variant="outline" className="!h-9 w-full !text-sm">Assignment conversation</Button></Link>
+                <Link href={`/messages?job=${job.id}`} className="block"><Button variant="outline" className="!h-9 w-full !text-sm">Assignment conversation</Button></Link>
               </div>
             </div>
           </div>

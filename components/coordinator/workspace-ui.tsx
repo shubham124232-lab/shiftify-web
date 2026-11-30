@@ -7,6 +7,9 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, Users } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { isWorkspaceRole } from "@/lib/constants/role-areas";
 
 export const BORDER = "border-[#e4e6ed]";
 
@@ -110,6 +113,7 @@ const EXPLAIN: Record<string, { heading: string; body: string }> = {
   "Confirmed Support": { heading: "Confirmed support", body: "Only agreed arrangements appear here. Manage messages, cancellation and replacement while preserving the original history. Completion review must follow the agreed authority." },
   "Refer & Earn": { heading: "Refer and earn", body: "Subscribed SCs can share a code or link. Ten qualifying registrations unlock one Pro month. This counter is separate from your 10 introductory actions." },
   "Post Support Request": { heading: "Publish a support request", body: "The nine steps collect participant authority, tasks, timing, location, safety, professional requirements, funding, visibility and final review. Drafts are free. The timing label follows the actual start." },
+  "Worker Documents": { heading: "Documents workers have submitted", body: "This lists what connected workers have uploaded. Shiftify does not verify documents. When a worker applies to your request, open their documents from the application and check them yourself. Expiry dates are entered by the worker." },
   "Subscription & Billing": { heading: "Subscriptions and purchases", body: "Pro provides core coordination. Growth and Speed are separate optional add-ons. Shift Blast is another separate SMS option; its packages and prices remain undecided." },
   "Add-ons": { heading: "Choose optional tools", body: "Growth, the existing Speed add-on and Shift Blast are independent options for Pro subscribers. Shift Blast does not require purchase of the existing Speed add-on." },
   "Shift Blast SMS": { heading: "Shift Blast SMS", body: "Select an active request and opted-in, eligible recipients. SCs may target workers, Providers or both. Preview the SMS and count before recording a simulated send. Packages and charges are not final." },
@@ -169,12 +173,43 @@ export function HowItWorksButton({ className = "" }: { className?: string }) {
   );
 }
 
-export function WorkspacePage({ title, description, actions, participantView, children }: {
+export function WorkspacePage({ title, description, actions, participantView, children, providerCrumb }: {
   title: string; description: string; actions?: ReactNode;
   /** Pass to show the Participant view selector next to the actions. */
   participantView?: { value: string; onChange: (v: string) => void; participants: WorkspaceParticipant[] };
   children: ReactNode;
+  /** Breadcrumb shown when a Provider opens a shared page (e.g. "Provider / Worker checks"). */
+  providerCrumb?: string;
 }) {
+  const { user } = useAuth();
+  // Provider workspace: the Provider page head (breadcrumb, title, actions) and no Support Coordinator participant switcher.
+  if (user?.activeRole === "PROVIDER") {
+    return (
+      <div className="pd-workspace">
+        <div className="pd-content">
+          <div className="pd-breadcrumb">{providerCrumb ?? `Provider / ${title}`}</div>
+          <div className="pd-page-head">
+            <div>
+              <h1>{title}</h1>
+              <p>{description}</p>
+            </div>
+            {actions ? <div className="pd-buttons">{actions}</div> : null}
+          </div>
+          <div className="space-y-6">{children}</div>
+        </div>
+      </div>
+    );
+  }
+  // Shared pages (Settings, Notifications, Documents…) opened by a Participant, independent Support Worker or
+  // Plan Manager use that workspace's page head (breadcrumb + area tabs) instead of the coordinator header.
+  if (isWorkspaceRole(user?.activeRole, user?.accountType === "MANAGED")) {
+    return (
+      <>
+        <PageHeader title={title} description={description} actions={actions} />
+        <div className="ws-page space-y-6">{children}</div>
+      </>
+    );
+  }
   return (
     <div className="container-page space-y-6 py-8">
       <div className="flex flex-wrap items-start justify-between gap-4">

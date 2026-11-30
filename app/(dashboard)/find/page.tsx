@@ -193,6 +193,19 @@ export default function FindDirectlyPage() {
     }
   }
 
+  async function directOfferExisting() {
+    if (!inviteMode || !selectedJobId) return;
+    setActionBusy(true);
+    try {
+      await api.post(`/jobs/${selectedJobId}/direct-offer`, { userId: inviteMode.result.userId });
+      setActionMessage("Direct offer sent. If they accept before the deadline, the booking is confirmed.");
+    } catch (e) {
+      setActionMessage(e instanceof Error ? e.message : "Could not send the offer");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   function openMessage(result: SearchResult) {
     setMessageMode({ result });
     setMessageBody("");
@@ -276,10 +289,17 @@ export default function FindDirectlyPage() {
             <option value="">All suburbs</option>
             {["Parramatta", "Blacktown", "Liverpool"].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
-          <label className="flex h-10 items-center gap-2 rounded-lg border border-[#e4e6ed] px-3 text-sm text-slate-700">
-            <input type="checkbox" checked={filters.rapidAvailability} onChange={(e) => setFilters((f) => ({ ...f, rapidAvailability: e.target.checked }))} />
-            {plan?.hasSpeed ? "Available Now" : "Available Now · Speed"}
-          </label>
+          {plan && !plan.hasSpeed ? (
+            <a href="/add-ons" className="flex h-10 items-center gap-2 rounded-lg border border-dashed border-[#e4e6ed] px-3 text-sm text-slate-500" title="Available Now filtering is part of the Speed add-on (requires Pro). Ordinary search stays available.">
+              <input type="checkbox" disabled checked={false} readOnly aria-label="Available Now (Speed add-on)" />
+              Available Now · Speed
+            </a>
+          ) : (
+            <label className="flex h-10 items-center gap-2 rounded-lg border border-[#e4e6ed] px-3 text-sm text-slate-700">
+              <input type="checkbox" checked={filters.rapidAvailability} onChange={(e) => setFilters((f) => ({ ...f, rapidAvailability: e.target.checked }))} />
+              Available Now
+            </label>
+          )}
           <OutlineButton onClick={() => setMoreFilters((m) => !m)}>{moreFilters ? "Fewer filters" : "More filters"}</OutlineButton>
           <button type="button" onClick={resetFilters} className="text-sm font-semibold text-slate-500 hover:text-[#17181d]">Reset</button>
         </div>
@@ -334,14 +354,22 @@ export default function FindDirectlyPage() {
             {actionMessage && <p className="mt-2 text-sm text-emerald-700">{actionMessage}</p>}
             <div className="mt-4 space-y-4">
               <div>
-                <p className="mb-1 text-xs font-semibold text-slate-600">Invite to an existing request</p>
+                <p className="mb-1 text-xs font-semibold text-slate-600">Direct Invite to an existing request</p>
+                {plan && !plan.hasGrowth ? (
+                  <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    Direct Invite needs active Pro and the Growth add-on. It isn&apos;t available with free posts or a Shift Pass, and never uses a free post.{" "}
+                    <a href="/add-ons" className="font-semibold underline">View Growth</a>
+                  </p>
+                ) : (
                 <div className="flex gap-2">
                   <select className={`${fieldClass} flex-1`} value={selectedJobId} onChange={(e) => setSelectedJobId(e.target.value)}>
                     <option value="">Select an open request…</option>
                     {myJobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
                   </select>
-                  <PrimaryButton disabled={!selectedJobId || actionBusy} onClick={inviteToExisting}>Send</PrimaryButton>
+                  <PrimaryButton disabled={!selectedJobId || actionBusy} onClick={directOfferExisting}>Send direct offer</PrimaryButton>
+                  <PrimaryButton disabled={!selectedJobId || actionBusy} onClick={inviteToExisting}>Invite to apply</PrimaryButton>
                 </div>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 <OutlineButton href="/jobs/post">Create a new request</OutlineButton>
@@ -414,7 +442,7 @@ function ResultCard({ result, onInvite }: { result: SearchResult; onInvite: () =
       {about && <p className="mt-4 text-sm text-slate-800">{about}</p>}
       <p className="mt-4 text-xs text-slate-500">
         {[isWorker && result.suburb && `${result.suburb}${result.state ? `, ${result.state}` : ""}`,
-          isWorker && result.hourlyRate != null && `$${result.hourlyRate.toFixed(2)}/hour indicative`,
+          isWorker && result.hourlyRate != null && `$${Number(result.hourlyRate).toFixed(2)}/hour indicative`,
           typeof totalReviews === "number" && totalReviews > 0 && `★ ${rating?.toFixed(1)} (${totalReviews})`].filter(Boolean).join(" · ")}
       </p>
       {result.fitSummary && (result.fitSummary.met.length > 0 || result.fitSummary.missing.length > 0) && (

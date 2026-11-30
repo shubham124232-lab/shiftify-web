@@ -6,6 +6,7 @@
 // The API already redacts private fields per viewer (safetyFlags are null for people browsing the open
 // board), so this component simply renders whatever the job payload contains.
 
+import { GlossaryTips } from "@/components/a11y/HelpTip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTINE_PREFERENCE_LABELS, type RoutinePreferenceKey } from "@/lib/types/posting";
 
@@ -83,7 +84,7 @@ function List({ items }: { items: string[] }) {
 export function RequestDetailsCard({ job, isOwner }: { job: RequestDetailsJob; isOwner: boolean }) {
   const rows: { label: string; body: React.ReactNode }[] = [];
 
-  // ── Tasks, follow-up answers, goals (flat array for Rapid/Urgent/Last-Minute, object when answers/goals exist)
+  // ── Tasks, follow-up answers, goals (flat array for Last Min/Urgent/Short Notice, object when answers/goals exist)
   const st = job.selectedTasks;
   if (Array.isArray(st) && st.length) {
     rows.push({ label: "Tasks", body: <List items={st.map(String)} /> });
@@ -208,7 +209,7 @@ export function RequestDetailsCard({ job, isOwner }: { job: RequestDetailsJob; i
       <CardHeader><CardTitle>Request details</CardTitle></CardHeader>
       <CardContent>
         <dl className="m-0 divide-y divide-slate-100">
-          {rows.map((r) => <Row key={r.label + String(typeof r.body === "string" ? r.body : "")} label={r.label}>{r.body}</Row>)}
+          {rows.map((r) => <Row key={r.label + String(typeof r.body === "string" ? r.body : "")} label={r.label}>{r.body}{typeof r.body === "string" && <GlossaryTips text={r.body} />}</Row>)}
         </dl>
       </CardContent>
     </Card>

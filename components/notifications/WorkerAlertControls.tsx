@@ -1,7 +1,7 @@
 "use client";
 
 // SW doc Window 46 — alert types with on/off and frequency (Instant / Daily / Weekly), saved with "Save settings".
-// Time-sensitive alerts (Rapid, Urgent, Last-Minute, Confirmations) always stay Instant.
+// Time-sensitive alerts (Last Min, Urgent, Short Notice, Confirmations) always stay Instant.
 
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -12,9 +12,9 @@ type AlertKey = "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE" | "INVITATIONS" |
 type Alerts = Partial<Record<AlertKey, { on: boolean; frequency: Frequency }>>;
 
 const ALERTS: { key: AlertKey; label: string; timeSensitive: boolean }[] = [
-  { key: "RAPID", label: "Rapid requests", timeSensitive: true },
+  { key: "RAPID", label: "Last Min requests", timeSensitive: true },
   { key: "URGENT", label: "Urgent requests", timeSensitive: true },
-  { key: "LAST_MINUTE", label: "Last-Minute requests", timeSensitive: true },
+  { key: "LAST_MINUTE", label: "Short Notice requests", timeSensitive: true },
   { key: "ROUTINE", label: "Routine requests", timeSensitive: false },
   { key: "INVITATIONS", label: "Invitations", timeSensitive: false },
   { key: "CONNECTIONS", label: "Connections", timeSensitive: false },

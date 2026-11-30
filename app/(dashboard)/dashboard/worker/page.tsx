@@ -1,414 +1,165 @@
 "use client";
 
-import { SetupBanner } from "@/components/dashboard/setup-banner";
-import { useEffect, useState } from "react";
+// Independent Support Worker dashboard (client demo, 5 Nov 2026): one slim access strip, the Available Now toggle
+// (included in Basic), four linked counts, opportunities by timing, attention items and Refer & Earn.
+// A Provider-managed Team Member keeps their own personal dashboard.
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Mail, Link2, CalendarDays, MessageCircle, MapPin, Gift, FileWarning, Zap } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { ManagedWorkerDashboard } from "@/components/dashboard/ManagedWorkerDashboard";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { ActionTilesCard, type ActionTile } from "@/components/dashboard/action-tiles";
-import { DashboardTabCard } from "@/components/dashboard/tab-card";
-import { DashboardListRow } from "@/components/dashboard/list-row";
-import { QuickActionsPanel, type QuickAction } from "@/components/dashboard/quick-actions-panel";
-import { LiveShiftboardTeaser } from "@/components/dashboard/live-shiftboard-teaser";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { getDashboard, type WorkerDashboard } from "@/lib/api/dashboard";
-import {
-  Search, CalendarDays, ClipboardList, MessageSquare,
-  SlidersHorizontal, FileText, Briefcase, CalendarClock,
-} from "lucide-react";
+import { ManagedWorkerDashboard } from "@/components/dashboard/ManagedWorkerDashboard";
+import { SetupBanner } from "@/components/dashboard/setup-banner";
+import { OffersToAnswer } from "@/components/booking/OffersToAnswer";
+import { TimingCards, TierBadge } from "@/components/provider/timing";
+import { categoryLabel } from "@/components/dashboard/my-requests-card";
+import { useWorkerAccess, WorkerAccessStrip } from "@/components/worker/WorkerAccess";
 
-const GOAL_KEY = "shiftify_worker_goal";
+// Hidden 2026-11-30: document expiry notices are off (code kept).
+const DOCUMENT_EXPIRY_NOTICES_ENABLED: boolean = false;
 
-interface ExpiringDoc {
-  id: string;
-  docType: string;
-  fileName: string;
-  expiryDate: string | null;
-}
-
-// SW v3.0 Window 15 — Available Now card. Active: ON status and expiry.
-// Inactive or not purchased: the optional $24.99 Power Up prompt (Pricing V2 §3.5 — requires Basic).
-// `state` comes from GET /dashboard/summary (already loaded by the page) — no separate /users/me call.
-function AvailableNowCard({ state, stateLoading }: { state?: { isAvailableNow: boolean; availableNowUntil: string | null }; stateLoading: boolean }) {
-  const [available, setAvailable] = useState(false);
-  const [until, setUntil] = useState<string | null>(null);
-  const [owned, setOwned] = useState(false);
-  const [subsLoading, setSubsLoading] = useState(true);
-  const [toggling, setToggling] = useState(false);
-  const loading = stateLoading || subsLoading;
-
-  useEffect(() => {
-    if (!state) return;
-    setAvailable(!!state.isAvailableNow);
-    setUntil(state.availableNowUntil ?? null);
-  }, [state]);
-
-  useEffect(() => {
-    api.get<{ subscriptions: { plan?: { key?: string } }[] }>("/subscriptions/me/all")
-      .catch(() => ({ subscriptions: [] as { plan?: { key?: string } }[] }))
-      .then((subs) => setOwned((subs.subscriptions ?? []).some(x => (x.plan?.key ?? "").startsWith("WORKER_AVAILABLE_NOW"))))
-      .finally(() => setSubsLoading(false));
-  }, []);
-
+interface ExpiringDoc { id: string; docType: string; fileName: string; expiryDate: string | null }
+function AvailableNowToggle({ state, onChange }: { state?: { isAvailableNow: boolean; availableNowUntil: string | null }; onChange: () => void }) {
+  const { basic, loading } = useWorkerAccess();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const on = !!state?.isAvailableNow;
   async function turnOff() {
-    setToggling(true);
-    try {
-      await api.patch("/users/me/profile/worker", { isAvailableNow: false });
-      setAvailable(false);
-      setUntil(null);
-    } catch {
-      // the availability page shows error detail; the dashboard card fails silently
-    } finally {
-      setToggling(false);
-    }
+    setBusy(true); setErr(null);
+    try { await api.patch("/users/me/profile/worker", { isAvailableNow: false }); onChange(); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Could not update Available Now"); }
+    finally { setBusy(false); }
   }
-
   return (
-    <Card>
-      <CardContent className="pt-5 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-slate-800">{available ? "🟢 Available Now is ON" : "Available Now"}</p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {loading ? "Loading…"
-              : available ? (until ? `Until ${new Date(until).toLocaleString("en-AU", { timeStyle: "short", dateStyle: "short" })}` : "Visible to requesters until you turn it off or it expires.")
-              : owned ? "Publish immediate, time-limited availability."
-              : "Optional Power Up — let requesters see you're free right now."}
-          </p>
-        </div>
-        {!loading && (available ? (
-          <div className="flex gap-2">
-            <a href="/availability" className="h-7 px-3 rounded-full text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 no-underline inline-flex items-center">Edit</a>
-            <button type="button" onClick={turnOff} disabled={toggling}
-              className="h-7 px-3 rounded-full text-xs font-semibold border border-emerald-300 bg-emerald-50 text-emerald-700">
-              {toggling ? "…" : "Turn off"}
-            </button>
-          </div>
-        ) : owned ? (
-          <a href="/availability" className="h-7 px-3 rounded-full text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 no-underline inline-flex items-center">Turn on</a>
-        ) : (
-          <a href="/subscription" className="h-7 px-3 rounded-full text-xs font-semibold border border-indigo-300 bg-indigo-50 text-indigo-700 no-underline inline-flex items-center whitespace-nowrap">Activate — $24.99</a>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-// Pricing V2 — 10 once-only introductory Connect actions on the free plan. Hidden once on Basic.
-function IntroductoryActionsCard() {
-  const [left, setLeft] = useState<{ remaining: number; limit: number } | null>(null);
-
-  useEffect(() => {
-    Promise.all([
-      api.get<{ allowance: { applies: boolean; remaining: number; limit: number } }>("/subscriptions/me/allowance"),
-      api.get<{ subscriptions: { plan?: { key?: string } }[] }>("/subscriptions/me/all").catch(() => ({ subscriptions: [] })),
-    ])
-      .then(([a, subs]) => {
-        const onBasic = (subs.subscriptions ?? []).some(x => (x.plan?.key ?? "").startsWith("WORKER_BASIC"));
-        if (a.allowance?.applies && !onBasic) setLeft({ remaining: a.allowance.remaining, limit: a.allowance.limit });
-      })
-      .catch(() => {});
-  }, []);
-
-  if (!left) return null;
-  return (
-    <Card>
-      <CardContent className="pt-5">
-        <p className="text-sm font-semibold text-slate-800 m-0">{left.remaining} of {left.limit} left</p>
-        <p className="text-xs text-slate-500 mt-0.5 mb-0">
-          Once-only introductory Connect actions. They never reset or expire.
-          {left.remaining === 0 && " Choose Shiftify Basic or buy a Shift Pass to connect on more shifts."}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-const APP_STATUS_BADGE: Record<string, string> = {
-  INTERESTED:  "bg-blue-100 text-blue-700",
-  SHORTLISTED: "bg-amber-100 text-amber-700",
-  SELECTED:    "bg-emerald-100 text-emerald-700",
-  DECLINED:    "bg-slate-100 text-slate-500",
-  WITHDRAWN:   "bg-slate-100 text-slate-400",
-};
-
-// SW v3.0 connection statuses (Connect Window 3) — no raw enum values on screen.
-const STATUS_LABEL: Record<string, string> = {
-  INTERESTED: "Connected", SHORTLISTED: "Shortlisted", SELECTED: "Awaiting your acceptance",
-  DECLINED: "Not proceeding", WITHDRAWN: "Withdrawn",
-};
-
-// A SELECTED connection only reads "Awaiting your acceptance" while it really is; afterwards it follows the request.
-function connectionLabel(status: string, job?: { status?: string; workerConfirmedAt?: string | null }) {
-  if (status !== "SELECTED" || !job?.status) return STATUS_LABEL[status] ?? status;
-  if (job.status === "CANCELLED") return "Request cancelled";
-  if (job.status === "COMPLETED" || job.status === "CONFIRMED") return "Completed";
-  if (job.status === "IN_PROGRESS") return "In progress";
-  return job.workerConfirmedAt ? "Confirmed" : STATUS_LABEL[status];
-}
-
-function badgePill(status: string, job?: { status?: string; workerConfirmedAt?: string | null }) {
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS_BADGE[status] ?? "bg-slate-100 text-slate-500"}`}>
-      {connectionLabel(status, job)}
-    </span>
-  );
-}
-
-function IndependentWorkerDashboard() {
-  const { user } = useAuth();
-  const [data,    setData]    = useState<WorkerDashboard | null>(null);
-  const [docs,    setDocs]    = useState<ExpiringDoc[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error,   setError]   = useState<string | null>(null);
-
-  useEffect(() => {
-    getDashboard()
-      .then((d) => setData(d as WorkerDashboard))
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-
-    api.get<{ documents: ExpiringDoc[] }>("/users/me/documents")
-      .then((r) => setDocs((r.documents ?? []).filter((d) => d.expiryDate)))
-      .catch(() => setDocs([]));
-  }, []);
-
-  if (!user) return null;
-
-  const expiring = [...docs]
-    .sort((a, b) => new Date(a.expiryDate!).getTime() - new Date(b.expiryDate!).getTime())
-    .slice(0, 5);
-  const unread = data?.stats?.unreadMessages ?? 0;
-
-  const [goal, setGoal] = useState<{ title: string; href: string } | null>(null);
-  useEffect(() => {
-    try { const raw = localStorage.getItem(GOAL_KEY); if (raw) setGoal(JSON.parse(raw)); } catch { /* ignore */ }
-  }, []);
-  const [pendingInvites, setPendingInvites] = useState<number | null>(null);
-  useEffect(() => {
-    api.get<{ invites: { status: string }[] }>("/job-invites")
-      .then((r) => setPendingInvites((r.invites ?? []).filter((i) => i.status === "PENDING").length))
-      .catch(() => setPendingInvites(0));
-  }, []);
-
-  // Window 15 summary + needs-attention come from data the page already has.
-  const apps = data?.allApplications ?? [];
-  const awaiting = apps.filter((a) => a.status === "SELECTED" && a.job.status !== "CANCELLED" && !(a.job as { workerConfirmedAt?: string | null }).workerConfirmedAt && !["COMPLETED", "CONFIRMED", "IN_PROGRESS"].includes(a.job.status));
-  const cancelled = apps.filter((a) => a.status === "SELECTED" && a.job.status === "CANCELLED");
-  const weekAgo = Date.now() - 7 * 86400000;
-  const newConnections = apps.filter((a) => ["INTERESTED", "SHORTLISTED"].includes(a.status) && a.createdAt && new Date(a.createdAt).getTime() >= weekAgo);
-  const expiringSoon = expiring.filter((d) => Math.ceil((new Date(d.expiryDate!).getTime() - Date.now()) / 86400000) <= 30);
-  const nextSupport = data?.upcomingShifts?.[0];
-  const matchedByUrgency = (u: string) => (data?.matchedJobs ?? []).filter((j) => j.urgency === u);
-
-  const summary: { label: string; value: number | string; href: string }[] = [
-    { label: "New matches",           value: loading ? "—" : (data?.stats?.matchedJobs ?? data?.matchedJobs?.length ?? 0), href: "/jobs" },
-    { label: "New connections",       value: loading ? "—" : newConnections.length, href: "/connections/my" },
-    { label: "Awaiting confirmation", value: loading ? "—" : awaiting.length,       href: "/connections/my" },
-    { label: "Confirmed support",     value: loading ? "—" : (data?.stats?.upcomingShifts ?? data?.upcomingShifts?.length ?? 0), href: "/my-support" },
-    { label: "Unread messages",       value: unread,                                 href: "/messages" },
-  ];
-
-  const attention: { key: string; text: string; href: string; cta: string }[] = [
-    ...(pendingInvites ? [{ key: "inv", text: `${pendingInvites} direct invitation${pendingInvites === 1 ? "" : "s"} waiting for your reply`, href: "/job-invites", cta: "View invitations" }] : []),
-    ...newConnections.slice(0, 3).map((a) => ({ key: `nc-${a.applicationId}`, text: `New connection: ${a.job.title}`, href: `/jobs/${a.job.id}`, cta: "View" })),
-    ...awaiting.slice(0, 3).map((a) => ({ key: `aw-${a.applicationId}`, text: `Confirm support: ${a.job.title}`, href: `/jobs/${a.job.id}`, cta: "Review and confirm" })),
-    ...cancelled.slice(0, 3).map((a) => ({ key: `ca-${a.applicationId}`, text: `Request cancelled: ${a.job.title}`, href: `/jobs/${a.job.id}`, cta: "View" })),
-    ...expiringSoon.slice(0, 3).map((d) => ({ key: `doc-${d.id}`, text: `${d.docType.replaceAll("_", " ")} ${new Date(d.expiryDate!).getTime() < Date.now() ? "has expired" : "expires soon"}`, href: "/profile/build?step=9", cta: "Update document" })),
-  ];
-
-  const URGENCY_TABS: { key: string; label: string; value: string }[] = [
-    { key: "rapid", label: "Rapid", value: "RAPID" }, { key: "urgent", label: "Urgent", value: "URGENT" },
-    { key: "last", label: "Last-Minute", value: "LAST_MINUTE" }, { key: "routine", label: "Routine", value: "ROUTINE" },
-  ];
-
-  const tiles: ActionTile[] = [
-    { key: "browse",   icon: Search,       title: "Browse requests",     subtitle: "Rapid, Urgent, Last-Minute and Routine near you", ctaLabel: "Browse requests", href: "/jobs", highlighted: true },
-    { key: "availability", icon: CalendarDays, title: "Update availability", subtitle: "Let requesters see when you are free", ctaLabel: "Update availability", href: "/availability" },
-  ];
-
-  const quickActions: QuickAction[] = [
-    { key: "update-availability", icon: CalendarClock,     label: "Update availability",  href: "/availability" },
-    { key: "applications",        icon: ClipboardList,     label: "My connections",       href: "/connections/my" },
-    { key: "messages",            icon: MessageSquare,     label: unread > 0 ? `Messages (${unread})` : "Messages", href: "/messages" },
-    { key: "profile",             icon: SlidersHorizontal, label: "Update profile",       href: "/profile/build" },
-    { key: "documents",           icon: FileText,          label: "Documents",            href: "/profile/build?step=9" },
-    { key: "live",                icon: Search,            label: "Live Dashboard",       href: "/live-dashboard" },
-    { key: "my-jobs",             icon: Briefcase,         label: "My Jobs",              href: "/jobs/my" },
-    { key: "earnings",            icon: FileText,          label: "Earnings and payment status", href: "/earnings" },
-    { key: "invoices",            icon: FileText,          label: "Invoices",             href: "/invoices" },
-  ];
-
-  return (
-    <div className="container-page space-y-6 py-8">
-      <DashboardHeader
-        name={(user.name || (user as any).username || "there").split(" ")[0]}
-        description="Today's work and your immediate availability."
-      />
-      <SetupBanner />
-
-      {goal && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm">
-          <span className="text-slate-700">You chose to start with: <strong>{goal.title}</strong>.</span>
-          <span className="flex gap-3">
-            <a href={goal.href} className="font-semibold underline">Continue</a>
-            <button type="button" className="text-slate-500 underline" onClick={() => { try { localStorage.removeItem(GOAL_KEY); } catch { /* ignore */ } setGoal(null); }}>Dismiss</button>
-          </span>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Summary">
-        {summary.map((s) => (
-          <a key={s.label} href={s.href} className="rounded-xl border border-slate-200 bg-white px-3 py-3 no-underline hover:bg-slate-50">
-            <p className="m-0 text-xl font-bold text-slate-900">{s.value}</p>
-            <p className="m-0 mt-0.5 text-xs text-slate-500">{s.label}</p>
-          </a>
-        ))}
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#e4e6ed] bg-white px-4 py-3">
+      <Zap className={`h-5 w-5 ${on ? "text-[#008565]" : "text-[#69707e]"}`} strokeWidth={1.7} />
+      <div className="min-w-0 flex-1">
+        <strong className="block text-sm text-[#17181d]">Available Now {on ? "On" : "Off"}</strong>
+        <span className="text-xs text-[#69707e]">
+          {on ? (state?.availableNowUntil ? `Expires ${new Date(state.availableNowUntil).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "Expires automatically")
+            : loading ? "…" : basic ? "Included in Basic. Turn it on when you can start immediately." : "Included in Basic. Choose Basic to turn it on."}
+        </span>
+        {err && <span className="block text-xs text-red-700">{err}</span>}
       </div>
-
-      <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm text-emerald-800 font-medium">
-        💰 0% commission — you keep 100% of every rate you agree with a requester.
-      </div>
-
-      {error && (
-        <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-      )}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* ── Main column ── */}
-        <div className="space-y-6 lg:col-span-2">
-          <ActionTilesCard title="Find your next request" tiles={tiles} />
-
-          <Card>
-            <CardHeader><CardTitle>Needs attention</CardTitle></CardHeader>
-            <CardContent className="py-2">
-              {loading && pendingInvites === null ? (
-                <p className="py-4 text-sm text-slate-400">Loading…</p>
-              ) : !attention.length ? (
-                <p className="py-4 text-sm text-slate-500">Nothing needs your attention right now.</p>
-              ) : (
-                attention.map((x) => (
-                  <DashboardListRow key={x.key} icon={<ClipboardList className="h-5 w-5" />} title={x.text} href={x.href} rightLabel={x.cta} />
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          <DashboardTabCard
-            title="Opportunities for you"
-            tabs={URGENCY_TABS.map((t) => {
-              const list = matchedByUrgency(t.value);
-              return {
-                key: t.key, label: t.label, count: loading ? undefined : list.length,
-                content: loading
-                  ? <p className="py-4 text-sm text-slate-400">Loading…</p>
-                  : !list.length
-                    ? <p className="py-4 text-sm text-slate-500">No {t.label} requests match you right now. <a href={`/jobs?urgency=${t.value}`} className="underline">Browse all {t.label} requests</a>.</p>
-                    : list.slice(0, 5).map((j) => (
-                      <DashboardListRow key={j.id} icon={<Briefcase className="h-5 w-5" />} title={j.title} subtitle={j.suburb}
-                        href={`/jobs/${j.id}`} rightLabel="View" />
-                    )),
-              };
-            })}
-          />
-
-          <Card>
-            <CardHeader><CardTitle>Next confirmed support</CardTitle></CardHeader>
-            <CardContent className="py-2">
-              {loading ? (
-                <p className="py-4 text-sm text-slate-400">Loading…</p>
-              ) : !nextSupport ? (
-                <p className="py-4 text-sm text-slate-500">No confirmed support coming up. Confirmed support appears here once a request is confirmed.</p>
-              ) : (
-                <DashboardListRow icon={<CalendarClock className="h-5 w-5" />} title={nextSupport.title}
-                  subtitle={`${new Date(nextSupport.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "short", timeStyle: "short" })} · ${nextSupport.suburb || "Area on the request"}`}
-                  href="/my-support" rightLabel="Open" />
-              )}
-            </CardContent>
-          </Card>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader><CardTitle>Shortlisted &amp; selected</CardTitle></CardHeader>
-              <CardContent className="py-2">
-                {loading ? (
-                  <p className="py-4 text-sm text-slate-400">Loading…</p>
-                ) : !data?.shortlistedApplications?.length ? (
-                  <p className="py-4 text-sm text-slate-500">Nothing shortlisted yet — keep applying!</p>
-                ) : (
-                  data.shortlistedApplications.slice(0, 5).map((a) => (
-                    <DashboardListRow key={a.applicationId} title={a.job.title} badge={badgePill(a.status, a.job)} />
-                  ))
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader><CardTitle>Recent connections</CardTitle></CardHeader>
-              <CardContent className="py-2">
-                {loading ? (
-                  <p className="py-4 text-sm text-slate-400">Loading…</p>
-                ) : !data?.allApplications?.length ? (
-                  <p className="py-4 text-sm text-slate-500">No connections yet.</p>
-                ) : (
-                  data.allApplications.slice(0, 5).map((a) => (
-                    <DashboardListRow
-                      key={a.applicationId}
-                      title={a.job.title}
-                      subtitle={a.createdAt ? new Date(a.createdAt).toLocaleDateString("en-AU") : undefined}
-                      badge={badgePill(a.status, a.job)}
-                    />
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader><CardTitle>Compliance &amp; document reminders</CardTitle></CardHeader>
-            <CardContent className="py-2">
-              {!expiring.length ? (
-                <p className="py-4 text-sm text-slate-500">No documents with expiry dates on file. Upload your compliance documents to track them here.</p>
-              ) : (
-                expiring.map((d) => {
-                  const daysLeft = Math.ceil((new Date(d.expiryDate!).getTime() - Date.now()) / 86400000);
-                  const expired = daysLeft < 0;
-                  const warn = !expired && daysLeft <= 30;
-                  return (
-                    <DashboardListRow
-                      key={d.id}
-                      title={d.docType.replaceAll("_", " ")}
-                      badge={
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                          expired ? "bg-red-100 text-red-700" : warn ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
-                        }`}>
-                          {expired ? `Expired ${Math.abs(daysLeft)} days ago` : warn ? `Expires in ${daysLeft} days` : `Valid · ${daysLeft} days`}
-                        </span>
-                      }
-                    />
-                  );
-                })
-              )}
-            </CardContent>
-          </Card>
-
-          <LiveShiftboardTeaser />
-        </div>
-
-        {/* ── Right rail ── */}
-        <div className="space-y-6">
-          <IntroductoryActionsCard />
-          <AvailableNowCard state={data?.availableNow} stateLoading={loading} />
-          <QuickActionsPanel actions={quickActions} />
-        </div>
-      </div>
+      {on ? (
+        <span className="pd-buttons"><Link href="/availability?tab=now" className="pd-btn pd-btn-sm">Edit</Link><button type="button" className="pd-btn pd-btn-sm" disabled={busy} onClick={turnOff}>{busy ? "…" : "Turn off"}</button></span>
+      ) : basic ? <Link href="/availability?tab=now" className="pd-btn pd-btn-sm pd-btn-primary">Turn on</Link> : <Link href="/subscription" className="pd-btn pd-btn-sm">View Basic</Link>}
     </div>
   );
 }
 
-// A Provider Team Member is not an independent Support Worker, so they get their own dashboard.
-export default function WorkerDashboard() {
+export default function WorkerDashboardPage() {
   const { user } = useAuth();
-  if (user?.accountType === "MANAGED") return <ManagedWorkerDashboard />;
-  return <IndependentWorkerDashboard />;
+  const [data, setData] = useState<WorkerDashboard | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [docs, setDocs] = useState<ExpiringDoc[]>([]);
+  const [invites, setInvites] = useState<number | null>(null);
+  const [connections, setConnections] = useState<number | null>(null);
+  const [tier, setTier] = useState("");
+  const [reload, setReload] = useState(0);
+  const managed = user?.accountType === "MANAGED";
+
+  useEffect(() => {
+    if (managed) return;
+    getDashboard().then((d) => setData(d as WorkerDashboard)).catch((e) => setError(e instanceof Error ? e.message : "Could not load your dashboard"));
+  }, [managed, reload]);
+  useEffect(() => {
+    if (managed) return;
+    if (DOCUMENT_EXPIRY_NOTICES_ENABLED) {
+      api.get<{ documents: ExpiringDoc[] }>("/users/me/documents").then((r) => {
+        const soon = Date.now() + 30 * 86400000;
+        setDocs((r.documents ?? []).filter((d) => d.expiryDate && new Date(d.expiryDate).getTime() < soon));
+      }).catch(() => {});
+    }
+    api.get<{ invites: { status: string }[] }>("/job-invites").then((r) => setInvites((r.invites ?? []).filter((i) => i.status === "PENDING").length)).catch(() => setInvites(0));
+    api.get<{ jobs: { ownApplicationStatus?: string | null; status: string }[] }>("/jobs/my")
+      .then((r) => setConnections((r.jobs ?? []).filter((j) => ["INTERESTED", "SHORTLISTED"].includes(j.ownApplicationStatus ?? "") && j.status === "OPEN").length))
+      .catch(() => setConnections(0));
+  }, [managed]);
+
+  const matched = useMemo(() => data?.matchedJobs ?? [], [data]);
+  const shown = matched.filter((j) => !tier || j.urgency === tier).slice(0, 5);
+  if (!user) return null;
+  if (managed) return <ManagedWorkerDashboard />;
+
+  const counts = [
+    { n: invites, label: "Invitations", icon: Mail, href: "/job-invites" },
+    { n: connections, label: "Active connections", icon: Link2, href: "/connections/my" },
+    { n: data?.stats?.upcomingShifts ?? null, label: "Upcoming support", icon: CalendarDays, href: "/my-support" },
+    { n: data?.stats?.unreadMessages ?? data?.unreadMessages ?? null, label: "Unread messages", icon: MessageCircle, href: "/messages" },
+  ];
+
+  return (
+    <div className="ws-page pt-6 pd-dash">
+      <p className="m-0 mb-3 text-xs text-[#9095a0]">Independent Support Worker / My Dashboard</p>
+      <div className="pd-page-head">
+        <div><h1>My Dashboard</h1><p className="m-0 mt-2 text-sm text-[#69707e]">Independent Support Worker · Your availability, opportunities and agreed support.</p></div>
+        <div className="min-w-[280px]"><AvailableNowToggle state={data?.availableNow} onChange={() => setReload((n) => n + 1)} /></div>
+      </div>
+      <SetupBanner />
+      <OffersToAnswer />
+      <WorkerAccessStrip />
+      {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {counts.map((c) => (
+          <Link key={c.label} href={c.href} className="pd-stat">
+            <div className="pd-stat-top"><span>{c.label}</span><c.icon /></div>
+            <p className="pd-stat-num">{c.n ?? "–"}</p>
+            <div className="pd-stat-foot"><small>Open list</small><span>↗</span></div>
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section className="pd-panel">
+          <div className="pd-panel-head"><h2>Find your next shift</h2><Link href="/jobs" className="text-sm font-semibold text-[#c91355]">Browse all</Link></div>
+          <div className="p-5 pb-0"><TimingCards value={tier} onChange={setTier} count={(k) => matched.filter((j) => !k || j.urgency === k).length} /></div>
+          {data === null ? <div className="pd-quiet-empty">Loading…</div> : shown.length === 0 ? (
+            <div className="pd-empty"><h3>No matching requests in this timing</h3><p>Browse all requests or set your area and services to see more matches.</p><Link href="/jobs" className="pd-btn pd-btn-primary">Browse requests</Link></div>
+          ) : (
+            <div style={{ padding: "8px 0" }}>
+              {shown.map((j) => (
+                <article key={j.id} className="pd-request-row">
+                  <div><div className="pd-row-title"><TierBadge urgency={j.urgency} /><strong>{categoryLabel(j.category)}</strong></div>
+                    <div className="pd-row-meta"><span><MapPin />{j.suburb}</span><span><CalendarDays />{new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span></div></div>
+                  <div className="pd-row-end"><Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-md">View</Link></div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <div>
+          <section className="pd-panel pd-panel-pad">
+            <MapPin className="h-5 w-5 text-[#c91355]" strokeWidth={1.7} />
+            <h2 className="m-0 mt-2 text-base font-extrabold text-[#17181d]">Nearby shifts</h2>
+            <p className="m-0 mt-1 text-sm text-[#69707e]">Suburb markers only — exact addresses stay protected. Distances are approximate.</p>
+            <div className="pd-buttons mt-3"><Link href="/live-dashboard" className="pd-btn pd-btn-sm pd-btn-primary">Explore map</Link><Link href="/jobs/alerts" className="pd-btn pd-btn-sm">Set area and filters</Link></div>
+          </section>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Needs attention</h2></div>
+            {docs.length === 0 ? <div className="pd-quiet-empty">Nothing needs attention right now.</div> : (
+              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">
+                {docs.map((d) => (
+                  <li key={d.id} className="flex items-center gap-3 px-5 py-3">
+                    <FileWarning className="h-4 w-4 shrink-0 text-[#d77a10]" />
+                    <span className="flex-1 text-sm text-[#17181d]">{d.docType.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())} {d.expiryDate && new Date(d.expiryDate) < new Date() ? "has expired" : "expires soon"}</span>
+                    <Link href="/documents" className="pd-btn pd-btn-sm">Update</Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="pd-panel pd-panel-pad">
+            <Gift className="h-5 w-5 text-[#c91355]" strokeWidth={1.7} />
+            <h2 className="m-0 mt-2 text-base font-extrabold text-[#17181d]">Refer &amp; Earn</h2>
+            <p className="m-0 mt-1 text-sm text-[#69707e]">10 qualifying registrations unlock your next month of Basic free.</p>
+            <Link href="/refer-and-earn" className="pd-btn pd-btn-sm mt-3">Open Refer &amp; Earn</Link>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
 }

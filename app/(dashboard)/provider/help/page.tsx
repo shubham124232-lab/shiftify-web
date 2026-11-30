@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Ticket { id: string; reference: string; subject: string; category: string; impact: string; status: string; createdAt: string }
 
@@ -15,6 +16,7 @@ const STATUS_LABEL: Record<string, string> = { OPEN: "Open", AWAITING_SUPPORT: "
 
 // Provider "Help & Tickets" (approved demo, doc P82): platform-support cases with a record reference.
 export default function ProviderHelpPage() {
+  const { activeRole } = useAuth();
   const [filter, setFilter] = useState("");
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export default function ProviderHelpPage() {
           <div className="pd-panel-head"><h2>Other support</h2></div>
           <div className="pd-panel-body">
             <div className="pd-buttons">
-              <Link href="/provider/settings" className="pd-btn">Account settings</Link>
+              <Link href={activeRole === "PROVIDER" ? "/provider/settings" : "/settings"} className="pd-btn">Account settings</Link>
               <Link href="/help-safety" className="pd-btn">Safety concerns</Link>
             </div>
             <p className="pd-note">Platform-support tickets are separate from support-delivery incident reports.</p>

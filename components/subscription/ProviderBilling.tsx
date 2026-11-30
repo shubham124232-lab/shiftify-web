@@ -22,6 +22,7 @@ interface Capacity {
   branches: { used: number; max: number | null };
 }
 interface HistoryItem { kind: string; label: string; amountAud: number | null; at: string; detail: string }
+interface Quote { listAmountAud: number; discountAud: number; amountDueAud: number; offer: { source: string; code: string; label: string } | null; offerEligiblePlan: boolean; note: string | null }
 
 const isAnnual = (k: string) => k.endsWith("_ANNUAL");
 const stem = (k: string) => k.replace(/_ANNUAL$/, "");
@@ -152,7 +153,7 @@ export function ProviderBilling() {
       <div className="pd-page-head" id="plans">
         <div>
           <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Choose the right organisation capacity</h2>
-          <p>Unlimited genuine Provider posts and responses in every paid plan.</p>
+          <p>Unlimited genuine Provider posts and responses, plus Direct Connect, in every paid plan.</p>
         </div>
         <div className="pd-toggle">
           <button type="button" onClick={() => setAnnual(false)} className={!annual ? "active" : ""}>Monthly</button>
@@ -162,7 +163,8 @@ export function ProviderBilling() {
 
       <div className="pd-plans">
         {orgPlans.map((p) => {
-          const current = base?.plan.key === p.key && !cancelled;
+          // The current plan reads "Manage …" on both the monthly and the annual view.
+          const current = !!base && stem(base.plan.key) === stem(p.key) && !cancelled;
           const recommended = stem(p.key).endsWith("_TEAM");
           const lines = (p.features ?? []).filter((f) => !/^Billed annually/.test(f)).map(planLine).concat(BULLETS);
           return (
@@ -183,7 +185,7 @@ export function ProviderBilling() {
       </div>
 
       <div className="pd-info-banner">
-        More capacity?
+        More capacity
         <a href="mailto:support@shiftify.com.au" className="pd-btn pd-btn-sm">Contact Shiftify</a>
         No public Enterprise plan or separate capacity add-ons.
       </div>
@@ -215,22 +217,32 @@ export function ProviderBilling() {
       <section className="pd-panel">
         <div className="pd-panel-head"><h2>Referral or sales code</h2></div>
         <div className="pd-panel-body">
-          <label className="pd-field">Sales code (optional)
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter your salesperson's code"
+          <label className="pd-field">Code optional
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter a referral or salesperson's code"
               style={{ height: 44, border: "1px solid var(--pd-line)", borderRadius: 8, padding: "0 12px", fontWeight: 400 }} />
           </label>
           <div className="pd-buttons" style={{ marginTop: 12 }}>
-            <button type="button" className="pd-btn" onClick={() => { setError(null); setNotice(null); code.trim() ? setError("Sales codes are not active yet.") : setError("Enter a sales code first."); }}>Apply code</button>
+            <button type="button" className="pd-btn" disabled={busy === "code"} onClick={() => {
+              setError(null); setNotice(null);
+              const monthly = plans.filter((p) => !p.isAddOn && Number(p.amountAud) > 0 && !isAnnual(p.key)).sort((a, b) => Number(a.amountAud) - Number(b.amountAud))[0];
+              if (!code.trim()) { setError("Enter a referral or sales code first."); return; }
+              if (!monthly) { setError("No monthly plan is available right now."); return; }
+              setBusy("code");
+              api.post<{ quote: Quote }>("/subscriptions/quote", { planId: monthly.id, code: code.trim() })
+                .then((r) => setNotice(`${r.quote.offer?.label ?? "Code accepted"}. It will be applied when you choose a monthly plan.`))
+                .catch((e) => setError(e instanceof Error ? e.message : "That code can't be used."))
+                .finally(() => setBusy(null));
+            }}>Apply code</button>
           </div>
-          <p className="pd-small pd-muted" style={{ margin: "12px 0 0" }}>Get 50% off your first monthly subscription payment with an eligible sales code. One code per checkout; it cannot be combined with a referral offer. Annual plans, Shift Passes and Pay-as-you-go are excluded.</p>
+          <p className="pd-small pd-muted" style={{ margin: "12px 0 0" }}>Introductory offers apply only to a new customer’s first monthly subscription. Annual plans, Shift Pass and Pay-as-you-go are excluded. Use one referral or sales code; discounts cannot be combined.</p>
         </div>
       </section>
       </div>
 
       {checkout && (
-        <CheckoutDialog plan={checkout} contact={userName} org={org} onClose={() => setCheckout(null)}
-          onConfirm={async () => {
-            await api.post("/subscriptions/activate", { planId: checkout.id });
+        <CheckoutDialog plan={checkout} contact={userName} org={org} initialCode={code} onClose={() => setCheckout(null)}
+          onConfirm={async (applied) => {
+            await api.post("/subscriptions/activate", { planId: checkout.id, ...(applied ? { code: applied } : {}) });
             setUser({ status: UserStatus.ACTIVE } as never);
             await load();
           }} />
@@ -265,15 +277,34 @@ export function ProviderBilling() {
   );
 }
 
-function CheckoutDialog({ plan, contact, org, onClose, onConfirm }: { plan: ApiPlan; contact: string; org: string | null; onClose: () => void; onConfirm: () => Promise<void> }) {
+function CheckoutDialog({ plan, contact, org, initialCode, onClose, onConfirm }: { plan: ApiPlan; contact: string; org: string | null; initialCode?: string; onClose: () => void; onConfirm: (code: string | null) => Promise<void> }) {
   const [name, setName] = useState(contact);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [outcome, setOutcome] = useState("APPROVED");
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(isAnnual(plan.key) ? "" : (initialCode ?? ""));
   const [done, setDone] = useState(false);
+  // Live price: the automatic referral offer (if any), or the referral/sales code the payer applied.
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [codeMsg, setCodeMsg] = useState<string | null>(null);
   const yearly = isAnnual(plan.key);
+  useEffect(() => {
+    const first = !yearly && initialCode?.trim() ? initialCode.trim() : null;
+    api.post<{ quote: Quote }>("/subscriptions/quote", { planId: plan.id, ...(first ? { code: first } : {}) })
+      .then((r) => { setQuote(r.quote); if (first && r.quote.offer) setAppliedCode(first); })
+      .catch(() => api.post<{ quote: Quote }>("/subscriptions/quote", { planId: plan.id }).then((r) => setQuote(r.quote)).catch(() => setQuote(null)));
+  }, [plan.id, yearly, initialCode]);
+  async function applyCode() {
+    setCodeMsg(null); setErr(null);
+    if (!code.trim()) { setErr("Enter a referral or sales code first."); return; }
+    try {
+      const r = await api.post<{ quote: Quote }>("/subscriptions/quote", { planId: plan.id, code: code.trim() });
+      setQuote(r.quote); setAppliedCode(code.trim()); setCodeMsg(r.quote.offer?.label ?? "Code applied.");
+    } catch (e) { setAppliedCode(null); setErr(e instanceof Error ? e.message : "That code can't be used."); }
+  }
+  const due = quote?.amountDueAud ?? Number(plan.amountAud);
   const start = new Date();
   const renew = new Date(start); renew.setFullYear(start.getFullYear() + (yearly ? 1 : 0)); if (!yearly) renew.setMonth(start.getMonth() + 1);
   const fmt = (d: Date) => d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
@@ -281,7 +312,8 @@ function CheckoutDialog({ plan, contact, org, onClose, onConfirm }: { plan: ApiP
     <ModalShell title="Subscription active" onClose={onClose}>
       <div className="space-y-3 px-6 py-5 text-sm text-slate-600">
         <p className="m-0 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800">{shortName(plan.name)} is now your plan. This was a simulated purchase and nothing was charged.</p>
-        <p className="m-0"><b className="text-slate-900">Receipt:</b> {shortName(plan.name)} · {yearly ? "annual" : "monthly"} · {money(plan.amountAud)} AUD</p>
+        <p className="m-0"><b className="text-slate-900">Receipt:</b> {shortName(plan.name)} · {yearly ? "annual" : "monthly"} · {money(due)} AUD{quote && quote.discountAud > 0 ? ` (${money(quote.discountAud)} off with ${quote.offer?.code})` : ""}</p>
+        {quote && quote.discountAud > 0 && <p className="m-0">Later renewals are charged at the full price of {money(plan.amountAud)}.</p>}
         <p className="m-0"><b className="text-slate-900">Paid through:</b> {fmt(renew)}</p>
         <p className="m-0">Your organisation capacity is available now. Payment does not mark an unverified business as verified.</p>
       </div>
@@ -295,7 +327,11 @@ function CheckoutDialog({ plan, contact, org, onClose, onConfirm }: { plan: ApiP
         <p className="m-0 font-semibold text-slate-900">{shortName(plan.name)} Provider plan · {yearly ? "annual" : "monthly"}</p>
         <div className="rounded-xl border border-brand-100 bg-brand-50/40 px-5 py-4">
           <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total AUD</p>
-          <p className="m-0 mt-1 text-3xl font-extrabold text-slate-900">{money(plan.amountAud)}</p>
+          <p className="m-0 mt-1 text-3xl font-extrabold text-slate-900">{money(due)}</p>
+          {quote && quote.discountAud > 0 && (
+            <p className="m-0 mt-1 text-sm font-semibold text-emerald-700">{quote.offer?.label} · was {money(quote.listAmountAud)}. Renewals at full price.</p>
+          )}
+          {quote?.note && <p className="m-0 mt-1 text-sm text-slate-600">{quote.note}</p>}
           <p className="m-0 mt-1 text-sm text-slate-600">Renews automatically {yearly ? "annually" : "monthly"} at the displayed price. Cancel future renewal at any time; access continues through the paid period.</p>
         </div>
         <div className="grid gap-x-6 gap-y-1 text-sm text-slate-600 sm:grid-cols-2">
@@ -316,9 +352,11 @@ function CheckoutDialog({ plan, contact, org, onClose, onConfirm }: { plan: ApiP
           I authorise this simulated purchase and acknowledge the displayed product, duration and renewal terms.
         </label>
         {!yearly && (
-          <div><label className="text-sm font-semibold text-slate-900">Sales code (optional)</label>
-            <input value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
-            <Button variant="outline" className="mt-2 !h-9 !text-sm" onClick={() => setErr(code.trim() ? "Sales codes are not active yet." : "Enter a sales code first.")}>Apply code</Button></div>
+          <div><label className="text-sm font-semibold text-slate-900">Referral or sales code (optional)</label>
+            <input value={code} onChange={(e) => { setCode(e.target.value); setAppliedCode(null); setCodeMsg(null); }} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+            <Button variant="outline" className="mt-2 !h-9 !text-sm" onClick={() => void applyCode()}>Apply code</Button>
+            {codeMsg && <p className="m-0 mt-2 text-sm text-emerald-700">{codeMsg}</p>}
+            <p className="m-0 mt-2 text-xs text-slate-500">One code per checkout; discounts cannot be combined. Annual plans, Shift Pass and Pay-as-you-go are excluded.</p></div>
         )}
         {err && <p className="m-0 text-sm text-red-600">{err}</p>}
       </div>
@@ -327,7 +365,7 @@ function CheckoutDialog({ plan, contact, org, onClose, onConfirm }: { plan: ApiP
         <Button disabled={!agree || !name.trim() || busy} onClick={async () => {
           setBusy(true); setErr(null);
           if (outcome === "DECLINED") { setErr("Demo payment declined. Your plan was not changed and nothing was charged."); setBusy(false); return; }
-          try { await onConfirm(); setDone(true); } catch (e) { setErr(e instanceof Error ? e.message : "Could not complete the purchase."); setBusy(false); }
+          try { await onConfirm(appliedCode); setDone(true); } catch (e) { setErr(e instanceof Error ? e.message : "Could not complete the purchase."); setBusy(false); }
         }}>{busy ? "Completing…" : "Complete demo purchase"}</Button>
       </div>
     </ModalShell>

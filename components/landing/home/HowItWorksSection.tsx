@@ -7,19 +7,19 @@ import { IconLastMinute, IconRapid, IconRoutine, IconUrgent } from './PremiumIco
    readable on the lane's filled button. */
 const lanes = [
   {
-    key: 'rapid', window: 'Now → 60 min', name: 'Rapid support', Icon: IconRapid,
+    key: 'rapid', window: 'Now → 2 hrs', name: 'Last Min support', Icon: IconRapid,
     accent: 'var(--sf-rapid)', onAccent: '#fff',
-    heading: 'Support needed in the next hour. Post it now.',
+    heading: 'Support needed in the next 2 hours. Post it now.',
     body: 'A short request alerts suitable people who are available now and within your chosen area.',
-    cta: 'Post rapid request',
+    cta: 'Post Last Min request',
     steps: [
-      { title: 'Post your immediate need', desc: 'Flag it as Rapid and it goes out right away.' },
-      { title: 'Nearby workers are notified first', desc: 'Matching narrows to workers who can start within the hour.' },
+      { title: 'Post your immediate need', desc: 'Flag it as Last Min and it goes out right away.' },
+      { title: 'Nearby workers are notified first', desc: 'Matching narrows to workers who can start within 2 hours.' },
       { title: 'Confirm as soon as someone responds', desc: 'Lock in the worker and shift details fast.' },
     ],
   },
   {
-    key: 'urgent', window: '1 – 4 hrs', name: 'Urgent support', Icon: IconUrgent,
+    key: 'urgent', window: '2 – 6 hrs', name: 'Urgent support', Icon: IconUrgent,
     accent: 'var(--sf-urgent)', onAccent: 'var(--sf-ink)',
     heading: 'Need someone later today? Get matched fast.',
     body: 'Your request goes straight to shortlisted workers nearby who can start within the next few hours.',
@@ -31,11 +31,11 @@ const lanes = [
     ],
   },
   {
-    key: 'lastmin', window: '4 – 48 hrs', name: 'Last-minute support', Icon: IconLastMinute,
+    key: 'lastmin', window: '6 – 48 hrs', name: 'Short Notice support', Icon: IconLastMinute,
     accent: 'var(--sf-lastmin)', onAccent: '#fff',
     heading: 'Cover for tomorrow? Lock it in today.',
     body: 'Reoffer a cancelled shift or fill a gap before it turns urgent — matched workers nearby respond within hours.',
-    cta: 'Post last-minute request',
+    cta: 'Post Short Notice request',
     steps: [
       { title: 'Post a cancelled shift or short-notice gap', desc: 'Reoffer it before it turns urgent.' },
       { title: 'Nearby workers see it on the live board', desc: 'Anyone free in that window can respond.' },

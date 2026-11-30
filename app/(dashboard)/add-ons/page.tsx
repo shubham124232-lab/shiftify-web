@@ -4,6 +4,7 @@
 // catalogue), plus Shift Blast SMS, which has no package or price yet.
 
 import { useCallback, useEffect, useState } from "react";
+import { CoordinatorCheckout } from "@/components/subscription/CoordinatorCheckout";
 import { api } from "@/lib/api";
 import {
   WorkspacePage, Panel, Chip, PrimaryButton, OutlineButton, Empty, ErrorNote, BORDER,
@@ -47,6 +48,7 @@ export default function AddOnsPage() {
     .sort((a, b) => Number(/speed/i.test(a.name)) - Number(/speed/i.test(b.name)));
   const annualOf = (p: ApiPlan) => (plans ?? []).find((a) => a.key === `${p.key}_ANNUAL`);
 
+  const [checkoutPlan, setCheckoutPlan] = useState<ApiPlan | null>(null);
   async function add(plan: ApiPlan) {
     setWorking(plan.id); setError(null); setNotice(null);
     try { await api.post("/subscriptions/add-on", { planId: plan.id }); await load(); setNotice(`${plan.name} added.`); }
@@ -73,7 +75,7 @@ export default function AddOnsPage() {
                 <p className="mt-3 text-sm text-[#69707e]">{annual ? `Annual: ${money(annual.amountAud)}. ` : ""}Requires Pro.{c.note}</p>
                 <div className="mt-5">
                   {isOwned ? (/speed/i.test(p.name) ? <OutlineButton href="/find/replacement-desk">Open replacement desk</OutlineButton> : <Chip tone="green">Active</Chip>)
-                    : <PrimaryButton onClick={() => void add(p)} disabled={!hasPro || !!working}>{working === p.id ? "Adding…" : `Add ${c.name}`}</PrimaryButton>}
+                    : <PrimaryButton onClick={() => setCheckoutPlan(p)} disabled={!hasPro || !!working}>{working === p.id ? "Adding…" : `Add ${c.name}`}</PrimaryButton>}
                 </div>
               </section>
             );
@@ -94,6 +96,10 @@ export default function AddOnsPage() {
       </section>
 
       <p className="text-xs text-[#69707e]">Prices shown include GST. Shift Blast has no final package or price. Pro, Growth and Speed are separate subscriptions; an add-on never grants participant authority.</p>
+    {checkoutPlan && (
+        <CoordinatorCheckout plan={checkoutPlan} label={copyOf(checkoutPlan).name} onClose={() => setCheckoutPlan(null)}
+          onDone={(msg) => { setCheckoutPlan(null); setNotice(msg); void load(); }} />
+      )}
     </WorkspacePage>
   );
 }

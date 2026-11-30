@@ -10,6 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UserRole } from "@/lib/types";
 import { RepeatSupportModal } from "@/components/jobs/RepeatSupportModal";
+import { SubTabs } from "@/components/coordinator/workspace-ui";
+import { useCase, PreferencesPanel, NotesPanel, FilesPanel } from "@/components/coordinator/CaseWorkspace";
+
+// SC feature guide (27 Oct 2026): participant case tabs — Overview, Requests, Notes, Files, Permissions.
+const CASE_TABS = ["Overview", "Requests", "Notes", "Files", "Permissions"] as const;
+type CaseTab = (typeof CASE_TABS)[number];
 
 // SC journey Journey 12, PT03 "Participant overview" — a read-focused detail
 // screen sitting between the portfolio list (participants/page.tsx) and the
@@ -53,6 +59,8 @@ interface JobSummary {
 
 export default function ParticipantOverviewPage() {
   const { id } = useParams<{ id: string }>();
+  const [caseTab, setCaseTab] = useState<CaseTab>("Overview");
+  const caseData = useCase(id);
   const searchParams = useSearchParams();
   const router = useRouter();
   const { activeRole } = useAuth();
@@ -148,6 +156,8 @@ export default function ParticipantOverviewPage() {
           <p className="text-sm text-slate-400">Loading…</p>
         ) : (
           <>
+            <SubTabs items={CASE_TABS.map((t) => ({ label: t, active: caseTab === t, onClick: () => setCaseTab(t) }))} />
+            {caseTab === "Overview" && (<>
             <Card>
               <CardHeader><CardTitle>Details</CardTitle></CardHeader>
               <CardContent className="flex flex-col gap-2 text-sm">
@@ -176,7 +186,32 @@ export default function ParticipantOverviewPage() {
               </CardContent>
             </Card>
 
-            {!isManaged && connection && (
+            {caseData.data && <PreferencesPanel participantId={id} data={caseData.data} onChange={caseData.setData} />}
+            {/* SC-PT03 — what the coordinator can manage for this participant. */}
+            <Card>
+              <CardHeader><CardTitle>Manage for {name}</CardTitle></CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                <Link href="/upcoming-support"><Button size="sm" variant="outline">Upcoming confirmed support</Button></Link>
+                <Link href="/jobs/my"><Button size="sm" variant="outline">Recent responses</Button></Link>
+                <Link href="/saved-professionals"><Button size="sm" variant="outline">Saved workers and providers</Button></Link>
+                <Link href="/messages"><Button size="sm" variant="outline">Messages</Button></Link>
+                <Link href="/find"><Button size="sm" variant="outline">Find support</Button></Link>
+              </CardContent>
+            </Card>
+            </>)}
+
+            {caseTab === "Permissions" && isManaged && (
+              <Card>
+                <CardHeader><CardTitle>Permission status</CardTitle></CardHeader>
+                <CardContent className="text-sm text-slate-700">
+                  You hold this managed participant record and recorded the current authority when it was created. Linking an organisation doesn&apos;t imply every permission; keep the authorising person&apos;s details current in Edit.
+                </CardContent>
+              </Card>
+            )}
+            {caseTab === "Permissions" && !isManaged && !connection && (
+              <Card><CardContent className="py-6 text-sm text-slate-500">No connection — no permissions are active.</CardContent></Card>
+            )}
+            {caseTab === "Permissions" && !isManaged && connection && (
               <Card>
                 <CardHeader><CardTitle>Permission status</CardTitle></CardHeader>
                 <CardContent className="flex flex-col gap-2.5">
@@ -228,24 +263,13 @@ export default function ParticipantOverviewPage() {
               </Card>
             )}
 
+            {caseTab === "Requests" && (<>
             <Card>
               <CardHeader><CardTitle>Active requests ({activeJobs.length})</CardTitle></CardHeader>
               <CardContent className="flex flex-col gap-2">
                 {activeJobs.length === 0 ? (
                   <p className="text-sm text-slate-400 m-0">No active requests for this participant right now.</p>
                 ) : activeJobs.map((j) => <JobRow key={j.id} job={j} onRepeat={setRepeatJobId} />)}
-              </CardContent>
-            </Card>
-
-            {/* SC-PT03 — what the coordinator can manage for this participant. */}
-            <Card>
-              <CardHeader><CardTitle>Manage for {name}</CardTitle></CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
-                <Link href="/upcoming-support"><Button size="sm" variant="outline">Upcoming confirmed support</Button></Link>
-                <Link href="/jobs/my"><Button size="sm" variant="outline">Recent responses</Button></Link>
-                <Link href="/saved-professionals"><Button size="sm" variant="outline">Saved workers and providers</Button></Link>
-                <Link href="/messages"><Button size="sm" variant="outline">Messages</Button></Link>
-                <Link href="/find"><Button size="sm" variant="outline">Find support</Button></Link>
               </CardContent>
             </Card>
 
@@ -257,6 +281,13 @@ export default function ParticipantOverviewPage() {
                 ) : pastJobs.slice(0, 10).map((j) => <JobRow key={j.id} job={j} onRepeat={setRepeatJobId} />)}
               </CardContent>
             </Card>
+            </>)}
+
+            {(caseTab === "Notes" || caseTab === "Files") && caseData.error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{caseData.error}</div>
+            )}
+            {caseTab === "Notes" && caseData.data && <NotesPanel participantId={id} data={caseData.data} onChange={caseData.setData} />}
+            {caseTab === "Files" && caseData.data && <FilesPanel participantId={id} data={caseData.data} onChange={caseData.setData} />}
           </>
         )}
       </div>

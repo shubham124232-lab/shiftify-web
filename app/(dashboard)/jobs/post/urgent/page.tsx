@@ -4,7 +4,7 @@
 // documents per role:
 //   Participant → Participant Posting Journeys U-01..U-11
 //   Coordinator → SC Journey SC-P00..P02 (participant + authority first) then SC-U01..U10
-//   Provider    → Provider Journey PR-U01 ("Rapid structure" + broader window, optional alternative
+//   Provider    → Provider Journey PR-U01 ("Last Min structure" + broader window, optional alternative
 //                 times, four-hour deadline) + PR-C01 confirmation
 
 import { useEffect, useState } from "react";
@@ -17,8 +17,7 @@ import {
   ReviewRow, LiveRequestScreen, CheckboxRow, AddressReleaseNotice, ShiftPassPrompt, inp, lbl,
   buildWorkerPreferencesPayload, buildSafetyFlagsPayload, buildFundingPayload, buildSelectedTasksPayload,
   audienceOf, locationOptions, applyPerson, requirementsSummary, safetySummary, fundingSummary,
-  hasRequirementsChoice, hasSafetyChoice, fundingChoiceError, providerContextError, ProviderAuthorityConfirm, ProviderAlternativeTimesField,
-} from "@/components/jobs/post/shared";
+  hasRequirementsChoice, hasSafetyChoice, fundingChoiceError, providerContextError, ProviderAuthorityConfirm, ProviderAlternativeTimesField, stageForKey, fastPostKeys, MoreDetailsPanel, savePostingDefaults, loadPostingDefaults } from "@/components/jobs/post/shared";
 import { getCatalogueCategory } from "@/lib/constants/support-catalogue";
 import {
   EMPTY_PERSON, EMPTY_CATALOGUE, EMPTY_REQUIREMENTS, EMPTY_SAFETY, EMPTY_FUNDING, EMPTY_PROVIDER_CONTEXT, type ProviderContext,
@@ -52,12 +51,18 @@ function UrgentJourneyBase() {
   const isProvider = activeRole === "PROVIDER";
   const audience = audienceOf(isCoordinator, isProvider);
   // A guest who already chose "I need support myself" on /jobs/post is not asked "who" a second time.
+  // Fast posting (client demos, 18 Nov 2026): What → When → Where → Review; optional screens open from "Add more details".
+  const [moreDetails, setMoreDetails] = useState(false);
   const keysAll = isCoordinator ? COORDINATOR_KEYS : BASE_KEYS;
-  const keys = !isAuth && !isCoordinator ? keysAll.filter((k) => k !== "person") : keysAll;
+  const keysFull = !isAuth && !isCoordinator ? keysAll.filter((k) => k !== "person") : keysAll;
+  const keys = fastPostKeys(keysFull, moreDetails, isProvider);
   const TOTAL_STEPS = keys.length;
   const [step, setStep] = useState(0);
   const key = keys[Math.min(step, keys.length - 1)];
-  const goTo = (k: StepKey) => setStep(keys.indexOf(k));
+  const goTo = (k: StepKey) => {
+    if (!keys.includes(k) && keysFull.includes(k)) { setMoreDetails(true); setStep(keysFull.indexOf(k)); return; }
+    setStep(keys.indexOf(k));
+  };
   const [error, setError] = useState<string | null>(null);
   const [shiftPassBlocked, setShiftPassBlocked] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -91,7 +96,14 @@ function UrgentJourneyBase() {
   useEffect(() => {
     if (!isAuth) setGuestRole(loadGuestRole());
     const d = (isAuth ? loadResumableDraft("URGENT", activeRole) : loadGuestDraft("URGENT")) as Record<string, unknown> | null;
-    if (!d) return;
+    if (!d) {
+      const def = loadPostingDefaults();
+      if (def?.suburb) setSuburb(def.suburb);
+      if (def?.state) setState(def.state);
+      if (def?.postcode) setPostcode(def.postcode);
+      if (def?.locationType) setLocationType(def.locationType);
+      return;
+    }
     if (typeof d.startTime === "string") setStartTime(d.startTime);
     if (d.person) setPerson(d.person as PersonReceivingSupport);
     if (d.catalogue) setCatalogue(d.catalogue as CatalogueSelection);
@@ -118,8 +130,8 @@ function UrgentJourneyBase() {
     if ((key === "start" || key === "schedule") && !startTime) return "Choose a start time (more than 2 hours and within 6 hours from now).";
     if (key === "start" || key === "schedule") {
       const m = (new Date(startTime).getTime() - Date.now()) / 60000;
-      if (m <= 120) return "Urgent Support starts more than 2 hours from now. For sooner support, post a Rapid request.";
-      if (m > 360) return "Urgent Support must start within 6 hours. For a later start, post a Last-Minute or Routine request.";
+      if (m <= 120) return "Urgent Support starts more than 2 hours from now. For sooner support, post a Last Min request.";
+      if (m > 360) return "Urgent Support must start within 6 hours. For a later start, post a Short Notice or Routine request.";
     }
     if (key === "schedule" && duration === "OTHER" && !(parseFloat(otherHours) > 0)) return "Enter how long support is needed (in hours).";
     if (key === "person" && isCoordinator && person.who !== "SOMEONE_ELSE" && person.who !== "EXISTING_PARTICIPANT") return "Select who this request is for.";
@@ -211,6 +223,7 @@ function UrgentJourneyBase() {
       clearGuestDraft();
       // PR-R06 — the server saves a Provider request as a draft when minimum verification is incomplete.
       const heldForVerification = !asDraft && res.job.status === "DRAFT";
+      if (!asDraft) savePostingDefaults({ suburb: suburb.trim(), state, postcode, locationType });
       setSubmitted({ id: res.job.id, isDraft: asDraft || heldForVerification, verificationRequired: heldForVerification });
     } catch (err: unknown) {
       if (err instanceof ApiError && err.code === "SUBSCRIPTION_LIMIT") {
@@ -244,6 +257,7 @@ function UrgentJourneyBase() {
 
   return (
     <WizardScreen
+      stage={stageForKey(key)}
       tierLabel="Urgent Support" screenTitle={titles[key]} step={step} total={TOTAL_STEPS}
       error={error} onBack={back} onNext={next}
       belowError={shiftPassBlocked ? (
@@ -323,6 +337,12 @@ function UrgentJourneyBase() {
       {key === "funding" && (isProvider
         ? <ProviderRateStep value={funding} onChange={patch(setFunding, funding)} />
         : <FundingStep value={funding} onChange={patch(setFunding, funding)} audience={audience} />)}
+      {key === "review" && !moreDetails && (
+        <MoreDetailsPanel
+          items={keysFull.filter((k) => !keys.includes(k)).map((k) => ({ key: k, label: titles[k] }))}
+          onOpen={(k) => goTo(k as StepKey)}
+        />
+      )}
       {key === "review" && (
         <div className="space-y-4">
           <div className="bg-slate-50 rounded-xl p-4 divide-y divide-slate-100">

@@ -15,6 +15,7 @@ import { ProviderRespondModal } from "@/components/jobs/ProviderRespondModal";
 import { ApplicationsFlow } from "@/components/provider/ApplicationsFlow";
 import { ReusePostDialog } from "@/components/dashboard/ReusePostDialog";
 import { api } from "@/lib/api";
+import { useBranchWorkspace } from "@/lib/store/branchWorkspace";
 import { getDashboard, type ProviderDashboard, type JobSummary } from "@/lib/api/dashboard";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import {
@@ -81,6 +82,11 @@ function MatchDetails({ why }: { why: string }) {
 export default function ProviderDashboardPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const branchId = useBranchWorkspace((st) => st.branchId);
+  const [branchOpts, setBranchOpts] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    api.get<{ branches: { id: string; name: string }[] }>("/provider-org/branches").then((r) => setBranchOpts(r.branches ?? [])).catch(() => undefined);
+  }, []);
   const [data, setData] = useState<ProviderDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -161,11 +167,17 @@ export default function ProviderDashboardPage() {
 
   const stats = data?.stats;
   const myRequests = data?.myRequests ?? [];
-  const attention = [...myRequests].sort((a, b) => new Date(a.scheduledStartAt).getTime() - new Date(b.scheduledStartAt).getTime()).slice(0, 4);
+  // One list of open requests drives the tile, the board and "Needs your action", so their counts always agree.
+  // A live request whose start time has passed is expired, not open.
+  const openList = past.filter((j) => j.status === "OPEN" && new Date(j.scheduledStartAt).getTime() > Date.now())
+    .sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt));
+  const openSlots = openList.reduce((n, j) => n + Math.max(0, (j.staffing?.workersRequired ?? 1) - (j.staffing?.filled ?? 0)), 0);
+  const attention = past.length > 0 ? openList.slice(0, 4) : [...myRequests].filter((j) => new Date(j.scheduledStartAt).getTime() > Date.now()).sort((a, b) => new Date(a.scheduledStartAt).getTime() - new Date(b.scheduledStartAt).getTime()).slice(0, 4);
   const expiring = data?.expiringSoon ?? [];
   const opportunities = data?.relevantOpportunities ?? [];
   const upcoming = data?.activeShifts ?? [];
   const pipeline = data?.pipeline;
+  const branchName = branchId ? (branchOpts.find((b) => b.id === branchId)?.name ?? null) : null;
   const activity = data?.recentActivity ?? [];
 
   return (
@@ -250,7 +262,7 @@ export default function ProviderDashboardPage() {
 
       {/* Number tiles */}
       <div className="pd-stats">
-        <StatTile label="Open staffing requests" value={stats?.openRequests ?? 0} hint={`${stats?.openRequests ?? 0} unfilled worker slot${(stats?.openRequests ?? 0) === 1 ? "" : "s"}`} href="/jobs/my?filter=open" icon={<Briefcase />} />
+        <StatTile label="Open staffing requests" value={past.length > 0 ? openList.length : (stats?.openRequests ?? 0)} hint={`${past.length > 0 ? openSlots : (stats?.openRequests ?? 0)} unfilled worker slot${(past.length > 0 ? openSlots : (stats?.openRequests ?? 0)) === 1 ? "" : "s"}`} href="/jobs/my?filter=open" icon={<Briefcase />} />
         <StatTile label="Applications to review" value={stats?.newEnquiries ?? 0} hint="For your open requests" href="/jobs/my?filter=applications" icon={<Users />} />
         <StatTile label="Upcoming assignments" value={upcoming.length} hint="View confirmed work" href="/provider/offers-assignments?filter=upcoming" icon={<Calendar />} />
         <StatTile label="New enquiries" value={stats?.newInquiries ?? 0} hint="Awaiting an intake response" href={"/provider/enquiries"} icon={<MessageCircle />} />
@@ -258,7 +270,7 @@ export default function ProviderDashboardPage() {
 
       {/* Your staffing requests: open requests by timing category (approved demo board). */}
       {(() => {
-        const open = past.filter((j) => j.status === "OPEN").sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt));
+        const open = openList;
         const shown = open.filter((j) => !boardTier || j.urgency === boardTier);
         return (
           <section className="pd-panel">
@@ -268,7 +280,7 @@ export default function ProviderDashboardPage() {
             </div>
             <div className="pd-board-body">
               <TimingCards value={boardTier} onChange={setBoardTier} count={(k) => open.filter((j) => !k || j.urgency === k).length} label="Open staffing request timing" />
-              <p className="pd-board-caption">Open requests seeking worker coverage</p>
+              <p className="pd-board-caption">Open requests seeking worker coverage · {branchName ?? "all branches"}</p>
               {shown.length === 0 ? (
                 <div className="pd-quiet-empty text-center">No open staffing requests in this timing category.</div>
               ) : shown.slice(0, 3).map((j) => (
@@ -284,19 +296,29 @@ export default function ProviderDashboardPage() {
         <div className="pd-home-main">
           {/* Needs your attention */}
           <section className="pd-panel">
-            <div className="pd-panel-head"><h2>Needs your attention</h2></div>
+            <div className="pd-panel-head"><h2>Needs your action</h2></div>
             {loading ? (
               <p className="pd-quiet-empty m-0">Loading…</p>
-            ) : attention.length === 0 && expiring.length === 0 ? (
-              <p className="pd-quiet-empty m-0">Nothing needs attention right now.</p>
+            ) : attention.length === 0 && expiring.length === 0 && !(pipeline?.offersToAnswer) ? (
+              <p className="pd-quiet-empty m-0">Nothing needs your action right now.</p>
             ) : (
               <>
+                {(pipeline?.offersToAnswer ?? 0) > 0 && (
+                  <div className="pd-task-row pd-attention-row">
+                    <span className="pd-icon-tile pd-icon-tile-alert"><Clock /></span>
+                    <div>
+                      <strong>{pipeline!.offersToAnswer} offer{pipeline!.offersToAnswer === 1 ? "" : "s"} to answer</strong>
+                      <p>Accept and choose the employee who will attend — that confirms the booking. Offers expire.</p>
+                    </div>
+                    <Link href="/provider/confirmed-starts" className="pd-btn pd-btn-primary">Review offers</Link>
+                  </div>
+                )}
                 {attention.map((j) => (
                   <div key={j.id} className="pd-task-row pd-attention-row">
                     <span className="pd-icon-tile pd-icon-tile-alert"><Clock /></span>
                     <div>
                       <strong>{j.title}</strong>
-                      <p>{`${startsIn(j.scheduledStartAt)} · 1 unfilled slots`}</p>
+                      <p>{`${startsIn(j.scheduledStartAt)} · ${Math.max(0, (j.staffing?.workersRequired ?? 1) - (j.staffing?.filled ?? 0))} unfilled slot${Math.max(0, (j.staffing?.workersRequired ?? 1) - (j.staffing?.filled ?? 0)) === 1 ? "" : "s"}`}</p>
                     </div>
                     <button type="button" className="pd-btn" onClick={() => setReviewJob(j)}>Review applications</button>
                   </div>
@@ -305,10 +327,10 @@ export default function ProviderDashboardPage() {
                   <div className="pd-task-row pd-attention-row">
                     <span className="pd-icon-tile"><Briefcase /></span>
                     <div>
-                      <strong>Documents expiring soon</strong>
+                      <strong>Listings expiring soon</strong>
                       <p>{expiring.map((e) => `${e.label} (${new Date(e.date).toLocaleDateString("en-AU")})`).join(" · ")}</p>
                     </div>
-                    <Link href="/documents" className="pd-btn">Review documents</Link>
+                    <Link href="/provider/listings" className="pd-btn">Review listings</Link>
                   </div>
                 )}
               </>
@@ -364,7 +386,7 @@ export default function ProviderDashboardPage() {
                 <div key={s.id} className="pd-task-row">
                   <div>
                     <strong>{s.title}</strong>
-                    <p>{new Date(s.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}<br />{[s.selectedApplicant?.name, s.suburb].filter(Boolean).join(" · ")}</p>
+                    <p>{new Date(s.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}<br />{[s.selectedApplicant?.name ?? s.assignedWorker?.name, s.suburb].filter(Boolean).join(" · ")}</p>
                   </div>
                   <button type="button" className="pd-btn" onClick={() => setDetail({ id: s.id, own: true })}>View</button>
                 </div>
@@ -376,10 +398,12 @@ export default function ProviderDashboardPage() {
             <div className="pd-panel-head"><h2>Service pipeline</h2></div>
             <div className="pd-pipeline">
               {([
-                ["Awaiting acceptance", pipeline?.awaitingAcceptance ?? 0, "/provider/my-responses"],
-                ["Awaiting intake",     pipeline?.awaitingIntake ?? 0,     "/provider/confirmed-starts"],
-                ["Start confirmed",     pipeline?.startConfirmed ?? 0,     "/provider/confirmed-starts"],
-              ] as const).map(([label, n, href]) => (
+                // The demo shows three steps; "Offers to answer" appears only while an offer is waiting.
+                ...((pipeline?.offersToAnswer ?? 0) > 0 ? [["Offers to answer", pipeline?.offersToAnswer ?? 0, "/provider/confirmed-starts"] as const] : []),
+                ["Awaiting acceptance", pipeline?.awaitingAcceptance ?? 0, "/provider/my-responses"] as const,
+                ["Awaiting intake",     pipeline?.awaitingIntake ?? 0,     "/provider/confirmed-starts"] as const,
+                ["Start confirmed",     pipeline?.startConfirmed ?? 0,     "/provider/confirmed-starts"] as const,
+              ]).map(([label, n, href]) => (
                 <Link key={label} href={href} className="pd-pipeline-step">
                   <span className="pd-pipeline-number">{n}</span>
                   <span>{label}</span>

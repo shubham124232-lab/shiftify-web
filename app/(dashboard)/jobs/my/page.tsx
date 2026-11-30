@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ProviderStaffingRequests } from "@/components/provider/ProviderStaffingRequests";
 import { CoordinatorRequestsResponses } from "@/components/coordinator/pages/RequestsResponses";
+import { ParticipantRequestList } from "@/components/participant/ParticipantRequestList";
 
 interface Job {
   id: string; title: string; category: string; urgency: string;
@@ -18,7 +19,7 @@ interface Job {
 }
 
 const TIER_LABELS: Record<string, string> = {
-  RAPID: "Rapid", URGENT: "Urgent", LAST_MINUTE: "Last-Minute", ROUTINE: "Routine",
+  RAPID: "Last Min", URGENT: "Urgent", LAST_MINUTE: "Short Notice", ROUTINE: "Routine",
 };
 
 // ── Publish draft (owner only) ──────────────────────────────────────────────
@@ -97,6 +98,8 @@ export default function MyJobsPage() {
   if (isProvider) return <ProviderStaffingRequests />;
   // Support Coordinator: the coordinator workspace's Requests & Responses page.
   if (activeRole === "COORDINATOR") return <CoordinatorRequestsResponses />;
+  // Participant workspace (client demo, 5 Nov 2026): request list with timing cards and the ten-stage status filter.
+  if (activeRole === "PARTICIPANT") return <ParticipantRequestList title="My Requests" description="Track the current stage of each support arrangement." showTiming />;
 
   const pageTitle = isWorker ? "My Jobs" : "My Requests";
   const pageDesc  = isProvider

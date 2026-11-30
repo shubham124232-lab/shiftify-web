@@ -86,7 +86,7 @@ export default function AdminPage() {
         {/* GET /admin/stats */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
           <StatCard label="Total Users"           icon={<Users className="h-4 w-4" />} value={dataLoading ? "…" : (stats?.totalUsers            ?? 0)} tone="ok"     />
-          <StatCard label="Pending Verifications" icon={<Clock className="h-4 w-4" />} value={dataLoading ? "…" : (stats?.pendingUsers          ?? 0)} tone="warn"   />
+          <StatCard label="Pending Users" icon={<Clock className="h-4 w-4" />} value={dataLoading ? "…" : (stats?.pendingUsers          ?? 0)} tone="warn"   />
           <StatCard label="Suspended Accounts"    icon={<Ban className="h-4 w-4" />} value={dataLoading ? "…" : (stats?.suspendedUsers        ?? 0)} tone="warn"   />
           <StatCard label="Active Jobs"           icon={<Briefcase className="h-4 w-4" />} value={dataLoading ? "…" : (stats?.activeJobs            ?? 0)}               />
           <StatCard label="Completed Today"       icon={<CheckCircle2 className="h-4 w-4" />} value={dataLoading ? "…" : (stats?.completedToday        ?? 0)} tone="ok"     />
@@ -118,7 +118,7 @@ export default function AdminPage() {
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/users">        <Button variant="outline" size="sm">👤 Users</Button></Link>
           <Link href="/admin/jobs">         <Button variant="outline" size="sm">📋 Listings</Button></Link>
-          <Link href="/admin/verification"> <Button variant="outline" size="sm">✅ Verifications</Button></Link>
+          <Link href="/admin/verification"> <Button variant="outline" size="sm">✅ Suspended Users</Button></Link>
           <Link href="/admin/audit">         <Button variant="outline" size="sm">📜 Audit Logs</Button></Link>
           <Link href="/admin/broadcast">     <Button variant="outline" size="sm">📢 Broadcast</Button></Link>
           <Link href="/admin/subscriptions"> <Button variant="outline" size="sm">💳 Subscriptions</Button></Link>
@@ -208,7 +208,7 @@ export default function AdminPage() {
             { href: "/admin/users",         icon: "👤", label: "Users",         desc: "Manage all accounts"     },
             { href: "/admin/jobs",          icon: "📋", label: "Jobs",          desc: "All load board posts"    },
             { href: "/admin/listings",      icon: "🏠", label: "Listings",      desc: "Provider service/SIL-SDA listings" },
-            { href: "/admin/verification",  icon: "✅", label: "Verifications", desc: "Document review queue"   },
+            { href: "/admin/verification",  icon: "✅", label: "Suspended Users", desc: "Suspended accounts"   },
             { href: "/admin/subscriptions", icon: "💳", label: "Subscriptions", desc: "Manage billing & plans"  },
             { href: "/admin/reports",       icon: "📊", label: "Reports",       desc: "Platform analytics & activity" },
             { href: "/admin/audit",         icon: "📜", label: "Audit Log",     desc: "Platform activity trail" },

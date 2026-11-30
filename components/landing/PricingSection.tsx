@@ -96,11 +96,11 @@ const plans: Plan[] = [
       },
       {
         label: 'Basic', price: '$49.99', period: '/month', color: 'var(--td-pink)', isPrimary: true,
-        features: ['Apply to unlimited jobs', 'Access all job postings', 'Messaging access', 'Show live availability (normal schedule)'],
+        features: ['Unlimited eligible public Connect actions', 'My Schedule and Available Now included', 'Profile discovery and matching notifications', 'Messaging and relevant notifications'],
       },
       {
-        label: '+ Available Now', price: '$24.99', period: 'add-on', color: 'var(--td-pink)',
-        features: ['Mark themselves as "Available Now"', 'Priority in urgent jobs', 'Higher chance of being selected for last-minute shifts'],
+        label: 'Shift Pass', price: '$9.99', period: '/use', color: 'var(--td-pink)',
+        features: ['One extra public Connect after your 10 introductory actions', 'No subscription', 'Not a stored-credit wallet'],
       },
     ],
     footnote: 'Free tier stays free forever. 0% commission — you keep 100% of your pay.',

@@ -1,4 +1,10 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ROLE_WORKSPACES, isWorkspaceRole, roleAreaFor } from "@/lib/constants/role-areas";
 
 interface PageHeaderProps {
   title: string;
@@ -8,6 +14,26 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ title, description, actions, crumb }: PageHeaderProps) {
+  const { user } = useAuth();
+  const pathname = usePathname() ?? "";
+  // Participant / independent Support Worker / Plan Manager workspaces: demo page head with breadcrumb and area tabs.
+  if (isWorkspaceRole(user?.activeRole, user?.accountType === "MANAGED")) {
+    const ws = ROLE_WORKSPACES[user!.activeRole as keyof typeof ROLE_WORKSPACES];
+    const areaLabel = roleAreaFor(user!.activeRole as keyof typeof ROLE_WORKSPACES, pathname)?.label;
+    return (
+      <div className="ws-page pt-6">
+        <p className="m-0 mb-3 text-xs text-[#9095a0]">{crumb ?? `${ws.crumb} / ${areaLabel && areaLabel !== title ? `${areaLabel} / ` : ""}${title}`}</p>
+        <div className="pd-page-head">
+          <div className="min-w-0">
+            <h1>{title}</h1>
+            {description ? <p className="m-0 mt-2 max-w-[760px] text-sm text-[#69707e]">{description}</p> : null}
+          </div>
+          {actions ? <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">{actions}</div> : null}
+          <ProviderAreaTabs />
+        </div>
+      </div>
+    );
+  }
   if (crumb) {
     return (
       <div className="px-8 pt-6">

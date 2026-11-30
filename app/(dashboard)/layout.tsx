@@ -1,5 +1,6 @@
 "use client";
 
+import { EasyReadBoot } from "@/components/a11y/EasyRead";
 import "@/app/provider-demo.css";
 
 import { useEffect } from "react";
@@ -34,16 +35,20 @@ const ROLE_ONLY_AREAS: { prefix: string; roles: string[] }[] = [
   { prefix: "/job-invites",             roles: ["SUPPORT_WORKER", "PROVIDER"] },
   { prefix: "/coordinator-connections", roles: ["COORDINATOR", "PARTICIPANT"] },
   { prefix: "/participants",            roles: ["COORDINATOR"] },
-  { prefix: "/calendar",                roles: ["COORDINATOR"] },
-  { prefix: "/refer-and-earn",          roles: ["COORDINATOR"] },
+  { prefix: "/calendar",                roles: ["COORDINATOR", "PARTICIPANT", "SUPPORT_WORKER", "PLAN_MANAGER"] },
+  { prefix: "/refer-and-earn",          roles: ["COORDINATOR", "SUPPORT_WORKER"] },
   { prefix: "/organisation-team",       roles: ["COORDINATOR"] },
-  { prefix: "/reports",                 roles: ["COORDINATOR"] },
+  { prefix: "/reports",                 roles: ["COORDINATOR", "PLAN_MANAGER"] },
   { prefix: "/add-ons",                 roles: ["COORDINATOR"] },
   { prefix: "/shift-blast",             roles: ["COORDINATOR"] },
   { prefix: "/action-history",          roles: ["COORDINATOR"] },
-  { prefix: "/settings",                roles: ["COORDINATOR"] },
+  { prefix: "/settings",                roles: ["COORDINATOR", "PARTICIPANT", "SUPPORT_WORKER", "PLAN_MANAGER"] },
+  { prefix: "/participant",             roles: ["PARTICIPANT"] },
+  { prefix: "/worker",                  roles: ["SUPPORT_WORKER"] },
+  { prefix: "/pm",                      roles: ["PLAN_MANAGER"] },
   { prefix: "/team",                    roles: ["PROVIDER"] },
-  { prefix: "/provider/help",           roles: ["PROVIDER", "COORDINATOR"] }, // ticket detail is shared with Coordinator Help & Tickets
+  // Help & Tickets is shared: Provider, Coordinator, Participant, independent Support Worker and Plan Manager.
+  { prefix: "/provider/help",           roles: ["PROVIDER", "COORDINATOR", "PARTICIPANT", "SUPPORT_WORKER", "PLAN_MANAGER"] },
   { prefix: "/provider",                roles: ["PROVIDER"] },
 ];
 
@@ -141,7 +146,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Guest on a publicly-exempt page (e.g. /jobs/post) -- render the page with
   // no sidebar/topbar chrome, since there's no logged-in user to show it for.
   if (!loading && (!isAuth || !user) && isPublicExempt) {
-    return <main className="min-h-screen bg-slate-50">{children}</main>;
+    return <main className="min-h-screen bg-slate-50"><EasyReadBoot />{children}</main>;
   }
 
   // Not authenticated and done loading -- render nothing, redirect fires above
@@ -159,6 +164,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="td-theme flex h-screen flex-col" data-active-role={user?.activeRole}>
+      <EasyReadBoot />
       {/* Provider / Coordinator workspace shell: the header spans the full width above the menu and the page. */}
       {workspaceShell && <AppTopbar />}
       <div className="flex min-h-0 flex-1">

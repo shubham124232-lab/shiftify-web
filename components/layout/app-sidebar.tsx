@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { ROLE_DASHBOARD_PATHS } from "@/lib/constants/roles";
 import type { UserRole } from "@/lib/types";
 import { PROVIDER_AREAS, providerAreaFor, type ProviderArea } from "@/lib/constants/provider-areas";
+import { ROLE_WORKSPACES, isWorkspaceRole, roleAreaFor, type WorkspaceRole } from "@/lib/constants/role-areas";
 
 interface NavItem { href: string; label: string; icon: LucideIcon; glyph?: string; areaKey?: string; }
 
@@ -34,6 +35,19 @@ const PROVIDER_AREA_ICONS: Record<string, LucideIcon> = {
 
 const NOTIFICATIONS: NavItem = { href: "/notifications", label: "Notifications", icon: Bell };
 
+// Participant / independent Support Worker / Plan Manager workspace areas (client demos, 5 Nov 2026).
+const ROLE_AREA_ICONS: Record<string, LucideIcon> = {
+  dashboard: LayoutGrid, shiftboard: Zap, requests: ClipboardList, drafts: FileText, find: Search, connections: Link2,
+  support: ShieldCheck, calendar: Calendar, messages: MessageCircle, team: Users, matches: Search, availability: Clock,
+  cases: FolderOpen, referrals: ClipboardList, network: Handshake, profile: User, settings: Settings, help: CircleHelp,
+  membership: CreditCard, organisation: Building2, billing: CreditCard,
+};
+function roleWorkspaceNav(role: WorkspaceRole): RoleNav {
+  const toItem = (a: ProviderArea): NavItem => ({ href: a.href, label: a.label, icon: ROLE_AREA_ICONS[a.key] ?? LayoutGrid, areaKey: a.key });
+  const areas = ROLE_WORKSPACES[role].areas;
+  return { main: areas.filter((a) => !a.account).map(toItem), account: areas.filter((a) => a.account).map(toItem) };
+}
+
 // Role-specific navigation. Each role's menu follows its own latest journey document:
 //   Support Worker      → SW v3.0 (31 Jul)       — "Navigation" table
 //   Support Coordinator → SC Revised (31 Jul)    — "Recommended dashboard navigation"
@@ -42,6 +56,7 @@ const NOTIFICATIONS: NavItem = { href: "/notifications", label: "Notifications",
 // Pages that exist today but are not in a role's documented menu are kept after the
 // documented items, unchanged — what to do with them is an open product decision.
 function navForRole(role: string, managed = false): RoleNav {
+  if (isWorkspaceRole(role, managed)) return roleWorkspaceNav(role);
   const dashHref = ROLE_DASHBOARD_PATHS[role as UserRole] ?? "/admin";
   const dash: NavItem = { href: dashHref, label: "Dashboard", icon: LayoutDashboard };
   const defaultAccount: NavItem[] = [
@@ -187,10 +202,11 @@ export function AppSidebar() {
 
   const isProvider = user?.activeRole === "PROVIDER";
   const isCoordinator = user?.activeRole === "COORDINATOR";
+  const wsRole: WorkspaceRole | null = isWorkspaceRole(user?.activeRole, user?.accountType === "MANAGED") ? (user!.activeRole as WorkspaceRole) : null;
   // Demo: "Account & tools" stays collapsed unless one of its pages is showing.
   const coordAccountOpen = ["/profile", "/organisation-team", "/documents", "/reports", "/subscription", "/add-ons", "/shift-blast", "/action-history", "/notifications", "/help-safety", "/settings"].some((p) => (pathname ?? "").startsWith(p));
   // Provider and Coordinator workspaces share the flat demo menu style.
-  const isWorkspace = isProvider || isCoordinator;
+  const isWorkspace = isProvider || isCoordinator || !!wsRole;
   // The workspace menus are always expanded (demo shell has no collapse control).
   const collapsed = isWorkspace ? false : collapsedPref;
 
@@ -224,7 +240,9 @@ export function AppSidebar() {
     const viewingOwnJob = !!jobId && ownJob?.id === jobId && ownJob.owner;
     const matchesPath = (href: string) => (viewingOwnJob && href === "/jobs/my")
       || pathname === href || (href !== "/" && !!pathname?.startsWith(href + "/"));
-    const providerArea = isProvider ? providerAreaFor(pathname ?? "", viewingOwnJob)?.key : undefined;
+    const providerArea = isProvider ? providerAreaFor(pathname ?? "", viewingOwnJob)?.key
+      : wsRole ? (viewingOwnJob && wsRole !== "SUPPORT_WORKER" ? (wsRole === "PLAN_MANAGER" ? "referrals" : "requests") : roleAreaFor(wsRole, pathname ?? "")?.key)
+      : undefined;
     const isActive = item.areaKey ? item.areaKey === providerArea
       : (viewingOwnJob ? item.href === "/jobs/my" || (matchesPath(item.href) && item.href !== "/jobs") : matchesPath(item.href))
         && ![...nav.main, ...nav.account].some((o) => o.href.length > item.href.length && matchesPath(o.href));
@@ -237,7 +255,7 @@ export function AppSidebar() {
           className={cn(
             "group relative flex items-center px-3 py-2.5 text-sm transition-all duration-150",
             isWorkspace ? "min-h-[44px] gap-[11px] rounded-lg" : "gap-3 rounded-xl font-medium",
-            isProvider && "my-0.5 text-xs leading-[18px]",
+            (isProvider || wsRole) && "my-0.5 text-xs leading-[18px]",
             isActive
               ? isWorkspace
                 ? "bg-[#fff0f5] font-bold text-[#c91355]"
@@ -250,7 +268,7 @@ export function AppSidebar() {
           {item.glyph ? (
             <span className="grid h-[18px] w-[18px] shrink-0 place-items-center text-base leading-none">{item.glyph}</span>
           ) : (
-          <Icon strokeWidth={isProvider ? 1.7 : undefined} className={cn(
+          <Icon strokeWidth={isProvider || wsRole ? 1.7 : undefined} className={cn(
             "h-[18px] w-[18px] shrink-0 transition-colors",
             isActive ? (isWorkspace ? "text-[#c91355]" : "text-white") : isWorkspace ? "text-[#555a68]" : "text-slate-400 group-hover:text-brand-600",
           )} />
@@ -286,8 +304,19 @@ export function AppSidebar() {
             </button>
           )}
         </div>}
-        {isProvider ? <ProviderMenu mobile={mobile} /> : (
+        {isProvider ? <ProviderMenu mobile={mobile} /> : wsRole ? <RoleWorkspaceMenu role={wsRole} mobile={mobile} /> : (
         <nav className={cn("flex flex-1 flex-col justify-between overflow-y-auto", isWorkspace ? "px-3 pb-4 pt-6" : "p-3")}>
+          {isCoordinator && (
+            // Worker Documents sits at the top of the SC menu, above the post action.
+            <Link
+              href="/worker-checks"
+              onClick={mobile ? () => setMobileOpen(false) : undefined}
+              className={cn("mb-2 flex min-h-[36px] items-center gap-2 rounded-lg border px-3.5 py-[8px] text-[13px] font-semibold",
+                pathname?.startsWith("/worker-checks") ? "border-[#c91355] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] text-[#17181d] hover:border-[#c91355]")}
+            >
+              <span aria-hidden="true">◇</span> Worker Documents
+            </Link>
+          )}
           {isCoordinator && (
             <Link
               href="/jobs/post"
@@ -360,6 +389,15 @@ export function AppSidebar() {
     const accountOpen = !!providerAreaFor(pathname ?? "")?.account;
     return (
       <nav className="pd-side flex-1 overflow-y-auto px-3 pb-5 pt-6">
+        {/* Provider demo: Worker Documents sits above Post a Shift, as in the Support Coordinator menu. */}
+        <Link
+          href="/worker-checks"
+          onClick={close}
+          className={cn("mb-2 flex min-h-[36px] items-center gap-2 rounded-lg border px-3.5 py-[8px] text-[13px] font-semibold",
+            pathname?.startsWith("/worker-checks") ? "border-[#c91355] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] text-[#17181d] hover:border-[#c91355]")}
+        >
+          <span aria-hidden="true">◇</span> Worker Documents
+        </Link>
         <div className="pd-side-post">
           <Link href="/jobs/post" onClick={close} className="pd-btn pd-btn-primary w-full">
             <Plus strokeWidth={1.7} /> Post a Shift
@@ -381,6 +419,42 @@ export function AppSidebar() {
           </Link>
           <small>Optional SMS reach</small>
         </div>
+      </nav>
+    );
+  }
+
+  // Participant / Support Worker / Plan Manager menu — same shell as the Provider workspace.
+  function RoleWorkspaceMenu({ role, mobile }: { role: WorkspaceRole; mobile: boolean }) {
+    const close = mobile ? () => setMobileOpen(false) : undefined;
+    const ws = ROLE_WORKSPACES[role];
+    const accountOpen = !!roleAreaFor(role, pathname ?? "")?.account;
+    return (
+      <nav className="pd-side flex-1 overflow-y-auto px-3 pb-5 pt-6">
+        {ws.checks && (
+          <Link href={ws.checks.href} onClick={close}
+            className={cn("mb-2 flex min-h-[36px] items-center gap-2 rounded-lg border px-3.5 py-[8px] text-[13px] font-semibold",
+              pathname?.startsWith(ws.checks.href) ? "border-[#c91355] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] text-[#17181d] hover:border-[#c91355]")}>
+            <span aria-hidden="true">◇</span> {ws.checks.label}
+          </Link>
+        )}
+        {ws.post && (
+          <div className="pd-side-post">
+            <Link href={ws.post.href} onClick={close} className="pd-btn pd-btn-primary w-full">
+              <Plus strokeWidth={1.7} /> {ws.post.label}
+            </Link>
+          </div>
+        )}
+        <p className="pd-side-label">Workspace</p>
+        <ul className="m-0 list-none p-0">
+          {nav.main.map((item) => <NavLink key={item.href + item.label} item={item} onClick={close} />)}
+        </ul>
+        <details key={String(accountOpen)} className="pd-side-tools" open={accountOpen}>
+          <summary><Sun strokeWidth={1.7} /> Account &amp; tools <span>⌄</span></summary>
+          <ul className="m-0 list-none p-0">
+            {nav.account.map((item) => <NavLink key={item.href + item.label} item={item} onClick={close} />)}
+          </ul>
+        </details>
+        <p className="m-0 mt-5 border-t border-[#e4e6ed] px-3 pt-4 text-[11px] leading-relaxed text-slate-500">{ws.footer}</p>
       </nav>
     );
   }

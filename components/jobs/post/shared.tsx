@@ -1,11 +1,12 @@
 "use client";
 
 // Shared UI building blocks for the 4 participant posting journeys
-// (Rapid/Urgent/Last-Minute/Routine). Each journey page composes these the
+// (Last Min/Urgent/Short Notice/Routine). Each journey page composes these the
 // same way the old flat jobs/post/page.tsx composed its own Step1..Step8 —
 // just shared across 4 files instead of duplicated, since all 4 journeys ask
 // nearly the same service/safety/funding/requirements questions.
 
+import { GlossaryTips } from "@/components/a11y/HelpTip";
 import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -167,16 +168,72 @@ export function fundingChoiceError(f: FundingChoice): string | null {
 
 // ─── Wizard shell (progress bar + card + back/continue footer) ────────────────
 
-export function WizardProgress({ step, total, accent }: { step: number; total: number; accent?: string }) {
-  const pct = Math.round(((step + 1) / Math.max(total, 1)) * 100);
+// Posting stages (client demos, 18 Nov 2026): What → When → Where → Review. Optional screens sit under "More details"
+// between Where and Review so the four main stages stay visible.
+export type PostStage = "What" | "When" | "Where" | "More details" | "Review";
+const STAGE_ORDER: PostStage[] = ["What", "When", "Where", "More details", "Review"];
+export function stageForKey(key: string): PostStage {
+  if (["pattern", "person", "purpose", "service", "tasks", "what", "type", "category"].includes(key)) return "What";
+  if (["schedule", "when", "timing", "start", "duration"].includes(key)) return "When";
+  if (["location", "where", "address"].includes(key)) return "Where";
+  if (key === "review") return "Review";
+  return "More details";
+}
+
+// Screens that are optional in the fast posting flow. They're skipped unless the poster opens "Add more details".
+// Providers keep their rate/engagement and response-context screens because staffing requests depend on them.
+export const OPTIONAL_POST_KEYS = ["worker", "prefs", "requirements", "safety", "funding", "fundingType", "rate", "responses", "updates"];
+const PROVIDER_REQUIRED_KEYS = ["funding", "fundingType", "responses"];
+export function fastPostKeys<T extends string>(keys: T[], moreDetails: boolean, isProvider: boolean): T[] {
+  if (moreDetails) return keys;
+  return keys.filter((k) => !OPTIONAL_POST_KEYS.includes(k) || (isProvider && PROVIDER_REQUIRED_KEYS.includes(k)));
+}
+
+/** Review-screen panel listing the optional screens the poster skipped, each one tap away. */
+export function MoreDetailsPanel({ items, onOpen }: { items: { key: string; label: string }[]; onOpen: (key: string) => void }) {
+  if (items.length === 0) return null;
   return (
-    <div className="mb-6" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${total}`}>
-      <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500">
-        <span>Step {step + 1} of {total}</span>
-        <span>{pct}%</span>
+    <details className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <summary className="cursor-pointer text-[16px] font-semibold text-slate-800 min-h-[44px] flex items-center">Add more details (optional)</summary>
+      <p className="m-0 mt-1 mb-3 text-[15px] text-slate-600">
+        You can post now. Adding details such as worker preferences, safety information or funding helps the right people respond.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {items.map((it) => (
+          <button key={it.key} type="button" onClick={() => onOpen(it.key)}
+            className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-4 text-[15px] font-medium text-slate-800 hover:bg-slate-100">
+            + {it.label}
+          </button>
+        ))}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
-        <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: accent ?? "#be185d" }} />
+    </details>
+  );
+}
+
+export function WizardProgress({ step, total, accent, stage }: { step: number; total: number; accent?: string; stage?: PostStage }) {
+  const pct = Math.round(((step + 1) / Math.max(total, 1)) * 100);
+  const at = stage ? STAGE_ORDER.indexOf(stage) : -1;
+  return (
+    <div className="mb-6">
+      {stage && (
+        <ol aria-label="Posting stages" className="m-0 mb-3 flex list-none flex-wrap gap-1.5 p-0">
+          {STAGE_ORDER.map((st, i) => (
+            <li key={st} aria-current={i === at ? "step" : undefined}
+              className={cn("rounded-full px-3 py-1.5 text-[14px] font-semibold",
+                i === at ? "bg-brand-600 text-white" : i < at ? "bg-brand-50 text-brand-700" : "bg-slate-100 text-slate-500")}>
+              {i < at ? "✓ " : ""}{st}{st === "More details" ? " (optional)" : ""}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${total}`}>
+        <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500">
+          <span>Step {step + 1} of {total}</span>
+          <span>{pct}%</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: accent ?? "#be185d" }} />
+        </div>
       </div>
     </div>
   );
@@ -186,7 +243,7 @@ export function WizardProgress({ step, total, accent }: { step: number; total: n
 const LANE_PANELS: { match: string; accent: string; headline: string; sub: string }[] = [
   { match: "rapid",       accent: "#FF2340", headline: "Support in the next 2 hours.",       sub: "Tell us what you need. We’ll show it to matched workers straight away." },
   { match: "urgent",      accent: "#FF8500", headline: "Support in 2 to 6 hours.",              sub: "Tell us what you need. We’ll show it to matched workers while there’s still time." },
-  { match: "last-minute", accent: "#00A06A", headline: "Support in 4 to 48 hours.",             sub: "Tell us what you need. We’ll show it to matched workers on the live board." },
+  { match: "last-minute", accent: "#00A06A", headline: "Support in 6 to 48 hours.",             sub: "Tell us what you need. We’ll show it to matched workers on the live board." },
   { match: "routine",     accent: "#547FC4", headline: "One-time or recurring support.",        sub: "Tell us what you need and when. We’ll show it to matched workers on the live board." },
 ];
 const PANEL_POINTS = [
@@ -258,8 +315,10 @@ export function ModalShell({ title, subtitle, onClose, children, wide }: { title
 }
 
 export function WizardScreen({
-  tierLabel, screenTitle, step, total, error, belowError, children, onBack, onNext, nextLabel, nextDisabled, saving, modal, backAtStart, onSaveDraft,
+  tierLabel, screenTitle, step, total, error, belowError, children, onBack, onNext, nextLabel, nextDisabled, saving, modal, backAtStart, onSaveDraft, stage,
 }: {
+  /** Which of the four posting stages this screen belongs to (What · When · Where · Review). */
+  stage?: PostStage;
   /** Provider popup footer: the demo's "Save draft" button (shown on every step before review). */
   onSaveDraft?: () => void;
   /** Keep Back enabled on the first step (the parent decides where it goes). */
@@ -346,7 +405,8 @@ export function WizardScreen({
       <PageHeader title={tierLabel} description={screenTitle} />
       <div className="mx-auto max-w-3xl px-5 py-6">
         <div className="mx-auto w-full">
-          <WizardProgress step={step} total={total} accent={accent} />
+          <WizardProgress step={step} total={total} accent={accent} stage={stage} />
+          <GlossaryTips text={screenTitle} />
           <p className="mb-4 text-xs text-slate-500">{PANEL_POINTS[1]}.</p>
           {error && !belowError && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
           {belowError && <div className="mb-4">{belowError}</div>}
@@ -799,7 +859,7 @@ export function PersonStep({
 }
 
 // ─── Service category picker (category tiles only) ────────────────────────────
-// Single-select for Rapid/Urgent/Last-Minute (R-03/U-03/L-03); multi-select for
+// Single-select for Last Min/Urgent/Short Notice (R-03/U-03/L-03); multi-select for
 // Routine (O-03, "primary service required; additional services allowed").
 
 export function CategoryPickerStep({
@@ -1066,13 +1126,13 @@ export function RequirementsStep({
   qualificationLabel = "Relevant qualification or participant-specific training",
 }: {
   value: WorkerRequirements; onChange: (v: Partial<WorkerRequirements>) => void; showWorkerChoice?: boolean; audience?: PostingAudience;
-  // Coordinator Last-Minute picks the worker/provider type on its own screen (SC-L06), so "No additional
+  // Coordinator Short Notice picks the worker/provider type on its own screen (SC-L06), so "No additional
   // requirement" must not clear it.
   keepWorkerType?: boolean;
   questionLabel?: string; genderLabel?: string; languageLabel?: string; qualificationLabel?: string;
 }) {
   // SC-R06 / SC-U06 / SC-L07 use one wording and add "Provider rather than individual worker";
-  // the worker/provider choice is the separate SC-L06 screen (Last-Minute) or this checkbox.
+  // the worker/provider choice is the separate SC-L06 screen (Short Notice) or this checkbox.
   const sc = audience === "COORDINATOR";
   const showExtras = audience === "PROVIDER"; // screening checks and qualifications (Provider PR-R03)
   const gl = sc ? "Worker gender essential for personal/privacy/cultural reasons" : genderLabel;
@@ -1627,7 +1687,7 @@ export function LiveRequestScreen({ tier, tierLabel, jobId, isDraft, audience, v
   );
 }
 
-// Rapid/Urgent/Last-Minute store the flat task array; when the service's follow-up questions
+// Last Min/Urgent/Short Notice store the flat task array; when the service's follow-up questions
 // were answered, the same {primaryCategory, categories[]} object Routine uses carries them too,
 // so the answers are not dropped on the way to the database.
 export function buildSelectedTasksPayload(c: CatalogueSelection) {
@@ -1723,4 +1783,70 @@ export function providerRateSummary(f: FundingChoice): string {
     : "Not specified";
   const engagement = f.engagement ? ` · ${f.engagement.charAt(0)}${f.engagement.slice(1).toLowerCase()}` : "";
   return rate + engagement;
+}
+
+// ─── Quick picks (client demos, 18 Nov 2026) ──────────────────────────────────
+// One-tap scheduling shortcuts: Today / Tomorrow / This weekend and common durations.
+
+function ymd(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+export function quickDate(kind: "TODAY" | "TOMORROW" | "WEEKEND"): string {
+  const d = new Date();
+  if (kind === "TOMORROW") d.setDate(d.getDate() + 1);
+  if (kind === "WEEKEND") { const add = (6 - d.getDay() + 7) % 7; d.setDate(d.getDate() + (add === 0 && d.getHours() >= 17 ? 7 : add)); }
+  return ymd(d);
+}
+const DATE_PICKS = [["TODAY", "Today"], ["TOMORROW", "Tomorrow"], ["WEEKEND", "This weekend"]] as const;
+
+function Chip({ active, onClick, children }: { active?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={!!active}
+      className={cn("min-h-[44px] rounded-full border px-4 text-[15px] font-semibold transition-colors",
+        active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
+      {children}
+    </button>
+  );
+}
+
+/** Date chips for a `datetime-local` value (keeps the chosen time, or 9:00 am). */
+export function QuickDateTimeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const time = value.length >= 16 ? value.slice(11, 16) : "09:00";
+  const day = value.slice(0, 10);
+  return (
+    <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Quick date">
+      {DATE_PICKS.map(([k, l]) => { const d = quickDate(k); return <Chip key={k} active={day === d} onClick={() => onChange(`${d}T${time}`)}>{l}</Chip>; })}
+    </div>
+  );
+}
+
+/** Date chips for a `date` value. */
+export function QuickDateChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Quick start date">
+      {DATE_PICKS.map(([k, l]) => { const d = quickDate(k); return <Chip key={k} active={value === d} onClick={() => onChange(d)}>{l}</Chip>; })}
+    </div>
+  );
+}
+
+/** Duration chips (hours as a string, matching the existing inputs). */
+export function QuickDurationChips({ value, onChange, options = [2, 4, 8] }: { value: string; onChange: (v: string) => void; options?: number[] }) {
+  return (
+    <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Quick duration">
+      {options.map((h) => <Chip key={h} active={parseFloat(value) === h} onClick={() => onChange(String(h))}>{h} h</Chip>)}
+    </div>
+  );
+}
+
+// ─── Reusable posting defaults (client demos, 18 Nov 2026) ───────────────────
+// The suburb, state, postcode and location type from the last posted request prefill the next one. Stored only in this
+// browser and never includes the private street address.
+const DEFAULTS_KEY = "shiftify.postingDefaults.v1";
+export interface PostingDefaults { suburb?: string; state?: string; postcode?: string; locationType?: string }
+export function savePostingDefaults(d: PostingDefaults) {
+  try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(d)); } catch { /* storage unavailable */ }
+}
+export function loadPostingDefaults(): PostingDefaults | null {
+  try { const raw = localStorage.getItem(DEFAULTS_KEY); return raw ? (JSON.parse(raw) as PostingDefaults) : null; } catch { return null; }
 }

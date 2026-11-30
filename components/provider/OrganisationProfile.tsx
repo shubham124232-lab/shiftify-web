@@ -77,15 +77,13 @@ export function OrganisationProfile() {
   if (!me) return <div className="pd-workspace"><div className="pd-content"><div className="pd-quiet-empty">Loading…</div></div></div>;
   const p = me.user.providerProfile ?? {};
   const name = p.businessName || "Your organisation";
-  const now = Date.now();
-  const badDocs = docs.some((d) => d.status === "REJECTED" || d.status === "EXPIRED" || (d.expiryDate && new Date(d.expiryDate).getTime() < now));
   const insurance = docs.some((d) => d.docType === "PUBLIC_LIABILITY_INSURANCE");
   const missing = me.marketplace?.missing ?? [];
-  const verified = missing.length === 0 && !badDocs;
+  const verified = missing.length === 0;
   const registered = !!(p.ndisRegistered && p.ndisProviderNumber);
   const onlyPlanLeft = missing.length > 0 && missing.every((m) => /subscription|plan/i.test(m));
-  // Doc P11 statuses: Draft, Pending, Business Verified, NDIS Registration Verified, Action Required, Restricted/Suspended.
-  const statusLabel = me.user.status === "SUSPENDED" ? "Restricted / Suspended" : badDocs ? "Action Required"
+  // Doc P11 statuses: Draft, Pending, Business Verified, NDIS Registration Verified, Restricted/Suspended.
+  const statusLabel = me.user.status === "SUSPENDED" ? "Restricted / Suspended"
     : verified ? (registered ? "NDIS Registration Verified" : "Business Verified") : onlyPlanLeft ? "Pending" : "Draft";
   const badge = registered && verified ? "NDIS Registration Verified" : verified ? "Business Verified" : null;
 
@@ -146,7 +144,7 @@ export function OrganisationProfile() {
       </div>
 
       {dialog === "edit" && <EditProfile p={p} onClose={() => setDialog(null)} onSaved={async (msg) => { setDialog(null); setNotice(msg); await load(); }} />}
-      {dialog === "verify" && <VerificationCentre status={statusLabel} onEdit={() => setDialog("edit")} me={me} p={p} insurance={insurance} badDocs={badDocs} verified={verified} onClose={() => setDialog(null)} />}
+      {dialog === "verify" && <VerificationCentre status={statusLabel} onEdit={() => setDialog("edit")} me={me} p={p} insurance={insurance} verified={verified} onClose={() => setDialog(null)} />}
       {dialog === "public" && <PublicPreview p={p} name={name} badge={badge} onClose={() => setDialog(null)} />}
     </div>
   );
@@ -259,7 +257,7 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 }
 
 // ── Verification centre ──────────────────────────────────────────────────────────────────────────
-function VerificationCentre({ status, onEdit, me, p, insurance, badDocs, verified, onClose }: { status: string; onEdit: () => void; me: Me; p: Profile; insurance: boolean; badDocs: boolean; verified: boolean; onClose: () => void }) {
+function VerificationCentre({ status, onEdit, me, p, insurance, verified, onClose }: { status: string; onEdit: () => void; me: Me; p: Profile; insurance: boolean; verified: boolean; onClose: () => void }) {
   type Preview = "pending" | "correction" | "approval" | null;
   const [preview, setPreview] = useState<Preview>(null);
   const registered = !!(p.ndisRegistered && p.ndisProviderNumber);
@@ -275,7 +273,7 @@ function VerificationCentre({ status, onEdit, me, p, insurance, badDocs, verifie
     if (preview === "approval") return "RECORDED";
     if (preview === "pending") return i < 2 ? "RECORDED" : "PENDING";
     if (preview === "correction") return i === 3 ? "ACTION" : i < 2 ? "RECORDED" : "PENDING";
-    return ok ? "RECORDED" : badDocs && i === 3 ? "ACTION" : "PENDING";
+    return ok ? "RECORDED" : "PENDING";
   };
   const LABEL: Record<Check, string> = { RECORDED: "Recorded", PENDING: "Pending", ACTION: "Action required" };
   const TONE: Record<Check, string> = { RECORDED: "bg-emerald-50 text-emerald-700", PENDING: "bg-amber-50 text-amber-700", ACTION: "bg-red-50 text-red-700" };

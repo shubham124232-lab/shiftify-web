@@ -10,16 +10,16 @@ import { useHomeData } from './useHomeData';
 /* `glow` repeats the token value as a literal so the registered
    --hero-accent property can animate between lanes. */
 const rotatingWords = [
-  { word: 'rapid',     color: 'var(--sf-rapid-core)',   glow: '#FF2340' },
+  { word: 'last min',  color: 'var(--sf-rapid-core)',   glow: '#FF2340' },
   { word: 'urgent',    color: 'var(--sf-urgent-core)',  glow: '#FF8500' },
-  { word: 'last min',  color: 'var(--sf-lastmin-core)', glow: '#00A06A' },
+  { word: 'short notice',  color: 'var(--sf-lastmin-core)', glow: '#00A06A' },
   { word: 'routine',   color: 'var(--sf-routine-core)', glow: '#547FC4' },
 ] as const;
 
 const tabs = [
-  { label: 'Rapid',       board: 'Rapid',       sub: 'Now · 6 hours',   key: 'rapid',   accent: 'var(--sf-rapid)',   urgency: 'RAPID'       },
-  { label: 'Urgent',      board: 'Urgent',      sub: '6 – 48 hours',    key: 'urgent',  accent: 'var(--sf-urgent)',  urgency: 'URGENT'      },
-  { label: 'Last-minute', board: 'Last Minute', sub: '4 – 48 hours',    key: 'lastmin', accent: 'var(--sf-lastmin)', urgency: 'LAST_MINUTE' },
+  { label: 'Last Min',       board: 'Last Min',       sub: 'Now – 2 hours',   key: 'rapid',   accent: 'var(--sf-rapid)',   urgency: 'RAPID'       },
+  { label: 'Urgent',      board: 'Urgent',      sub: '2 – 6 hours',    key: 'urgent',  accent: 'var(--sf-urgent)',  urgency: 'URGENT'      },
+  { label: 'Short Notice', board: 'Short Notice', sub: '6 – 48 hours',    key: 'lastmin', accent: 'var(--sf-lastmin)', urgency: 'LAST_MINUTE' },
   { label: 'Routine',     board: 'Routine',     sub: 'Beyond 48 hours', key: 'routine', accent: 'var(--sf-routine)', urgency: 'ROUTINE'     },
 ] as const;
 

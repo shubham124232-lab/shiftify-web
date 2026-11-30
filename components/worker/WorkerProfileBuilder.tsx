@@ -487,7 +487,7 @@ export function WorkerProfileBuilder() {
 
         {win === 9 && (
           <div className="space-y-5">
-            <p className="text-sm text-slate-600">Add what is relevant to the services you offer. Status shows what you have added — Shiftify does not say a document is verified unless that check has actually happened.</p>
+            <p className="text-sm text-slate-600">Add what is relevant to the services you offer. Status shows what you have added — Shiftify does not verify documents.</p>
             {missing.some((m) => /Upload|Renew/.test(m)) && (
               <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                 Required before you can Connect: {missing.filter((m) => /Upload|Renew/.test(m)).map((m) => m.replace(/ \(Documents page\)/, "")).join("; ")}.

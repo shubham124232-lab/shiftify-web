@@ -1,131 +1,90 @@
 "use client";
 
-import { useEffect, useState } from "react";
+// Plan Manager "Active Referrals" (client guide, 5 Nov 2026): search and status filters; Manage offers Edit,
+// Pause/Resume, Duplicate, Invite professional and Close. Closing a referral never cancels existing service agreements.
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Plus, ClipboardList } from "lucide-react";
+import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { listReferrals, type Referral } from "@/lib/api/pm";
+import { TimingCards, TierBadge } from "@/components/provider/timing";
+import { DISPLAY_CLS, Notice, type PmReferral } from "@/components/pm/pm-shared";
 
-const STATUS_BADGE: Record<string, string> = {
-  DRAFT:       "bg-yellow-100 text-yellow-700",
-  OPEN:        "bg-blue-100 text-blue-700",
-  ASSIGNED:    "bg-indigo-100 text-indigo-700",
-  IN_PROGRESS: "bg-purple-100 text-purple-700",
-  COMPLETED:   "bg-emerald-100 text-emerald-700",
-  CONFIRMED:   "bg-emerald-100 text-emerald-700",
-  CANCELLED:   "bg-slate-100 text-slate-500",
-};
-
-const TABS = ["", "OPEN", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED"] as const;
+const STATUSES = ["Live", "Proposed to participant", "Offer sent", "Connected", "Gap reopened", "Paused", "Draft", "Closed"];
 
 export default function PmReferralsPage() {
-  const [referrals, setReferrals] = useState<Referral[]>([]);
-  const [total, setTotal]         = useState(0);
-  const [page, setPage]           = useState(1);
-  const [status, setStatus]       = useState("");
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState<string | null>(null);
+  const router = useRouter();
+  const [rows, setRows] = useState<PmReferral[] | null>(null);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [tier, setTier] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirmClose, setConfirmClose] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  useEffect(() => {
-    setLoading(true);
-    listReferrals({ page, limit: 20, status: status || undefined })
-      .then((r) => { setReferrals(r.referrals); setTotal(r.total); })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load referrals"))
-      .finally(() => setLoading(false));
-  }, [page, status]);
+  const load = () => api.get<{ referrals: PmReferral[] }>("/pm/workspace/referrals").then((r) => setRows(r.referrals ?? [])).catch((e) => { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not load referrals" }); setRows([]); });
+  useEffect(() => { void load(); }, []);
 
+  async function act(id: string, kind: "pause" | "resume" | "duplicate" | "cancel") {
+    setBusy(`${kind}:${id}`); setMsg(null);
+    try {
+      if (kind === "duplicate") { const r = await api.post<{ job: { id: string } }>(`/jobs/${id}/duplicate`, {}); router.push(`/jobs/${r.job.id}`); return; }
+      await api.patch(`/jobs/${id}/${kind}`, kind === "cancel" ? { reasonCategory: "OTHER", reason: "Referral closed by the Plan Manager" } : {});
+      setMsg({ ok: true, text: { pause: "Referral paused. Existing responses stay available.", resume: "Referral resumed.", cancel: "Referral closed. Existing service agreements are not cancelled." }[kind] });
+      setConfirmClose(null);
+      await load();
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "That action failed" }); }
+    finally { setBusy(null); }
+  }
+
+  const needle = q.trim().toLowerCase();
+  const base = useMemo(() => (rows ?? []).filter((r) => (!status || r.display === status) && (!needle || r.title.toLowerCase().includes(needle) || (r.participantShort ?? "").toLowerCase().includes(needle) || r.suburb.toLowerCase().includes(needle))), [rows, status, needle]);
+  const shown = base.filter((r) => !tier || r.urgency === tier);
   return (
     <>
-      <PageHeader
-        title="My Referrals"
-        description="Support requests you have posted on behalf of participants."
-        actions={
-          <div className="flex gap-2">
-            <Link href="/referrals/post"><Button size="sm">Post Referral</Button></Link>
-            <Link href="/load-board"><Button variant="outline" size="sm">Browse Load Board</Button></Link>
+      <PageHeader title="Active Referrals" description="Authorised open referrals and their provider options. Timing follows the start time, not any paid feature."
+        actions={<Link href="/referrals/post" className="pd-btn pd-btn-primary"><Plus />Post Referral Request</Link>} />
+      <div className="ws-page">
+        <Notice msg={msg} />
+        <TimingCards value={tier} onChange={setTier} count={(k) => base.filter((r) => !k || r.urgency === k).length} />
+        <section className="pd-panel">
+          <div className="pd-toolbar">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search referral, participant or suburb" aria-label="Search referrals" />
+            <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status"><option value="">All statuses</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
           </div>
-        }
-      />
-      <div className="container-page py-8 space-y-6">
-        {error && (
-          <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
-        )}
-
-        {/* Status tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {TABS.map((t) => (
-            <button
-              key={t || "ALL"}
-              type="button"
-              onClick={() => { setStatus(t); setPage(1); }}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${
-                status === t
-                  ? "border-indigo-300 bg-indigo-50 text-indigo-700"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              {t ? t.replaceAll("_", " ") : "All"}
-            </button>
-          ))}
-        </div>
-
-        <Card>
-          <CardContent className="p-0">
-            {loading ? (
-              <p className="px-6 py-10 text-sm text-slate-400 text-center">Loading referrals…</p>
-            ) : !referrals.length ? (
-              <p className="px-6 py-10 text-sm text-slate-500 text-center">
-                No referrals{status ? ` with status ${status}` : " posted yet"}.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-medium text-slate-600">Title</th>
-                      <th className="px-4 py-3 text-left font-medium text-slate-600">Participant</th>
-                      <th className="px-4 py-3 text-left font-medium text-slate-600">Category</th>
-                      <th className="px-4 py-3 text-left font-medium text-slate-600">Scheduled</th>
-                      <th className="px-4 py-3 text-left font-medium text-slate-600">Applicants</th>
-                      <th className="px-4 py-3 text-left font-medium text-slate-600">Status</th>
-                      <th className="px-4 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {referrals.map((r) => (
-                      <tr key={r.id}>
-                        <td className="px-4 py-3 font-medium text-slate-900">{r.title}</td>
-                        <td className="px-4 py-3 text-slate-500">{r.forParticipant?.name ?? "—"}</td>
-                        <td className="px-4 py-3 text-slate-500">{r.category.replaceAll("_", " ")}</td>
-                        <td className="px-4 py-3 text-slate-500">
-                          {new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
-                        </td>
-                        <td className="px-4 py-3">{r._count.applications}</td>
-                        <td className="px-4 py-3">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_BADGE[r.status] ?? "bg-slate-100 text-slate-500"}`}>
-                            {r.status.replaceAll("_", " ")}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <Link href={`/jobs/${r.id}`}><Button variant="ghost" size="sm">View</Button></Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-500">{total} referral{total === 1 ? "" : "s"}</span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
-            <Button variant="outline" size="sm" disabled={page * 20 >= total} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        </div>
+          <div className="pd-panel-head"><h2>Referrals</h2></div>
+          {rows === null ? <div className="pd-quiet-empty">Loading…</div> : shown.length === 0 ? (
+            <div className="pd-empty"><ClipboardList /><h3>No referrals in this view</h3><p>Post a referral under current participant authority and an active Basic plan.</p></div>
+          ) : (
+            <div style={{ padding: "8px 0" }}>
+              {shown.map((r) => (
+                <article key={r.id} className="pd-request-row">
+                  <div>
+                    <div className="pd-row-title"><TierBadge urgency={r.urgency} /><strong>{r.title}</strong><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span>{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
+                    <div className="pd-row-meta">
+                      {r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span>
+                      <span>{new Date(r.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                      <span>{r.responses} response{r.responses === 1 ? "" : "s"}{r.newResponses ? ` · ${r.newResponses} new` : ""}</span>
+                    </div>
+                  </div>
+                  <div className="pd-row-end"><div className="pd-buttons">
+                    <Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link>
+                    {r.responses > 0 && <Link href={`/pm/responses?referral=${r.id}`} className="pd-btn pd-btn-sm">Responses</Link>}
+                    {r.status === "OPEN" && (r.paused
+                      ? <button type="button" className="pd-btn pd-btn-sm" disabled={busy !== null} onClick={() => act(r.id, "resume")}>Resume</button>
+                      : <button type="button" className="pd-btn pd-btn-sm" disabled={busy !== null} onClick={() => act(r.id, "pause")}>Pause</button>)}
+                    <button type="button" className="pd-btn pd-btn-sm" disabled={busy !== null} onClick={() => act(r.id, "duplicate")}>Duplicate</button>
+                    {r.status === "OPEN" && <Link href={`/workers/available?forJobId=${r.id}`} className="pd-btn pd-btn-sm">Send direct offer</Link>}
+                    {["OPEN", "DRAFT"].includes(r.status) && (confirmClose === r.id
+                      ? <><button type="button" className="pd-btn pd-btn-sm" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy !== null} onClick={() => act(r.id, "cancel")}>Yes, close</button><button type="button" className="pd-btn pd-btn-sm" onClick={() => setConfirmClose(null)}>Keep</button></>
+                      : <button type="button" className="pd-btn pd-btn-sm" onClick={() => setConfirmClose(r.id)}>Close</button>)}
+                  </div></div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </>
   );

@@ -5,6 +5,8 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
+import { UserRole } from "@/lib/types";
 import {
   WorkspacePage, Panel, Chip, Empty, ErrorNote, OutlineButton, PrimaryButton, BORDER,
 } from "@/components/coordinator/workspace-ui";
@@ -12,7 +14,7 @@ import {
 interface Referral { id: string; name: string; role: string; status: "PENDING" | "QUALIFIED" | "NOT_ELIGIBLE"; reason: string | null; createdAt: string }
 interface Data {
   eligible: boolean; ineligibleReason: string | null; code: string; target: number; qualified: number;
-  rewardUnlocked: boolean; rewardCovers: string | null; referrals: Referral[];
+  progress?: number; rewardUnlocked: boolean; rewardCovers: string | null; rewardNote?: string | null; referrals: Referral[];
 }
 
 const STATUS: Record<Referral["status"], { label: string; tone: "amber" | "green" | "slate" }> = {
@@ -22,6 +24,9 @@ const STATUS: Record<Referral["status"], { label: string; tone: "amber" | "green
 };
 
 export default function CoordinatorReferAndEarnPage() {
+  const { activeRole } = useAuth();
+  // Support Worker guide (5 Nov 2026): the same combined counter, but the reward is the next month of Basic free.
+  const PLAN = activeRole === "SUPPORT_WORKER" ? "Basic" : "Pro";
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
@@ -35,33 +40,37 @@ export default function CoordinatorReferAndEarnPage() {
     if (!data) return;
     try { await navigator.clipboard.writeText(kind === "code" ? data.code : link); setCopied(kind); setTimeout(() => setCopied(null), 1800); } catch { setError("Could not copy. Select the text and copy it manually."); }
   }
-  const remaining = data ? Math.max(0, data.target - data.qualified) : 0;
+  // Counter toward the next free month; each block of 10 qualifying registrations unlocks one.
+  const towards = data ? (data.progress ?? Math.min(data.qualified, data.target)) : 0;
+  const remaining = data ? Math.max(0, data.target - towards) : 0;
 
   return (
     <WorkspacePage title="Refer & Earn" description="Help more independent professionals join Shiftify.">
       {error && <ErrorNote>{error}</ErrorNote>}
       {!data ? (!error && <Empty>Loading…</Empty>) : !data.eligible ? (
         <Panel title="Refer & Earn is for subscribers">
-          <p className="m-0 text-sm text-slate-600">Activate Pro to earn referral rewards. Free, Shift Pass and pay-as-you-go users do not earn rewards.</p>
-          <PrimaryButton href="/subscription" className="mt-4">View Pro subscription</PrimaryButton>
+          <p className="m-0 text-sm text-slate-600">Activate {PLAN} to earn referral rewards. Free, Shift Pass and pay-as-you-go users do not earn rewards.</p>
+          <PrimaryButton href="/subscription" className="mt-4">View {PLAN} {activeRole === UserRole.COORDINATOR ? "subscription" : "membership"}</PrimaryButton>
         </Panel>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-[22px] md:grid-cols-2">
-            <Panel title={data.rewardUnlocked ? "Your free Pro month is unlocked" : `Invite ${data.target} professionals. Get your next Pro month free.`}>
+            <Panel title={data.rewardUnlocked ? `Next month of ${PLAN} free unlocked` : `Invite ${data.target} professionals. Get your next month of ${PLAN} free.`}>
               <p className="text-sm text-slate-600">One combined counter across Providers, Independent Support Workers and Support Coordinators.</p>
               <p className="mt-4 flex items-baseline gap-2">
-                <span className="text-[30px] font-extrabold leading-none text-[#17181d]">{data.qualified}</span>
+                <span className="text-[30px] font-extrabold leading-none text-[#17181d]">{data.rewardUnlocked ? data.target : towards}</span>
                 <span className="text-sm font-semibold text-slate-500">/ {data.target} qualifying registrations</span>
               </p>
               <div className="mt-3 h-1 w-full max-w-md rounded-full bg-slate-100">
-                <div className="h-1 rounded-full bg-brand-600" style={{ width: `${Math.min(100, (data.qualified / Math.max(1, data.target)) * 100)}%` }} />
+                <div className="h-1 rounded-full bg-brand-600" style={{ width: `${data.rewardUnlocked ? 100 : Math.min(100, (towards / Math.max(1, data.target)) * 100)}%` }} />
               </div>
               <p className="mt-3 text-sm text-slate-800">
                 {data.rewardUnlocked
-                  ? `Reward recorded for your next eligible Pro monthly renewal${data.rewardCovers ? `, covering the billing cycle after ${new Date(data.rewardCovers).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : ""}.`
-                  : `${remaining} more qualifying registration${remaining === 1 ? "" : "s"} to unlock your next month free.`}
+                  ? `Reward recorded for your next eligible ${PLAN} monthly renewal${data.rewardCovers ? `, covering the billing cycle after ${new Date(data.rewardCovers).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : ""}.`
+                  : `${towards} / ${data.target} qualifying referrals — ${remaining} more to unlock your next month of ${PLAN} free.`}
               </p>
+              {data.rewardNote && <p className="mt-2 text-xs text-amber-700">{data.rewardNote}</p>}
+              <p className="mt-2 text-xs text-slate-500">The reward is one free month of {PLAN}, up to $49.99. Add-ons are billed separately. No cash payout, and an upgrade doesn&apos;t increase the reward.</p>
               <p className="mt-2 text-xs text-slate-500">A registration counts after contact verification and profile completion. No subscription purchase is required to count.</p>
             </Panel>
             <Panel title="Your referral code">

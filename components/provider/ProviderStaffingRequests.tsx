@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { ApplicationsFlow } from "@/components/provider/ApplicationsFlow";
 import { RequestDetailDialog, NearbyRequestsDialog } from "@/components/provider/RequestDialogs";
 import { PostShiftDialog } from "@/components/provider/DashboardDialogs";
-import type { JobSummary } from "@/lib/api/dashboard";
+import type { JobSummary, StaffingSummary, StaffingDisplayStatus } from "@/lib/api/dashboard";
 import { cn } from "@/lib/utils";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { TimingCards, TierBadge, tierFor, laneSlug } from "@/components/provider/timing";
@@ -20,16 +20,25 @@ export interface StaffingRow extends JobSummary {
 }
 
 
-// Demo status list -> our stored job statuses (there is no stored Paused/Expired state yet, so those two show nothing).
-const STATUS_OPTIONS: { value: string; label: string; match: (s: string) => boolean }[] = [
+// Demo status list. The backend derives `staffing.displayStatus` (paused, internal-only, expired, confirmed only once
+// every slot is confirmed); the fallback covers rows without it.
+export function displayStatusOf(j: { status: string; scheduledStartAt: string; staffing?: StaffingSummary | null }): StaffingDisplayStatus {
+  if (j.staffing?.displayStatus) return j.staffing.displayStatus;
+  if (j.status === "DRAFT") return "Draft";
+  if (j.status === "CANCELLED") return "Cancelled";
+  if (["COMPLETED", "CONFIRMED"].includes(j.status)) return "Filled";
+  if (j.status === "IN_PROGRESS") return "Confirmed";
+  return new Date(j.scheduledStartAt).getTime() <= Date.now() ? "Expired" : "Live";
+}
+const STATUS_OPTIONS: { value: string; label: string; match: (s: StaffingDisplayStatus) => boolean }[] = [
   { value: "",          label: "All",       match: () => true },
-  { value: "LIVE",      label: "Live",      match: (s) => s === "OPEN" },
-  { value: "DRAFT",     label: "Draft",     match: (s) => s === "DRAFT" },
-  { value: "CONFIRMED", label: "Confirmed", match: (s) => ["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(s) },
-  { value: "PAUSED",    label: "Paused",    match: () => false },
-  { value: "FILLED",    label: "Filled",    match: (s) => s === "COMPLETED" },
-  { value: "CANCELLED", label: "Cancelled", match: (s) => s === "CANCELLED" },
-  { value: "EXPIRED",   label: "Expired",   match: () => false },
+  { value: "LIVE",      label: "Live",      match: (s) => s === "Live" || s === "Internal" },
+  { value: "DRAFT",     label: "Draft",     match: (s) => s === "Draft" },
+  { value: "CONFIRMED", label: "Confirmed", match: (s) => s === "Confirmed" },
+  { value: "PAUSED",    label: "Paused",    match: (s) => s === "Paused" },
+  { value: "FILLED",    label: "Filled",    match: (s) => s === "Filled" },
+  { value: "CANCELLED", label: "Cancelled", match: (s) => s === "Cancelled" },
+  { value: "EXPIRED",   label: "Expired",   match: (s) => s === "Expired" },
 ];
 
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
@@ -49,11 +58,13 @@ export function ProviderStaffingRequests() {
   const [mapOpen, setMapOpen] = useState(false);
   const [posting, setPosting] = useState(false);
 
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     api.get<{ jobs: StaffingRow[] }>("/jobs/my")
       .then((r) => setJobs(r.jobs ?? []))
       .catch((e) => { setError(e instanceof Error ? e.message : "Could not load staffing requests"); setJobs([]); });
-  }, []);
+  }, [reloadKey]);
+  const refresh = () => setReloadKey((n) => n + 1);
 
   const base = useMemo(() => {
     const all = jobs ?? [];
@@ -67,7 +78,7 @@ export function ProviderStaffingRequests() {
   const needle = q.trim().toLowerCase();
   const rows = base
     .filter((j) => !tier || j.urgency === tier)
-    .filter((j) => matchStatus.match(j.status))
+    .filter((j) => matchStatus.match(displayStatusOf(j)))
     .filter((j) => !needle || `${j.title} ${j.suburb} ${j.category}`.toLowerCase().includes(needle));
 
   const bannerText = dashFilter === "open" ? "open internal and external staffing requests"
@@ -116,10 +127,14 @@ export function ProviderStaffingRequests() {
         ))}
         <div style={{ height: 8 }} />
         <p className="pd-privacy m-0"><ShieldCheck />Applications and confirmations remain accessible after a plan or introductory allowance ends.</p>
+        <div className="pd-buttons" style={{ padding: "12px 0 4px" }}>
+          <Link href="/workers/available" className="pd-btn">Approach a worker</Link>
+          <Link href="/provider/offers-assignments" className="pd-btn pd-btn-primary">Send direct offer</Link>
+        </div>
       </section>
 
-      {review && <ApplicationsFlow job={review} start="manage" onClose={() => setReview(null)} onViewDetails={() => { const id = review.id; setReview(null); setDetail(id); }} />}
-      {detail && <RequestDetailDialog jobId={detail} own onClose={() => setDetail(null)} />}
+      {review && <ApplicationsFlow job={review} start="manage" onClose={() => { setReview(null); refresh(); }} onViewDetails={() => { const id = review.id; setReview(null); setDetail(id); }} />}
+      {detail && <RequestDetailDialog jobId={detail} own onClose={() => { setDetail(null); refresh(); }} />}
       {posting && <PostShiftDialog onClose={() => { setPosting(false); api.get<{ jobs: StaffingRow[] }>("/jobs/my").then((r) => setJobs(r.jobs ?? [])).catch(() => undefined); }} />}
       {mapOpen && <NearbyRequestsDialog requests={rows} onClose={() => setMapOpen(false)} onOpen={(id) => { setMapOpen(false); setDetail(id); }} />}
       </div>
@@ -128,10 +143,11 @@ export function ProviderStaffingRequests() {
 }
 
 // One staffing request row (timing bar, badge, place, time, applications, rate) — shared with the dashboard board.
-export function StaffingRequestRow({ job: j, onView, onManage }: { job: StaffingRow; onView: () => void; onManage: () => void }) {
+export function StaffingRequestRow({ job: j, onManage }: { job: StaffingRow; onView?: () => void; onManage: () => void }) {
   const t = tierFor(j.urgency);
-  const confirmed = ["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(j.status);
+  const ds = displayStatusOf(j);
   const apps = j._count?.applications ?? 0;
+  const slots = j.staffing;
   const rate = j.budgetPerHour != null && j.budgetPerHour !== "" ? Number(j.budgetPerHour) : null;
   return (
     <article className="pd-request-row" data-urgency={laneSlug(t.key)}>
@@ -139,20 +155,21 @@ export function StaffingRequestRow({ job: j, onView, onManage }: { job: Staffing
         <div className="pd-row-title">
           <TierBadge urgency={t.key} />
           <strong>{j.title}</strong>
-          {confirmed && <span className="pd-badge pd-badge-green">Confirmed</span>}
-          {j.status === "DRAFT" && <span className="pd-badge">Draft</span>}
+          {ds !== "Live" && <span className={`pd-badge${ds === "Confirmed" ? " pd-badge-green" : ""}`}>{ds}</span>}
         </div>
         <div className="pd-row-meta">
           <span><MapPin />{j.suburb}</span>
           <span><CalendarDays />{fmtDay(j.scheduledStartAt)} · {fmtTime(j.scheduledStartAt)}{j.scheduledEndAt ? `–${fmtTime(j.scheduledEndAt)}` : ""}</span>
           <span><Users />{apps} application{apps === 1 ? "" : "s"}</span>
+          {slots && slots.workersRequired > 1 && <span>{slots.filled}/{slots.workersRequired} filled</span>}
+          {slots && slots.offersAccepted > 0 && <span className="font-semibold text-[#c91355]">{slots.offersAccepted} to confirm</span>}
         </div>
       </div>
       <div className="pd-row-end">
         {rate !== null && <strong>${rate.toFixed(2)}/hr</strong>}
         <div className="pd-buttons">
-          <button type="button" className="pd-btn pd-btn-md" onClick={onView}>View request</button>
-          {!confirmed && <button type="button" className="pd-btn pd-btn-md pd-btn-primary" onClick={onManage}>Manage</button>}
+          {/* Provider demo: one "Manage shift" button; the manage dialog links to the full details. */}
+          <button type="button" className="pd-btn pd-btn-md pd-btn-primary" onClick={onManage}>Manage shift</button>
         </div>
       </div>
     </article>

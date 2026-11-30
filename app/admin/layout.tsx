@@ -14,6 +14,7 @@ const ADMIN_NAV = [
   { href: "/admin/verification",     label: "Suspended Users" },
   { href: "/admin/jobs",             label: "Jobs" },
   { href: "/admin/subscriptions",    label: "Subscriptions" },
+  { href: "/admin/sales-codes",      label: "Sales Codes" },
   { href: "/admin/broadcast",        label: "Notifications", superAdminOnly: true },
   { href: "/admin/reports",          label: "Reports" },
   { href: "/admin/audit",            label: "Audit Log",     superAdminOnly: true },

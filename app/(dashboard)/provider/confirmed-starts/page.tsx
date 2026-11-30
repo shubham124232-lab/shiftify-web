@@ -8,6 +8,7 @@ import { URGENCY_BADGE } from "@/components/provider/RequestCard";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { RespondBy } from "@/components/booking/RespondBy";
 
 interface StartRow {
   id: string;
@@ -21,11 +22,12 @@ interface StartRow {
   workerName?: string | null;
   applicationStatus?: string;
   intake?: StartIntake | null;
+  respondBy?: string | null;
 }
 interface StartIntake { agreedStartAt: string | null; nominatedWorkerId: string | null; serviceAgreement: string; participantAgreement: string; notes: string | null; isDraft: boolean }
 interface Member { key: string; name: string; kind: string }
 
-interface Data { awaitingAcceptance: StartRow[]; awaitingIntake: StartRow[]; startConfirmed: StartRow[] }
+interface Data { awaitingAcceptance: StartRow[]; offersReceived?: StartRow[]; awaitingIntake: StartRow[]; startConfirmed: StartRow[] }
 
 function Section({ title, hint, rows, action }: { title: string; hint: string; rows: StartRow[]; action: (r: StartRow) => React.ReactNode }) {
   return (
@@ -48,6 +50,7 @@ function Section({ title, hint, rows, action }: { title: string; hint: string; r
                     {r.suburb} · {r.categoryLabel} · {r.posterKind} · {new Date(r.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                     {r.workerName ? ` · Worker: ${r.workerName}` : ""}
                   </div>
+                  {r.respondBy && <div className="mt-1.5"><RespondBy deadline={r.respondBy} /></div>}
                   {r.intake && (
                     <div className="pd-small pd-muted">
                       {r.intake.isDraft ? "Intake draft" : "Intake recorded"}
@@ -152,7 +155,7 @@ export default function ProviderConfirmedStartsPage() {
     </>
   );
 
-  const total = data ? data.awaitingAcceptance.length + data.awaitingIntake.length + data.startConfirmed.length : 0;
+  const total = data ? data.awaitingAcceptance.length + (data.offersReceived?.length ?? 0) + data.awaitingIntake.length + data.startConfirmed.length : 0;
   return (
     <div className="pd-workspace">
       <div className="pd-content">
@@ -181,9 +184,11 @@ export default function ProviderConfirmedStartsPage() {
         )}
         {data && total > 0 && (
           <>
+            <Section title="Offers to answer" hint="No offers are waiting for you. When a Participant or Coordinator sends your organisation an offer, accept it here and choose the employee who will attend — that confirms the booking."
+              rows={data.offersReceived ?? []} action={(r) => <Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-primary" style={{ minHeight: 44 }}>Review and accept</Link>} />
             <Section title="Awaiting acceptance" hint="No proposals are waiting for a reply. Proposals you send on Matched Requests appear here until the poster decides." rows={data.awaitingAcceptance} action={view("View request")} />
             <Section title="Awaiting intake" hint="No accepted referrals yet. An accepted Provider proposal appears here for intake and worker allocation." rows={data.awaitingIntake} action={intakeActions} />
-            <Section title="Start confirmed" hint="Confirmed starts will appear here once a worker is allocated and confirms." rows={data.startConfirmed} action={startActions} />
+            <Section title="Start confirmed" hint="Confirmed starts appear here once the booking is confirmed." rows={data.startConfirmed} action={startActions} />
           </>
         )}
       </div>

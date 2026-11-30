@@ -61,8 +61,8 @@ interface AvailableNowSettings {
 }
 
 const AN_REQUEST_TYPES: { value: "RAPID" | "URGENT" | "LAST_MINUTE" | "REPLACEMENT"; label: string }[] = [
-  { value: "RAPID", label: "Rapid" }, { value: "URGENT", label: "Urgent" },
-  { value: "LAST_MINUTE", label: "Last-Minute" }, { value: "REPLACEMENT", label: "Replacement" },
+  { value: "RAPID", label: "Last Min" }, { value: "URGENT", label: "Urgent" },
+  { value: "LAST_MINUTE", label: "Short Notice" }, { value: "REPLACEMENT", label: "Replacement" },
 ];
 const VISIBLE_TO_LABEL: Record<string, string> = {
   ALL: "All eligible users", PARTICIPANTS: "Participants", COORDINATORS: "Support Coordinators", PROVIDERS: "Providers", PAUSED: "Nobody (paused)",
@@ -397,10 +397,10 @@ export default function AvailabilityPage() {
 
   return (
     <>
-      <PageHeader title="My Availability" description="Set the days and hours you're available for work." />
-      <div style={{ maxWidth: 760, margin: "0 auto", padding: "24px 20px", display: "flex", flexDirection: "column", gap: 24 }}>
+      <PageHeader title="My Schedule" description="Set the days and times you can work, and turn on Available Now when you can start immediately. Both are included in Basic." />
+      <div className="ws-page" style={{ maxWidth: 960, display: "flex", flexDirection: "column", gap: 24 }}>
 
-        {/* Available Now Power Up — SW doc Windows 22-23 */}
+        {/* Available Now — included in Basic (Support Worker guide, 5 Nov 2026) */}
         {isWorker && (
           <Card>
             <CardHeader><CardTitle>{availableNow ? "🟢 Available Now is ON" : anPaused ? "Available Now is paused" : "Available Now"}</CardTitle></CardHeader>
@@ -428,7 +428,7 @@ export default function AvailabilityPage() {
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-slate-500 m-0">Publish immediate, time-limited availability. It expires automatically so requesters never rely on stale information. Available Now is a Power Up ($24.99) that needs Shiftify Basic.</p>
+                  <p className="text-xs text-slate-500 m-0">Publish immediate, time-limited availability. It expires automatically so requesters never rely on stale information. Available Now is included in Shiftify Basic — there is no separate purchase. It is not a paid badge or ranking boost.</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">Available from (optional)</label>

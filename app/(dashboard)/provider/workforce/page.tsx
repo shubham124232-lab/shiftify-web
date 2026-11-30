@@ -148,6 +148,7 @@ export default function InternalTeamPage() {
                   <div className="pd-buttons">
                     <button type="button" className="pd-btn pd-btn-sm" onClick={() => setProfile(m)}>View profile</button>
                     <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => { setProfile(m); setOffering(true); }}>Offer shift</button>
+                    <Link href="/worker-checks" className="pd-btn pd-btn-sm">Worker documents</Link>
                   </div>
                 </article>
               );

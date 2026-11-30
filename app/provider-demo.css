@@ -4,7 +4,7 @@
  * Fonts stay as the Shiftify app fonts; sizes, spacing, radii, borders and icons follow the demo.
  */
 /* Modals render in a portal outside the role wrapper, so the backdrop carries the colour tokens too. */
-[data-active-role="PROVIDER"], .pd-modal-backdrop {
+[data-active-role="PROVIDER"], [data-active-role="PARTICIPANT"], [data-active-role="SUPPORT_WORKER"], [data-active-role="PLAN_MANAGER"], .pd-modal-backdrop {
   --pd-pink: #c91355;
   --pd-pink-dark: #a10e43;
   --pd-pink-light: #fff0f5;
@@ -30,7 +30,11 @@
 }
 
 /* App canvas */
-[data-active-role="PROVIDER"] main { background: var(--pd-bg); }
+[data-active-role="PROVIDER"] main, [data-active-role="PARTICIPANT"] main, [data-active-role="SUPPORT_WORKER"] main, [data-active-role="PLAN_MANAGER"] main { background: var(--pd-bg); }
+/* Participant / Support Worker / Plan Manager pages built on the older page shell: give them the workspace canvas. */
+[data-active-role="PARTICIPANT"] main > .container-page, [data-active-role="SUPPORT_WORKER"] main > .container-page, [data-active-role="PLAN_MANAGER"] main > .container-page { max-width: 1440px; }
+.ws-page { padding: 0 32px 48px; max-width: 1440px; margin: 0 auto; }
+@media (max-width: 640px) { .ws-page { padding: 0 16px 32px; } }
 
 /* ── Page shell ─────────────────────────────────────────────── */
 .pd-workspace { padding: 24px 32px 48px; }

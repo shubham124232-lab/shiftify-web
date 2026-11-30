@@ -55,6 +55,8 @@ function WorkerCard({
   forJobId,
   jobInviteState,
   onInvite,
+  onDirectOffer,
+  hideInvite = false,
 }: {
   worker: WorkerListing;
   isProvider: boolean;
@@ -67,6 +69,8 @@ function WorkerCard({
   forJobId: string | null;
   jobInviteState: JobInviteState;
   onInvite: (workerUserId: string) => void;
+  onDirectOffer: (workerUserId: string) => void;
+  hideInvite?: boolean;
 }) {
   const rate = worker.hourlyRate != null ? `$${worker.hourlyRate}/hr` : null;
   const services = worker.servicesOffered ?? [];
@@ -92,6 +96,9 @@ function WorkerCard({
             </Button>
           )}
           {forJobId && (isCoordinator || isProvider || isParticipant) && jobInviteState === "NONE" && (
+            <Button size="sm" className="min-h-[44px]" onClick={() => onDirectOffer(worker.userId)}>Send direct offer</Button>
+          )}
+          {forJobId && (isCoordinator || isProvider || isParticipant) && !hideInvite && jobInviteState === "NONE" && (
             <Button size="sm" variant="outline" onClick={() => onInvite(worker.userId)}>
               {isProvider ? "Direct Connect for this shift" : "Invite to this request"}
             </Button>
@@ -100,7 +107,7 @@ function WorkerCard({
             <Button size="sm" variant="outline" disabled>Sending…</Button>
           )}
           {forJobId && jobInviteState === "PENDING" && (
-            <span className="text-xs font-semibold text-amber-600">Invited</span>
+            <span className="text-xs font-semibold text-amber-600">Invited or offer sent</span>
           )}
           {forJobId && jobInviteState === "ACCEPTED" && (
             <span className="text-xs font-semibold text-emerald-600">Accepted</span>
@@ -163,7 +170,7 @@ function BrowseWorkersPage() {
   const { activeRole } = useAuth();
   const isProvider = activeRole === "PROVIDER";
   const isCoordinator = activeRole === "COORDINATOR";
-  const isParticipant = activeRole === "PARTICIPANT";
+  const isParticipant = activeRole === "PARTICIPANT" || activeRole === "PLAN_MANAGER"; // PM: direct offer = propose to the participant
   const canSave = activeRole === "PARTICIPANT" || activeRole === "COORDINATOR" || activeRole === "PLAN_MANAGER";
   const searchParams = useSearchParams();
   const forJobId = searchParams.get("forJobId");
@@ -203,13 +210,29 @@ function BrowseWorkersPage() {
 
   function sendJobInvite(workerUserId: string) {
     if (!forJobId) return;
-    if (isProvider && !window.confirm("You will not be charged for sending this invitation. If the worker accepts and the private connection opens, the connection is included in your Provider subscription, or $9.99 is charged if your plan does not include it. A connection does not guarantee that the worker will accept, perform or complete the shift. Send the Direct Connect invitation?")) return;
+    if (isProvider && !window.confirm("Direct Connect is included in your paid Provider plan — there is no connection fee or action deduction. If the worker accepts, a private conversation opens; a separate offer and confirmation still follow. A connection does not guarantee that the worker will accept, perform or complete the shift. Send the Direct Connect invitation?")) return;
     setJobInviteStates(s => ({ ...s, [workerUserId]: "SENDING" }));
     api.post(`/job-invites/${forJobId}`, { invitedUserId: workerUserId })
       .then(() => setJobInviteStates(s => ({ ...s, [workerUserId]: "PENDING" })))
       .catch(e => {
         setJobInviteStates(s => ({ ...s, [workerUserId]: "NONE" }));
         setError(e instanceof Error ? e.message : "Could not send the invitation");
+      });
+  }
+
+  // Direct offer (client demos, 18 Nov 2026): offer this shift to a worker who hasn't applied. Accepting confirms the
+  // booking and costs them nothing. Follows existing plan permissions (Providers need a paid plan).
+  function sendDirectOffer(workerUserId: string) {
+    if (!forJobId) return;
+    if (!window.confirm(activeRole === "PLAN_MANAGER"
+      ? "Propose this professional to the participant? If the participant approves, the professional receives the offer and is connected when they accept."
+      : "Send this worker a direct offer? If they accept before the deadline, the booking is confirmed straight away.")) return;
+    setJobInviteStates(s => ({ ...s, [workerUserId]: "SENDING" }));
+    api.post(`/jobs/${forJobId}/direct-offer`, { userId: workerUserId })
+      .then(() => { setJobInviteStates(s => ({ ...s, [workerUserId]: "PENDING" })); setError(null); })
+      .catch(e => {
+        setJobInviteStates(s => ({ ...s, [workerUserId]: "NONE" }));
+        setError(e instanceof Error ? e.message : "Could not send the offer");
       });
   }
 
@@ -323,6 +346,8 @@ function BrowseWorkersPage() {
                   forJobId={forJobId}
                   jobInviteState={jobInviteStates[w.userId] ?? "NONE"}
                   onInvite={sendJobInvite}
+                  onDirectOffer={sendDirectOffer}
+                  hideInvite={activeRole === "PLAN_MANAGER"}
                 />
               ))}
             </div>

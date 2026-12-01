@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { URGENCY_STYLE } from "@/lib/constants/job-filters";
 import { MapPin, Users } from "lucide-react";
+import { shiftText } from "@/lib/schedule";
 
 interface TeaserJob {
   id: string;
@@ -70,7 +71,7 @@ export function LiveShiftboardTeaser() {
                     <p className="text-xs text-slate-500 mb-2">{catLabel}</p>
                     <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
                       <MapPin className="h-3.5 w-3.5 shrink-0" />
-                      <span>{j.suburb}, {j.state} · {new Date(j.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
+                      <span>{j.suburb}, {j.state} · {shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" }))}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-slate-500">
                       <Users className="h-3.5 w-3.5 shrink-0" />

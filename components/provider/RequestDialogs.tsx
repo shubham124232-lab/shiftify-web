@@ -16,6 +16,7 @@ import { ProviderRespondModal } from "@/components/jobs/ProviderRespondModal";
 import { TierBadge } from "@/components/provider/timing";
 import type { PostingTier } from "@/lib/types/posting";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
+import { shiftText } from "@/lib/schedule";
 
 interface JobDetail {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string;
@@ -34,7 +35,7 @@ const URGENCY: Record<string, { label: string; cls: string; icon: React.ReactNod
   PROVIDER_TIERS.map((t) => [t.key, { label: t.label, cls: `pd-badge ${t.badge}`, icon: <t.icon /> }]),
 );
 const catLabel = (v: string) => JOB_CATEGORIES.find((c) => c.value === v)?.label ?? v;
-const when = (iso: string | null) => iso ? new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
+const when = (iso: string | null) => shiftText(iso, iso ? new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
 
 // The Staffing request record writes dates as "4 Nov · 10:20 am".
 const whenDot = (iso: string | null) => iso

@@ -24,9 +24,11 @@ import {
   MessageCircle, Check, Zap, X,
 } from "lucide-react";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { SCHEDULE_TBC_LABEL, isScheduleTbc, shiftText } from "@/lib/schedule";
 
 // Time until a request starts, e.g. "Starts in 42 min".
 function startsIn(iso: string): string {
+  if (isScheduleTbc(iso)) return SCHEDULE_TBC_LABEL;
   const mins = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
   if (mins <= 0) return "Start time reached";
   if (mins < 60) return `Starts in ${mins} min`;
@@ -416,7 +418,7 @@ export default function ProviderDashboardPage() {
                 <div key={s.id} className="pd-task-row">
                   <div>
                     <strong>{s.title}</strong>
-                    <p>{new Date(s.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}<br />{[s.selectedApplicant?.name ?? s.assignedWorker?.name, s.suburb].filter(Boolean).join(" · ")}</p>
+                    <p>{shiftText(s.scheduledStartAt, new Date(s.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}<br />{[s.selectedApplicant?.name ?? s.assignedWorker?.name, s.suburb].filter(Boolean).join(" · ")}</p>
                   </div>
                   <button type="button" className="pd-btn" onClick={() => setDetail({ id: s.id, own: true })}>View</button>
                 </div>
@@ -460,7 +462,7 @@ export default function ProviderDashboardPage() {
                 <div key={j.id} className="pd-task-row">
                   <div>
                     <strong>{j.title}</strong>
-                    <p>{`${new Date(j.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} · ${j.suburb}`}<br />{t.available} available · {t.awaiting} awaiting response</p>
+                    <p>{`${shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))} · ${j.suburb}`}<br />{t.available} available · {t.awaiting} awaiting response</p>
                   </div>
                   <Link href={`/provider/team-availability?jobId=${j.id}`} className="pd-btn">Check</Link>
                 </div>

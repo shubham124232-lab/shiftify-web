@@ -6,6 +6,7 @@ import { SHIFTBOARD_URGENCY } from './urgency';
 import { formatDay, formatHours, formatStartsIn, formatTime } from './format';
 import { LaneIcon, findCategory } from './rowIcons';
 import { ShiftPreviewDialog } from './ShiftPreviewDialog';
+import { isScheduleTbc } from "@/lib/schedule";
 
 export function ShiftboardCard({ job, index = 0 }: { job: ShiftboardJob; index?: number }) {
   const urg = SHIFTBOARD_URGENCY[job.urgency];
@@ -36,7 +37,7 @@ export function ShiftboardCard({ job, index = 0 }: { job: ShiftboardJob; index?:
       </span>
 
       <span className="sf-shift-cell sf-shift-when">
-        <span><b>{formatDay(job.scheduledStartAt)}</b><em>{formatTime(job.scheduledStartAt)} – {formatTime(job.scheduledEndAt)}</em><em className="sf-shift-starts-in">{formatStartsIn(job.scheduledStartAt)} {formatHours(hours)}</em></span>
+        <span><b>{formatDay(job.scheduledStartAt)}</b>{!isScheduleTbc(job.scheduledStartAt) && <em>{formatTime(job.scheduledStartAt)} – {formatTime(job.scheduledEndAt)}</em>}<em className="sf-shift-starts-in">{formatStartsIn(job.scheduledStartAt)} {formatHours(hours)}</em></span>
       </span>
 
       <button

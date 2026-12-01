@@ -7,6 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { isScheduleTbc } from "@/lib/schedule";
 
 interface Props {
   job: { id: string; title: string; scheduledStartAt: string; scheduledEndAt: string | null; totalHours: number | null; budgetPerHour?: number | string | null; fundingType?: string | null; postedBy: { name: string }; postedByRoleLabel?: string };
@@ -17,6 +18,7 @@ interface Props {
 
 // <input type="datetime-local"> needs local "YYYY-MM-DDTHH:mm".
 function toLocalInput(iso: string | null | undefined) {
+  if (isScheduleTbc(iso)) return "";
   if (!iso) return "";
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");

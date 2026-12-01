@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { shiftText } from "@/lib/schedule";
 
 interface Row {
   id: string;
@@ -54,7 +55,7 @@ export function OrgShiftOffers() {
               <div className="min-w-0">
                 <p className="m-0 text-sm font-semibold text-slate-900">{r.job.title}</p>
                 <p className="m-0 mt-0.5 text-xs text-slate-500">
-                  {r.job.suburb} · {new Date(r.job.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                  {r.job.suburb} · {shiftText(r.job.scheduledStartAt, new Date(r.job.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}
                   {r.offeredRate !== null ? ` · $${r.offeredRate.toFixed(2)}/hr` : ""} · Accepting does not confirm the shift.
                 </p>
               </div>

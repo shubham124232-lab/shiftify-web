@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { URGENCY_STYLE, SHIFT_TYPE_LABELS, FUNDING_LABELS } from "@/lib/constants/job-filters";
+import { shiftText } from "@/lib/schedule";
 
 export interface Job {
   id: string;
@@ -141,7 +142,7 @@ export function JobCard({ job, canApply, applying, onApply, onView, onToggleSave
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mb-3">
         <span>{job.suburb}, {job.state}{job.distanceKm != null ? ` · about ${job.distanceKm} km` : ""}</span>
         {job.estimatedHours && <span>{job.estimatedHours}h</span>}
-        <span>{new Date(job.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+        <span>{shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }))}</span>
         <span>{job.isRecurring ? "Recurring" : "One-time"}</span>
         {job.postedByRoleLabel && <span>Posted by {job.postedByRoleLabel}</span>}
         {budgetStr && <span className="font-semibold text-emerald-700">{budgetStr}</span>}

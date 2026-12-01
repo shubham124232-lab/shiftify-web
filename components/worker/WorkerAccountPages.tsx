@@ -91,6 +91,8 @@ export function WorkerSafetyPage() {
   const [limit, setLimit] = useState<null | { action: string; user: string }>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
+  const [contacts, setContacts] = useState<{ id: string; name: string; record: string | null }[] | null>(null);
+  useEffect(() => { api.get<{ contacts: { id: string; name: string; record: string | null }[] }>("/users/blocks/contacts").then((r) => setContacts(r.contacts ?? [])).catch(() => setContacts([])); }, []);
 
   async function report(subject: string, relatedRef: string, description: string, attachment?: File | null) {
     const body = new FormData();
@@ -113,8 +115,20 @@ export function WorkerSafetyPage() {
   async function confirmLimit() {
     if (!limit) return;
     setBusy(true); setMsg(null);
-    try { await report(`Limit contact: ${limit.action}`, limit.user, `Please apply "${limit.action}" for: ${limit.user}. Existing support records remain accessible.`); setLimit(null); setMsg({ ok: true, text: "Contact limit requested. Support will confirm in Help & Tickets." }); }
-    catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not record the request" }); }
+    try {
+      // A new limit adds to whatever is already in place for this person.
+      const { blocks } = await api.get<{ blocks: { blockedUserId: string; blockMessages: boolean; hideProfile: boolean }[] }>("/users/blocks");
+      const current = blocks.find((b) => b.blockedUserId === limit.user);
+      const both = limit.action === "Report and block";
+      await api.post("/users/blocks", {
+        blockedUserId: limit.user,
+        blockMessages: both || limit.action === "Block messages" || !!current?.blockMessages,
+        hideProfile: both || limit.action === "Hide profile from user" || !!current?.hideProfile,
+      });
+      const name = contacts?.find((c) => c.id === limit.user)?.name ?? "this user";
+      if (both) await report(`Report and block: ${name}`, name, `Reported and blocked: ${name}. Existing support records remain accessible.`);
+      setLimit(null); setMsg({ ok: true, text: `Contact limit applied to ${name}.` });
+    } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not apply the limit" }); }
     finally { setBusy(false); }
   }
   return (
@@ -140,9 +154,12 @@ export function WorkerSafetyPage() {
           <div className="pd-modal-head"><div><h2>Limit contact</h2></div><button type="button" onClick={() => setLimit(null)} aria-label="Close" className="rounded-md p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>
           <div className="pd-modal-body">
             <label className="pd-form-field">Action<select value={limit.action} onChange={(e) => setLimit({ ...limit, action: e.target.value })}>{LIMITS.map((l) => <option key={l}>{l}</option>)}</select></label>
-            <label className="pd-form-field">Related user / record *<input value={limit.user} onChange={(e) => setLimit({ ...limit, user: e.target.value })} /></label>
+            <label className="pd-form-field">Related user / record *<select value={limit.user} onChange={(e) => setLimit({ ...limit, user: e.target.value })}>
+              <option value="">{contacts === null ? "Loading…" : contacts.length ? "Select" : "No contacts yet"}</option>
+              {(contacts ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}{c.record ? ` · ${c.record}` : ""}</option>)}
+            </select></label>
             <p className="pd-info-banner">Confirm before limiting future contact. Existing support records remain accessible.</p>
-            <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy || !limit.user.trim()} onClick={confirmLimit}>Confirm limit</button>
+            <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy || !limit.user} onClick={confirmLimit}>Confirm limit</button>
           </div>
         </div></div></Portal>
       )}

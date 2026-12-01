@@ -10,6 +10,7 @@ import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { RespondBy } from "@/components/booking/RespondBy";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { shiftText } from "@/lib/schedule";
 
 interface StartRow {
   id: string;
@@ -48,7 +49,7 @@ function Section({ title, hint, rows, action }: { title: string; hint: string; r
                 <div>
                   <div className="pd-row-title"><strong>{r.title}</strong><span className={u.cls}>{u.label}</span></div>
                   <div className="pd-small pd-muted">
-                    {r.suburb} · {r.categoryLabel} · {r.posterKind} · {new Date(r.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                    {r.suburb} · {r.categoryLabel} · {r.posterKind} · {shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}
                     {r.workerName ? ` · Worker: ${r.workerName}` : ""}
                   </div>
                   {r.respondBy && <div className="mt-1.5"><RespondBy deadline={r.respondBy} /></div>}

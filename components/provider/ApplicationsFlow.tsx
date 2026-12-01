@@ -19,6 +19,7 @@ import type { PostingTier } from "@/lib/types/posting";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
 import { ApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { shiftText } from "@/lib/schedule";
 
 // Applicant as returned by GET /jobs/:id/applications (poster view).
 interface Applicant {
@@ -47,7 +48,7 @@ const STATUS_LABEL: Record<string, string> = { OPEN: "Live", CONFIRMED: "Confirm
 const categoryLabel = (v: string) => JOB_CATEGORIES.find((c) => c.value === v)?.label ?? v;
 const initials = (n: string) => n.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
 const money = (v: number | string | null | undefined) => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : `$${Number(v).toFixed(2)}`;
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+const fmtDate = (iso: string) => shiftText(iso, new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" }));
 const fmtTime = (d: Date) => d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase();
 
 function rateOf(a: Applicant) { return money(a.proposedRate) ?? money(a.applicant.workerProfile?.hourlyRate); }

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { useBranchWorkspace } from "@/lib/store/branchWorkspace";
+import { shiftText } from "@/lib/schedule";
 
 interface Row { id: string; title: string; suburb: string; status: string; urgency?: string; branchId?: string | null; scheduledStartAt: string; scheduledEndAt?: string | null }
 interface Branch { id: string; name: string }
@@ -19,7 +20,7 @@ const URGENCY: Record<string, string> = { RAPID: "Last Min", URGENT: "Urgent", L
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const mondayOf = (d: Date) => { const x = startOfDay(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase();
+const time = (iso: string) => shiftText(iso, new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase());
 const dm = (d: Date) => d.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
 const sameDay = (iso: string, d: Date) => new Date(iso).toDateString() === d.toDateString();
 
@@ -158,7 +159,7 @@ export default function ProviderCalendarPage() {
                 {events.length === 0 ? <p className="m-0 px-5 py-8 text-center text-sm text-slate-500">No scheduled support</p> : events.map((j) => (
                   <button key={j.id} type="button" onClick={() => setOpenId(j.id)} className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 text-left last:border-0 hover:bg-slate-50">
                     <span><span className="block text-sm font-semibold text-slate-900">{j.title}</span>
-                      <span className="block text-xs text-slate-500">{new Date(j.scheduledStartAt).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })} · {time(j.scheduledStartAt)}{j.scheduledEndAt ? `–${time(j.scheduledEndAt)}` : ""} · {j.suburb}{j.urgency ? ` · ${URGENCY[j.urgency] ?? j.urgency}` : ""}</span></span>
+                      <span className="block text-xs text-slate-500">{shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }))} · {time(j.scheduledStartAt)}{j.scheduledEndAt ? `–${time(j.scheduledEndAt)}` : ""} · {j.suburb}{j.urgency ? ` · ${URGENCY[j.urgency] ?? j.urgency}` : ""}</span></span>
                     <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", CONFIRMED.includes(j.status) ? "bg-emerald-50 text-emerald-700" : "bg-brand-50 text-brand-700")}>{CONFIRMED.includes(j.status) ? "Confirmed" : "Live"}</span>
                   </button>
                 ))}

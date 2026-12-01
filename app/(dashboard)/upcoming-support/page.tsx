@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { CoordinatorConfirmedSupport } from "@/components/coordinator/pages/ConfirmedSupport";
 import { useAuth } from "@/hooks/useAuth";
+import { shiftText } from "@/lib/schedule";
 
 interface Job {
   id: string; title: string; suburb: string; state: string;
@@ -72,7 +73,7 @@ function UpcomingSupportPage() {
               <div key={job.id} className="bg-white border border-slate-200 rounded-xl px-4.5 py-3.5">
                 <div className="text-sm font-bold text-slate-800 mb-1">{job.participantName ? `${job.participantName} · ` : ""}{job.title}</div>
                 <div className="text-xs text-slate-500 mb-2.5">
-                  {job.suburb}, {job.state} · {new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}
+                  {job.suburb}, {job.state} · {shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}
                   {job.deliveredByName ? ` · ${job.deliveredByName}` : ""} · {job.status.replace("_", " ").toLowerCase()}
                 </div>
                 <div className="flex gap-2 flex-wrap">

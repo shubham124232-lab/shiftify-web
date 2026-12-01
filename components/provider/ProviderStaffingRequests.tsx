@@ -14,6 +14,7 @@ import type { JobSummary, StaffingSummary, StaffingDisplayStatus } from "@/lib/a
 import { cn } from "@/lib/utils";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { TimingCards, TierBadge, tierFor, laneSlug } from "@/components/provider/timing";
+import { shiftText } from "@/lib/schedule";
 
 export interface StaffingRow extends JobSummary {
   scheduledEndAt?: string | null;
@@ -43,8 +44,8 @@ const STATUS_OPTIONS: { value: string; label: string; match: (s: StaffingDisplay
   { value: "EXPIRED",   label: "Expired",   match: (s) => s === "Expired" },
 ];
 
-const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
-const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase();
+const fmtDay = (iso: string) => shiftText(iso, new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" }));
+const fmtTime = (iso: string) => shiftText(iso, new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase());
 
 // Provider "Staffing requests" (approved demo): every request the Provider posted, with timing tabs, search and a status filter.
 export function ProviderStaffingRequests() {
@@ -166,7 +167,7 @@ export function StaffingRequestRow({ job: j, onManage }: { job: StaffingRow; onV
         </div>
         <div className="pd-row-meta">
           <span><MapPin />{j.suburb}</span>
-          <span><CalendarDays />{fmtDay(j.scheduledStartAt)} · {fmtTime(j.scheduledStartAt)}{j.scheduledEndAt ? `–${fmtTime(j.scheduledEndAt)}` : ""}</span>
+          <span><CalendarDays />{shiftText(j.scheduledStartAt, `${fmtDay(j.scheduledStartAt)} · ${fmtTime(j.scheduledStartAt)}${j.scheduledEndAt ? `–${fmtTime(j.scheduledEndAt)}` : ""}`)}</span>
           <span><Users />{apps} application{apps === 1 ? "" : "s"}</span>
           {slots && slots.workersRequired > 1 && <span>{slots.filled}/{slots.workersRequired} filled</span>}
           {slots && slots.offersAccepted > 0 && <span className="font-semibold text-[#c91355]">{slots.offersAccepted} to confirm</span>}

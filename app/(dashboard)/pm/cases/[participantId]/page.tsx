@@ -8,11 +8,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { TierBadge } from "@/components/provider/timing";
-import { ConnectionRow } from "@/components/pm/PmReferralBits";
+import { ConnectionRow, ReferralRow } from "@/components/pm/PmReferralBits";
 import { CASE_FILE_TYPES, CaseFields, Notice, PM_PERMISSIONS, PmModal, caseBody, caseFormError, emptyCaseForm,
-  type CaseDetails, type CaseForm, type PmResponse } from "@/components/pm/pm-shared";
+  type CaseDetails, type CaseForm, type PmReferral, type PmResponse } from "@/components/pm/pm-shared";
 import { caseStatus } from "@/components/pm/PmCaseFlows";
+import { shiftText } from "@/lib/schedule";
+import { OpenStoredFile } from "@/components/pm/OpenStoredFile";
 
 interface CaseData {
   case: { id: string; preferredName: string | null; area: string | null; fundingRoute: string | null; authorisingRole: string | null; authorisingPerson: string | null;
@@ -23,10 +24,7 @@ interface CaseData {
 }
 
 const TABS = ["Overview", "Referrals", "Connections", "Notes", "Files", "Permissions"] as const;
-const fmt = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "—");
-const refStatus = (r: CaseData["referrals"][number]) =>
-  r.status === "OPEN" ? (r.visibilityTarget?.startsWith("PAUSED:") ? "Paused" : "Live") : r.status === "DRAFT" ? "Draft" : r.status.charAt(0) + r.status.slice(1).toLowerCase();
-
+const fmt = (v: string | null | undefined) => shiftText(v, (v ? new Date(v).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "—"));
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="flex justify-between gap-4 border-b border-[#eef0f4] py-3 text-sm last:border-0"><span className="text-[#69707e]">{label}</span><span className="text-right font-semibold text-[#17181d]">{children || "—"}</span></div>;
 }
@@ -36,6 +34,7 @@ export default function PmCasePage() {
   const { participantId } = useParams<{ participantId: string }>();
   const [data, setData] = useState<CaseData | null>(null);
   const [handoffs, setHandoffs] = useState<PmResponse[]>([]);
+  const [wsRefs, setWsRefs] = useState<PmReferral[]>([]);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [note, setNote] = useState("");
@@ -54,6 +53,9 @@ export default function PmCasePage() {
       if (d.case.permissionStatus === "APPROVED") {
         const h = await api.get<{ handoffs: PmResponse[] }>("/pm/workspace/handoffs");
         setHandoffs((h.handoffs ?? []).filter((x) => x.referral.forParticipantUserId === participantId));
+        // Same list and status names as the Referrals page ("Connected" is not visible on the job row itself).
+        const list = await api.get<{ referrals: PmReferral[] }>("/pm/workspace/referrals");
+        setWsRefs(list.referrals ?? []);
       }
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not load this case" }); }
   }, [participantId]);
@@ -71,6 +73,7 @@ export default function PmCasePage() {
   const d = c.details ?? {};
   const mode = data.participant.managed ? "managed" : "existing";
   const approved = c.permissionStatus === "APPROVED";
+  const caseRefs = wsRefs.filter((r) => data.referrals.some((x) => x.id === r.id));
   const can = (k: string) => approved && c.approvedPermissions.includes(k);
   const approvalLink = typeof window === "undefined" ? "/participant/support-team" : `${window.location.origin}/participant/support-team`;
   const copyLink = () => { void navigator.clipboard?.writeText(approvalLink); setMsg({ ok: true, text: "Participant approval link copied." }); };
@@ -158,17 +161,7 @@ export default function PmCasePage() {
         {tab === "Referrals" && (
           <section className="pd-panel"><div className="pd-panel-head"><h2>Case-linked referrals</h2></div>
             {data.referrals.length === 0 ? <div className="pd-quiet-empty">Nothing to show yet.</div> : (
-              <div style={{ padding: "8px 0" }}>{data.referrals.map((r) => (
-                <article key={r.id} className="pd-request-row">
-                  <div>
-                    <div className="pd-row-title"><span className="pd-badge">{refStatus(r)}</span><TierBadge urgency={r.urgency} /></div>
-                    <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
-                    <div className="pd-row-meta"><span>{c.preferredName || data.participant.name} · {r.suburb} · {fmt(r.scheduledStartAt)}</span></div>
-                    <div className="pd-row-meta"><span>{r._count.applications} response{r._count.applications === 1 ? "" : "s"} · {r.category}</span></div>
-                  </div>
-                  <div className="pd-row-end"><Link href={r.status === "DRAFT" ? `/referrals/post?edit=${r.id}` : `/pm/referrals/${r.id}`} className={`pd-btn pd-btn-sm${r.status === "DRAFT" ? " pd-btn-primary" : ""}`}>{r.status === "DRAFT" ? "Continue draft" : "Manage"}</Link></div>
-                </article>
-              ))}</div>
+              <div style={{ padding: "8px 0" }}>{caseRefs.map((r) => <ReferralRow key={r.id} r={{ ...r, participantShort: c.preferredName || data.participant.name }} />)}</div>
             )}
           </section>
         )}
@@ -200,10 +193,10 @@ export default function PmCasePage() {
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog({ file: f })}>View record</button>
                 </div>
               ))}
-              <label className="pd-form-field mt-4">Choose file *<input key={fileKey} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-                <small className="font-normal text-[#69707e]">Only the file name is recorded until secure document storage is connected.</small></label>
+              <label className="pd-form-field mt-4">Choose file *<input key={fileKey} type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <small className="font-normal text-[#69707e]">PDF or image.</small></label>
               <label className="pd-form-field">Record type<select value={fileType} onChange={(e) => setFileType(e.target.value)}>{CASE_FILE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
-              <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !file} onClick={() => run(async () => { await api.post(`/pm/cases/${participantId}/files`, { name: file!.name, type: fileType }); setFile(null); setFileKey((k) => k + 1); }, "File record added.")}>Add file record</button>
+              <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !file} onClick={() => run(async () => { const form = new FormData(); form.append("name", file!.name); form.append("type", fileType); form.append("file", file!); await api.post(`/pm/cases/${participantId}/files`, form, { headers: { "Content-Type": "multipart/form-data" } }); setFile(null); setFileKey((k) => k + 1); }, "File record added.")}>Add file record</button>
             </div>
           </section>
         )}
@@ -236,8 +229,9 @@ export default function PmCasePage() {
       {dialog && typeof dialog === "object" && (
         <PmModal title="Private case file record" onClose={() => setDialog(null)} footer={null}>
           <Row label="File">{dialog.file.name}</Row>
+          <OpenStoredFile endpoint={`/pm/cases/${participantId}/files/${dialog.file.id}`} />
           <Row label="Category">{dialog.file.type ?? "Other"}</Row>
-          <InfoNote>Filename metadata only. No agreement is signed or legally validated by adding a record.</InfoNote>
+          <InfoNote>No agreement is signed or legally validated by adding a record.</InfoNote>
         </PmModal>
       )}
     </>

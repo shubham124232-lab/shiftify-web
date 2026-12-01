@@ -15,6 +15,10 @@ import { TierBadge } from "@/components/provider/timing";
 import { WorkerAccessStrip, useWorkerAccess } from "@/components/worker/WorkerAccess";
 import { ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { shiftText } from "@/lib/schedule";
+import { CallPermissionDialog } from "@/components/shared/CallPermissionDialog";
+import { undoable } from "@/lib/undoable";
+import { HandoffActions } from "@/components/pm/HandoffActions";
 
 interface App { id: string; applicantUserId: string; status: string }
 interface Job {
@@ -22,11 +26,12 @@ interface Job {
   scheduledStartAt: string; scheduledEndAt: string | null; totalHours?: number | string | null; isRecurring?: boolean; budgetPerHour?: number | string | null;
   addressLine?: string | null; locationNotes?: string | null; riskSafetyNotes?: string | null; workerConfirmedAt?: string | null; startedAt?: string | null;
   selectedApplicant?: { id: string } | null; assignedWorker?: { id: string } | null; postedByRoleLabel?: string; respondBy?: string | null;
-  workerPreferences?: { requirements?: string[] } | null; contactPreferences?: Record<string, unknown> | null; applications?: App[]; saved?: boolean;
+  workerPreferences?: { requirements?: string[] } | null; contactPreferences?: Record<string, unknown> | null; posterPhone?: string | null; applications?: App[]; saved?: boolean;
+  completionRecord?: { attendance?: { by: string } } | null;
 }
 
 const label = (c: string) => JOB_CATEGORIES.find((x) => x.value === c)?.label ?? c;
-const when = (v?: string | null) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+const when = (v?: string | null) => shiftText(v, (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"));
 function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return <section className="pd-panel"><div className="pd-panel-head"><h2>{title}</h2>{action}</div><div className="p-5">{children}</div></section>;
 }
@@ -51,7 +56,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<null | "withdraw" | "late" | "complete" | "meet">(null);
+  const [dialog, setDialog] = useState<null | "withdraw" | "late" | "complete" | "meet" | "call">(null);
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
   const [arrival, setArrival] = useState("");
@@ -93,6 +98,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const rate = job.budgetPerHour ? `$${Number(job.budgetPerHour)}/hour` : "To be agreed";
   const hours = job.totalHours ? `${Number(job.totalHours)} hours` : "—";
   const stageIdx = selected ? (job.workerConfirmedAt ? 4 : 3) : app ? 2 : 0;
+  const attended = job.completionRecord?.attendance?.by === me;
   const offerLive = !job.respondBy || new Date(job.respondBy) > new Date();
   const supportStatus = !selected ? null : job.status === "IN_PROGRESS" ? "In progress" : ["COMPLETED", "CONFIRMED"].includes(job.status) ? "Completed" : job.status === "CANCELLED" ? "Cancelled" : job.workerConfirmedAt ? "Upcoming" : "Awaiting acceptance";
   const back = selected ? <Link href="/my-support" className="pd-btn">All support</Link> : app ? <Link href="/connections/my" className="pd-btn">All connections</Link> : <Link href="/jobs" className="pd-btn">← Back</Link>;
@@ -105,6 +111,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
                 <p className="pd-info-banner mt-3">The initiator selects their preferred worker. You then review and accept the final arrangement. A connection is not a confirmed booking.</p>
                 <div className="pd-buttons mt-3">
                   <Link href={`/messages?job=${id}`} className="pd-btn pd-btn-primary">Message</Link>
+                  {job.posterPhone && <button type="button" className="pd-btn" onClick={() => setDialog("call")}>Call</button>}
                   {connectionView && <Link href={`/jobs/${id}`} onClick={() => setConnectionView(false)} className="pd-btn">Full request</Link>}
                   <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} onClick={() => setDialog("withdraw")}>Withdraw interest</button>
                 </div>
@@ -123,6 +130,8 @@ export function WorkerRequestDetail({ id }: { id: string }) {
       <div className="pd-page-head"><div><h1>{showConnection ? "Your connection" : label(job.category)}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">{showConnection ? `${label(job.category)} · ${job.suburb}` : selected ? when(job.scheduledStartAt) : `${job.suburb} · Posted by ${job.postedByRoleLabel ?? "a poster"}`}</p></div>{back}</div>
       {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {/* A Plan Manager handoff waits for the professional's answer here; renders nothing otherwise. */}
+      <div className="mb-5 empty:hidden"><HandoffActions jobId={id} onAnswered={() => void load()} /></div>
       {!selected && !showConnection && (
         <div className="mb-5 flex flex-wrap gap-1.5">{["Review", "Connect", "Discuss", "Offer", "Accept"].map((s, i) => (
           <span key={s} className={`rounded-full border px-3 py-1 text-xs ${i === stageIdx ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < stageIdx ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>
@@ -153,7 +162,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
               <Panel title="Request details">
                 <TierBadge urgency={job.urgency} />
                 <div className="mt-2">
-                  <KV k="Timing" v={`${when(job.scheduledStartAt)}${job.scheduledEndAt ? ` – ${new Date(job.scheduledEndAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}` : ""}`} />
+                  <KV k="Timing" v={shiftText(job.scheduledStartAt, `${when(job.scheduledStartAt)}${job.scheduledEndAt ? ` – ${shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }))}` : ""}`)} />
                   <KV k="Duration" v={hours} />
                   <KV k="Arrangement" v={job.isRecurring ? "Recurring" : "One-time"} />
                   <KV k="Tasks" v={job.description || "—"} />
@@ -178,14 +187,15 @@ export function WorkerRequestDetail({ id }: { id: string }) {
                     <p className="m-0 text-sm text-[#555a68]">Review the final terms before accepting. No action or payment is used.</p>
                     {job.respondBy && <p className="m-0 mt-1 text-sm text-[#555a68]">Respond by {when(job.respondBy)}</p>}
                     <div className="pd-buttons mt-3">
-                      {offerLive ? <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/confirm-assignment`, {}), "Booking confirmed. Added to upcoming support.")}>Accept offer</button> : <span className="pd-badge pd-badge-urgent">Offer expired</span>}
+                      {offerLive ? <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/confirm-assignment`, {})), "Booking confirmed. Added to upcoming support.")}>Accept offer</button> : <span className="pd-badge pd-badge-urgent">Offer expired</span>}
                       <Link href={`/my-support/${id}/change`} className="pd-btn">Request change</Link>
-                      <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/decline-assignment`, {}), "Offer declined.")}>Decline</button>
+                      <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy} onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/decline-assignment`, {})), "Offer declined.")}>Decline</button>
                     </div>
                   </>
                 ) : supportStatus === "Upcoming" ? (
                   <div className="pd-buttons">
-                    <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/start`, {}), "Checked in.")}>Check in</button>
+                    <button type="button" className="pd-btn pd-btn-primary" disabled={busy || attended} onClick={() => run(() => api.patch(`/jobs/${id}/attendance`, {}), "Attendance confirmed.")}>{attended ? "Attendance confirmed ✓" : "Confirm attendance"}</button>
+                    <button type="button" className="pd-btn" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/start`, {}), "Checked in.")}>Check in</button>
                     <Link href={`/my-support/${id}/change`} className="pd-btn">Request change</Link>
                     <Link href={`/my-support/${id}/cancel`} className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }}>Cancel support</Link>
                   </div>
@@ -244,6 +254,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
           <div className="pd-buttons"><Link href={`/messages?job=${id}`} className="pd-btn pd-btn-primary">Message poster</Link><Link href="/help-safety" className="pd-btn">Report safety concern</Link></div>
         </Dialog>
       )}
+      {dialog === "call" && job.posterPhone && <CallPermissionDialog phone={job.posterPhone} onClose={() => setDialog(null)} />}
       {dialog === "complete" && (
         <Dialog title="Mark support complete" sub="Record completion and a short factual handover." onClose={() => setDialog(null)}>
           <label className="pd-form-field">Relevant outcome or handover *<textarea rows={4} maxLength={1000} value={f.note ?? ""} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>

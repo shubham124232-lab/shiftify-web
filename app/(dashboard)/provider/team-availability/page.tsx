@@ -9,6 +9,7 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { SendInternalOfferFlow } from "@/components/provider/InternalOfferDialogs";
 import { TeamMemberDialog } from "@/components/provider/TeamMemberDialog";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { shiftText } from "@/lib/schedule";
 
 interface Member {
   key: string;
@@ -37,7 +38,7 @@ const REPLY: Record<Reply["status"], { label: string; cls: string }> = {
   CONDITIONS:  { label: "Available with conditions", cls: "bg-amber-100 text-amber-700" },
   UNAVAILABLE: { label: "Unavailable", cls: "bg-red-100 text-red-700" },
 };
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const fmt = (iso: string) => shiftText(iso, new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }));
 
 export default function ProviderTeamAvailabilityPage() {
   const [members, setMembers] = useState<Member[]>([]);

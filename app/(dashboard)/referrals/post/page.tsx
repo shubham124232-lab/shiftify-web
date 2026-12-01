@@ -13,6 +13,7 @@ import { TermHelp } from "@/components/shared/TermHelp";
 import { QuickSchedule } from "@/components/shared/QuickSchedule";
 import { stateFromPostcode } from "@/lib/au-postcode";
 import { Notice, type CaseDetails, type PmCaseRow } from "@/components/pm/pm-shared";
+import { isScheduleTbc, SCHEDULE_TBC_LABEL, shiftText } from "@/lib/schedule";
 
 const SERVICES: Record<string, { category: string; tasks: string[] }> = {
   "Personal care": { category: "PERSONAL_CARE", tasks: ["Morning routine", "Showering / dressing", "Transfers", "Other personal care"] },
@@ -44,6 +45,7 @@ const VISIBILITY: { label: string; value: string }[] = [
 ];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const STEPS = ["What", "When", "Where", "Review"];
+const TIMING = [SCHEDULE_TBC_LABEL, "Scheduled support"];
 
 function band(iso: string) {
   const h = (new Date(iso).getTime() - Date.now()) / 3_600_000;
@@ -65,18 +67,18 @@ function readNote(note: string | null | undefined) {
   }
   return out;
 }
-const localInput = (iso: string | null | undefined) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+const localInput = (iso: string | null | undefined) => (iso && !isScheduleTbc(iso) ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
 interface EditJob {
   id: string; status: string; title: string; description: string; suburb: string; state: string; postcode: string | null; fundingType: string | null;
   scheduledStartAt: string; scheduledEndAt: string; applicationDeadlineAt: string | null; isRecurring: boolean; visibilityTarget: string | null;
   recurrencePattern: { days?: string[]; endDate?: string | null } | null; selectedTasks: string[] | null; workerPreferences: Record<string, unknown> | null;
-  internalNote: string | null; forParticipantUserId: string;
+  internalNote: string | null; forParticipantUserId: string; contactPreferences?: { sharePhone?: boolean } | null;
 }
 
 interface CaseAuthority { authorisingRole: string | null; authorisingPerson: string | null }
 const authorityText = (c: CaseAuthority) => [c.authorisingRole || "Participant", c.authorisingPerson].filter(Boolean).join(" · ");
 
-const fmt = (v: string) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+const fmt = (v: string) => shiftText(v, (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"));
 
 /** Demo "Add more details": the optional fields of a step, closed until asked for (open when one is already filled). */
 function MoreDetails({ filled, children }: { filled: boolean; children: React.ReactNode }) {
@@ -108,10 +110,10 @@ export default function PostReferralPage() {
     publicSummary: "", context: "", supportContact: "", preferences: "", contextReviewed: false,
     seeking: "Provider or worker", capabilities: [] as string[], language: "", continuity: CONTINUITY[0],
     funding: "PLAN_MANAGED", invoiceRoute: INVOICE[0], agreement: AGREEMENT[0], rateArrangement: RATE[0], privateAdmin: "", adminReviewed: false,
-    start: "", end: "", deadline: "", recurrence: "One-time", days: [] as string[], repeatUntil: "",
+    timing: TIMING[0], start: "", end: "", deadline: "", recurrence: "One-time", days: [] as string[], repeatUntil: "",
     suburb: "", postcode: "", state: "NSW", delivery: DELIVERY[0], privateLocation: "", transport: "", radius: "25 km",
     visibility: "Providers and workers", identity: "Initials only",
-    accurate: false, shareConsent: false,
+    sharePhone: false, accurate: false, shareConsent: false,
   });
   const set = (p: Partial<typeof f>) => { setF((x) => ({ ...x, ...p })); setMsg(null); };
   // Plan Manager demo "Edit" and "Continue draft": /referrals/post?edit=<referral id> reopens the saved referral.
@@ -151,9 +153,9 @@ export default function PostReferralPage() {
         seeking: str("seeking", x.seeking), capabilities: Array.isArray(wp.capabilities) ? (wp.capabilities as string[]) : [], language: str("language"),
         continuity: str("continuity", x.continuity), delivery: str("deliverySetting", x.delivery), radius: str("searchRadius", x.radius), transport: str("transport"),
         identity: str("participantDisplay", x.identity), recurrence: str("repeat", job.isRecurring ? "Weekly" : "One-time"),
-        funding: job.fundingType === "MIXED" ? "MIXED" : "PLAN_MANAGED", start: localInput(job.scheduledStartAt), end: localInput(job.scheduledEndAt),
+        funding: job.fundingType === "MIXED" ? "MIXED" : "PLAN_MANAGED", timing: isScheduleTbc(job.scheduledStartAt) ? TIMING[0] : TIMING[1], start: localInput(job.scheduledStartAt), end: localInput(job.scheduledEndAt),
         deadline: localInput(job.applicationDeadlineAt), days: job.recurrencePattern?.days ?? [], repeatUntil: job.recurrencePattern?.endDate?.slice(0, 10) ?? "",
-        suburb: job.suburb, postcode: job.postcode ?? "", state: job.state || x.state,
+        suburb: job.suburb, postcode: job.postcode ?? "", state: job.state || x.state, sharePhone: job.contactPreferences?.sharePhone === true,
         visibility: VISIBILITY.find((v) => v.value === (str("reach") || job.visibilityTarget?.replace(/^PAUSED:/, "")))?.label ?? x.visibility,
       }));
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not open this referral" }); }
@@ -188,6 +190,7 @@ export default function PostReferralPage() {
   const tasks = SERVICES[f.service].tasks;
   const otherChosen = f.tasks.some((t) => t.startsWith("Other"));
   const isChild = ageGroup === "Child / young person";
+  const scheduled = f.timing !== SCHEDULE_TBC_LABEL;
 
   function stepError(i: number): string | null {
     if (i === 0) {
@@ -204,10 +207,10 @@ export default function PostReferralPage() {
     }
     if (i === 1) {
       if (!f.deadline || new Date(f.deadline) <= new Date()) return "Choose a future response deadline.";
-      if (!f.start || !f.end || new Date(f.start) <= new Date() || new Date(f.end) <= new Date(f.start)) return "Set a future start and a later end.";
-      if (new Date(f.deadline) > new Date(f.start)) return "The response deadline must be before the support starts.";
+      if (scheduled && (!f.start || !f.end || new Date(f.start) <= new Date() || new Date(f.end) <= new Date(f.start))) return "Set a future start and a later end.";
+      if (scheduled && new Date(f.deadline) > new Date(f.start)) return "The response deadline must be before the support starts.";
       if (f.recurrence === "Weekly" && !f.days.length) return "Choose the recurring days.";
-      if (f.recurrence !== "One-time" && (!f.repeatUntil || new Date(f.repeatUntil) < new Date(f.start))) return "Set a valid recurrence end date.";
+      if (f.recurrence !== "One-time" && (!f.repeatUntil || new Date(f.repeatUntil) < new Date(scheduled ? f.start : f.deadline))) return "Set a valid recurrence end date.";
     }
     if (i === 2) {
       if (f.suburb.trim().length < 2 || !/^\d{4}$/.test(f.postcode)) return "Enter a suburb and four-digit postcode.";
@@ -235,7 +238,8 @@ export default function PostReferralPage() {
       participantUserId: f.participantUserId, title: f.title.trim(),
       description: [f.description.trim(), f.publicSummary.trim() && `Capability summary: ${f.publicSummary.trim()}`].filter(Boolean).join("\n\n") || "Draft referral",
       category: SERVICES[f.service].category, suburb: f.suburb.trim(), state: stateFromPostcode(f.postcode, f.state), postcode: f.postcode,
-      scheduledStartAt: f.start ? new Date(f.start).toISOString() : "", scheduledEndAt: f.end ? new Date(f.end).toISOString() : "",
+      scheduleTbc: !scheduled, sharePhone: f.sharePhone,
+      scheduledStartAt: scheduled && f.start ? new Date(f.start).toISOString() : "", scheduledEndAt: scheduled && f.end ? new Date(f.end).toISOString() : "",
       responseDeadline: f.deadline ? new Date(f.deadline).toISOString() : undefined,
       isRecurring: recurring, recurrenceDays: f.recurrence === "Daily" ? DAYS : f.days, recurrenceEnd: recurring && f.repeatUntil ? f.repeatUntil : undefined,
       supportType: f.purpose, tasks: taskText, fundingType: f.funding, adminNote: privateNote,
@@ -252,8 +256,8 @@ export default function PostReferralPage() {
   async function submit(asDraft: boolean) {
     if (!asDraft) {
       for (let i = 0; i < 4; i++) { const e = stepError(i); if (e) { setStep(i); setMsg({ ok: false, text: e }); return; } }
-    } else if (!f.participantUserId || f.title.trim().length < 3 || !f.start || !f.end || f.suburb.trim().length < 2) {
-      setMsg({ ok: false, text: "A draft needs the participant, title, start, end and suburb." }); return;
+    } else if (!f.participantUserId || f.title.trim().length < 3 || (scheduled && (!f.start || !f.end)) || f.suburb.trim().length < 2) {
+      setMsg({ ok: false, text: scheduled ? "A draft needs the participant, title, start, end and suburb." : "A draft needs the participant, title and suburb." }); return;
     }
     setBusy(true); setMsg(null);
     try {
@@ -356,15 +360,12 @@ export default function PostReferralPage() {
             {step === 1 && (
               <Section title="Timing">
                 <label className="pd-form-field">Timing *
-                  <select value="Scheduled support" onChange={() => {}}>
-                    <option disabled>Schedule to be agreed (not available yet)</option><option>Scheduled support</option>
-                  </select>
-                  <small className="font-normal text-[#69707e]">Referrals with an undecided schedule need a server change, so a proposed start and end are required for now.</small>
+                  <select value={f.timing} onChange={(e) => set({ timing: e.target.value })}>{TIMING.map((t) => <option key={t}>{t}</option>)}</select>
                 </label>
-                <QuickSchedule start={f.start} end={f.end} onPick={set} />
+                <QuickSchedule start={f.start} end={f.end} onPick={(v) => set({ ...v, timing: TIMING[1] })} />
                 <div className="grid gap-x-4 sm:grid-cols-2">
-                  <label className="pd-form-field">Proposed support start *<input type="datetime-local" value={f.start} onChange={(e) => set({ start: e.target.value })} /></label>
-                  <label className="pd-form-field">Proposed support end *<input type="datetime-local" value={f.end} onChange={(e) => set({ end: e.target.value })} /></label>
+                  {scheduled && <label className="pd-form-field">Proposed support start *<input type="datetime-local" value={f.start} onChange={(e) => set({ start: e.target.value })} /></label>}
+                  {scheduled && <label className="pd-form-field">Proposed support end *<input type="datetime-local" value={f.end} onChange={(e) => set({ end: e.target.value })} /></label>}
                   <label className="pd-form-field">Response deadline *<input type="datetime-local" value={f.deadline} onChange={(e) => set({ deadline: e.target.value })} /></label>
                   <label className="pd-form-field">Repeat pattern<select value={f.recurrence} onChange={(e) => set({ recurrence: e.target.value })}>{["One-time", "Weekly", "Daily"].map((x) => <option key={x}>{x}</option>)}</select></label>
                 </div>
@@ -375,8 +376,12 @@ export default function PostReferralPage() {
                 ))}</div>
                 {f.recurrence !== "One-time" && <label className="pd-form-field">Repeat until *<input type="date" value={f.repeatUntil} onChange={(e) => set({ repeatUntil: e.target.value })} /></label>}
                 <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-[#69707e]">
-                  {f.start && <>Timing category: <TierBadge urgency={band(f.start)} /></>}
-                  Last Min: now–2 h; Urgent: over 2–6 h; Short Notice: over 6–48 h; Routine: over 48 h. These describe the required start, not a fulfilment guarantee.
+                  {scheduled ? (
+                    <>
+                      {f.start && <>Timing category: <TierBadge urgency={band(f.start)} /></>}
+                      Last Min: now–2 h; Urgent: over 2–6 h; Short Notice: over 6–48 h; Routine: over 48 h. These describe the required start, not a fulfilment guarantee.
+                    </>
+                  ) : "Discovery requests with an undecided schedule are not given an immediate-start category. The response deadline governs follow-up; it does not guarantee support."}
                 </p>
               </Section>
             )}
@@ -384,6 +389,7 @@ export default function PostReferralPage() {
             {step === 2 && (
               <>
                 <Section title="Location">
+                  {check(f.sharePhone, (v) => set({ sharePhone: v }), "Share my phone number with professionals I shortlist or select. Otherwise they use in-app messages only.")}
                   <div className="grid gap-x-4 sm:grid-cols-2">
                     <label className="pd-form-field">Suburb *<input value={f.suburb} onChange={(e) => set({ suburb: e.target.value })} /></label>
                     <label className="pd-form-field">Postcode *<input inputMode="numeric" maxLength={4} value={f.postcode} onChange={(e) => set({ postcode: e.target.value.replace(/\D/g, "") })} /></label>
@@ -418,7 +424,7 @@ export default function PostReferralPage() {
                 <div className="mb-4 rounded-lg border border-[#e4e6ed] p-4">
                   <p className="m-0 mb-2 text-xs font-semibold uppercase text-[#69707e]">Public referral summary</p>
                   <dl className="m-0">{[
-                    row("Referral", f.title), row("Service", `${f.service} · ${f.tasks.join(", ")}`), row("Timing", `${fmt(f.start)} — ${fmt(f.end)}`),
+                    row("Referral", f.title), row("Service", `${f.service} · ${f.tasks.join(", ")}`), row("Timing", scheduled ? `${fmt(f.start)} — ${fmt(f.end)}` : SCHEDULE_TBC_LABEL),
                     row("Response deadline", fmt(f.deadline)), row("Location", `${f.suburb} ${f.postcode}`), row("Seeking", f.seeking),
                     row("Requirements", f.capabilities.join(", ")), row("Administrative route", `${f.agreement} · ${f.invoiceRoute}`), row("Visibility", vis?.label ?? f.visibility),
                   ]}</dl>

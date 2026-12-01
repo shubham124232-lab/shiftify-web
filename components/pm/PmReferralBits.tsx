@@ -8,6 +8,8 @@ import { api, ApiError } from "@/lib/api";
 import { TierBadge } from "@/components/provider/timing";
 import { PmModal, STAGE_LABEL, type PmReferral, type PmResponse } from "@/components/pm/pm-shared";
 import { BasicRequired } from "@/components/pm/PmCaseFlows";
+import { isScheduleTbc, shiftText } from "@/lib/schedule";
+import { undoable } from "@/lib/undoable";
 
 /** Demo referral status names. */
 export const REFERRAL_STATUSES = ["All", "Draft", "Live", "Service gap", "Paused", "Awaiting participant decision", "Awaiting professional acceptance", "Connected", "Closed externally", "Cancelled"];
@@ -22,7 +24,7 @@ export function statusCls(s: string) {
   if (s.startsWith("Awaiting")) return "pd-badge pd-badge-urgent";
   return "pd-badge";
 }
-export const fmtDate = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "—");
+export const fmtDate = (v: string | null | undefined) => shiftText(v, (v ? new Date(v).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "—"));
 export const CATEGORY_LABEL = (c: string) => c.replace(/_/g, " ").toLowerCase().replace(/^\w/, (x) => x.toUpperCase());
 
 /** Demo "recordRow": status, timing and recurring badges; title; participant · area · start; responses · service. */
@@ -31,7 +33,7 @@ export function ReferralRow({ r }: { r: PmReferral }) {
   return (
     <article className="pd-request-row">
       <div>
-        <div className="pd-row-title"><span className={statusCls(s)}>{s}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge pd-badge-routine">Recurring</span>}</div>
+        <div className="pd-row-title"><span className={statusCls(s)}>{s}</span>{isScheduleTbc(r.scheduledStartAt) ? <span className="pd-badge">Discovery</span> : <TierBadge urgency={r.urgency} />}{r.isRecurring && <span className="pd-badge pd-badge-routine">Recurring</span>}</div>
         <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
         <div className="pd-row-meta"><span>{[r.participantShort, r.suburb, fmtDate(r.scheduledStartAt)].filter(Boolean).join(" · ")}</span></div>
         <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {CATEGORY_LABEL(r.category)}</span></div>
@@ -95,7 +97,7 @@ export function ApproachPanel({ onDone }: { onDone?: (text: string) => void }) {
   async function send() {
     setBusy(true); setErr(null);
     try {
-      await api.post(`/jobs/${form.referral}/direct-offer`, { userId: form.professional });
+      await undoable(() => api.post(`/jobs/${form.referral}/direct-offer`, { userId: form.professional }));
       setOpen(false); onDone?.("Sent for participant decision. The professional receives the handoff only after the participant approves.");
     } catch (e) {
       if (e instanceof ApiError && (e.code === "SUBSCRIPTION_REQUIRED" || e.code === "SUBSCRIPTION_LIMIT")) { setOpen(false); setBasic(true); }

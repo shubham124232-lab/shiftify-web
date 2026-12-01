@@ -11,6 +11,7 @@ import { UserRole } from "@/lib/types";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { WorkerInvitations } from "@/components/worker/WorkerInvitations";
 import { WORKER_EXTRAS } from "@/lib/feature-flags";
+import { shiftText } from "@/lib/schedule";
 
 const URGENCY_LABEL: Record<string, string> = { RAPID: "Last Min", URGENT: "Urgent", LAST_MINUTE: "Short Notice", ROUTINE: "Routine" };
 
@@ -52,7 +53,7 @@ function InviteCard({
         {invite.job.urgency && <span className="font-semibold text-slate-700">{URGENCY_LABEL[invite.job.urgency] ?? invite.job.urgency}</span>}
         {invite.job.category && <span>{JOB_CATEGORIES.find(c => c.value === invite.job.category)?.label ?? invite.job.category}</span>}
         {invite.job.suburb && <span>{invite.job.suburb}, {invite.job.state}</span>}
-        {invite.job.scheduledStartAt && <span>{new Date(invite.job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</span>}
+        {invite.job.scheduledStartAt && <span>{shiftText(invite.job.scheduledStartAt, new Date(invite.job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}</span>}
         {invite.job.totalHours ? <span>{Number(invite.job.totalHours)} h</span> : null}
         <span>{invite.job.isRecurring ? "Recurring" : "One-time"}</span>
         {invite.job.budgetPerHour ? <span className="font-semibold text-emerald-700">${Number(invite.job.budgetPerHour)}/hr</span> : null}

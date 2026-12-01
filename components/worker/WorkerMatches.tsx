@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { TimingCards, TierBadge } from "@/components/provider/timing";
 import { WorkerAccessStrip } from "@/components/worker/WorkerAccess";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { shiftText } from "@/lib/schedule";
 
 interface Job {
   id: string; category: string; urgency: string; suburb: string; scheduledStartAt: string; scheduledEndAt?: string | null;
@@ -17,7 +18,7 @@ interface Job {
   workerPreferences?: { requirements?: string[] } | null; matchSummary?: { met: string[]; missing: string[] }; saved?: boolean;
 }
 const label = (c: string) => JOB_CATEGORIES.find((x) => x.value === c)?.label ?? c;
-const when = (j: Job) => new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = (j: Job) => shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }));
 
 export function WorkerMatches() {
   const [tier, setTier] = useState("");

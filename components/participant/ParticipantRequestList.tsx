@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TimingCards, TierBadge, tierFor, laneSlug } from "@/components/provider/timing";
 import { categoryLabel } from "@/components/dashboard/my-requests-card";
+import { shiftText } from "@/lib/schedule";
 
 // 3-step booking flow statuses (client demos, 18 Nov 2026): posted → offer sent → accepted = confirmed.
 // Participant demo status list (18 Nov 2026).
@@ -37,8 +38,8 @@ const STAGE_CLS: Record<string, string> = {
   Cancelled: "pd-badge", Open: "pd-badge pd-badge-routine",
 };
 
-const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
-const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase();
+const fmtDay = (iso: string) => shiftText(iso, new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }));
+const fmtTime = (iso: string) => shiftText(iso, new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase());
 
 export function useParticipantJobs() {
   const [jobs, setJobs] = useState<ParticipantJob[] | null>(null);
@@ -52,7 +53,7 @@ export function useParticipantJobs() {
 }
 
 const money = (v: number | string | null | undefined) => (v == null || v === "" ? null : new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(Number(v)));
-const fmtWhen = (iso: string) => new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const fmtWhen = (iso: string) => shiftText(iso, new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }));
 
 export function ParticipantRequestRow({ job: j, cta = "View request" }: { job: ParticipantJob; cta?: string }) {
   const t = tierFor(j.urgency);

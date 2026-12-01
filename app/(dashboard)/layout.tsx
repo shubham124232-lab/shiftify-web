@@ -1,5 +1,6 @@
 "use client";
 
+import { ParticipantPostPopup } from "@/components/participant/ParticipantPostPopup";
 import { EasyReadBoot } from "@/components/a11y/EasyRead";
 import "@/app/provider-demo.css";
 
@@ -165,6 +166,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="td-theme flex h-screen flex-col" data-active-role={user?.activeRole}>
       <EasyReadBoot />
+      {user?.activeRole === "PARTICIPANT" && <ParticipantPostPopup />}
       {/* Provider / Coordinator workspace shell: the header spans the full width above the menu and the page. */}
       {workspaceShell && <AppTopbar />}
       <div className="flex min-h-0 flex-1">

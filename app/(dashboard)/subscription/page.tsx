@@ -5,6 +5,8 @@
 //   Support Coordinator → "Subscription"          (SC nav)
 //   Provider            → "Subscription & Billing" (Provider PR-D04)
 
+import { PmMembership } from "@/components/pm/PmMembership";
+import { PM_EXTRAS } from "@/lib/feature-flags";
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
@@ -18,6 +20,7 @@ import { CoordinatorCheckout } from '@/components/subscription/CoordinatorChecko
 import {
   WorkspacePage, Panel, SubTabs, Chip, ErrorNote, OutlineButton as WsOutline, PrimaryButton as WsPrimary,
 } from '@/components/coordinator/workspace-ui';
+import { WorkerMembership } from "@/components/worker/WorkerMembership";
 
 interface ApiPlan {
   id: string; key: string; name: string; role: string;
@@ -66,7 +69,16 @@ function fmtDate(d: string | null) {
 const card: React.CSSProperties = { background: 'var(--td-white)', border: '1px solid var(--td-border)', borderRadius: 14, padding: 24 };
 const eyebrow: React.CSSProperties = { fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, color: 'var(--clr-muted)', marginBottom: 16 };
 
-export default function SubscriptionPage() {
+export default function SubscriptionRoute() {
+  const { activeRole, user } = useAuth();
+  // Support Worker demo Membership (independent workers).
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerMembership />;
+  // Plan Manager demo "Subscription & Billing".
+  if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyAccountPages) return <PmMembership />;
+  return <SubscriptionPage />;
+}
+
+function SubscriptionPage() {
   const router = useRouter();
   const { activeRole } = useAuth();
   const setUser = useAuthStore(s => s.updateProfile);

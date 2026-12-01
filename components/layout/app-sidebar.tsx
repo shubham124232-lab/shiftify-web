@@ -19,6 +19,7 @@ import { ROLE_DASHBOARD_PATHS } from "@/lib/constants/roles";
 import type { UserRole } from "@/lib/types";
 import { PROVIDER_AREAS, providerAreaFor, type ProviderArea } from "@/lib/constants/provider-areas";
 import { ROLE_WORKSPACES, isWorkspaceRole, roleAreaFor, type WorkspaceRole } from "@/lib/constants/role-areas";
+import { WORKER_EXTRAS } from "@/lib/feature-flags";
 
 interface NavItem { href: string; label: string; icon: LucideIcon; glyph?: string; areaKey?: string; }
 
@@ -41,6 +42,7 @@ const ROLE_AREA_ICONS: Record<string, LucideIcon> = {
   support: ShieldCheck, calendar: Calendar, messages: MessageCircle, team: Users, matches: Search, availability: Clock,
   cases: FolderOpen, referrals: ClipboardList, network: Handshake, profile: User, settings: Settings, help: CircleHelp,
   membership: CreditCard, organisation: Building2, billing: CreditCard,
+  saved: Star, history: ClipboardList, documents: FileText, notifications: Bell,
 };
 function roleWorkspaceNav(role: WorkspaceRole): RoleNav {
   const toItem = (a: ProviderArea): NavItem => ({ href: a.href, label: a.label, icon: ROLE_AREA_ICONS[a.key] ?? LayoutGrid, areaKey: a.key });
@@ -86,15 +88,20 @@ function navForRole(role: string, managed = false): RoleNav {
       // assignments, calendar and assignment messages: no Live Shift Board, billing or Provider tools.
       if (managed) {
         return {
+          // Support Worker demo (Provider-managed workspace): personal offers, assignments, calendar, assignment
+          // messages, then Settings & help. Availability and Help & Safety stay behind WORKER_EXTRAS.managedExtraMenu.
           main: [
             dash,
-            { href: "/job-invites",  label: "Invitations",      icon: Bell },
-            { href: "/my-support",   label: "My Support",       icon: Briefcase },
-            { href: "/availability", label: "Availability",     icon: Calendar },
-            { href: "/messages",     label: "Messages",         icon: MessageSquare },
-            { href: "/help-safety",  label: "Help & Safety",    icon: ShieldCheck },
+            { href: "/job-invites",  label: "Personal offers",     icon: Bell },
+            { href: "/my-support",   label: "My assignments",      icon: Briefcase },
+            { href: "/calendar",     label: "Calendar",            icon: Calendar },
+            { href: "/messages",     label: "Assignment messages", icon: MessageSquare },
+            ...(WORKER_EXTRAS.managedExtraMenu ? [
+              { href: "/availability", label: "Availability",  icon: Calendar },
+              { href: "/help-safety",  label: "Help & Safety", icon: ShieldCheck },
+            ] : []),
           ],
-          account: [NOTIFICATIONS],
+          account: [{ href: "/settings", label: "Settings & help", icon: Settings }],
         };
       }
       return {
@@ -454,6 +461,16 @@ export function AppSidebar() {
             {nav.account.map((item) => <NavLink key={item.href + item.label} item={item} onClick={close} />)}
           </ul>
         </details>
+        {/* Support Worker demo: direct Help & Tickets and Refer & Earn entries below the menu. */}
+        {role === "SUPPORT_WORKER" && (
+          <>
+            <p className="pd-side-label mt-4">Help</p>
+            <ul className="m-0 list-none p-0">
+              <NavLink item={{ href: "/provider/help", label: "Help & Tickets", icon: Sun, glyph: "⊕" }} onClick={close} />
+              <NavLink item={{ href: "/refer-and-earn", label: "Refer & Earn", icon: Sun, glyph: "↗" }} onClick={close} />
+            </ul>
+          </>
+        )}
         <p className="m-0 mt-5 border-t border-[#e4e6ed] px-3 pt-4 text-[11px] leading-relaxed text-slate-500">{ws.footer}</p>
       </nav>
     );

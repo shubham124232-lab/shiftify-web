@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, Gift } from "lucide-react";
 import { api } from "@/lib/api";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 
@@ -47,17 +47,22 @@ export default function ReferAndEarnPage() {
           <ProviderAreaTabs />
           <div>
             <h1>Refer &amp; Earn</h1>
-            <p>Grow your support network. Get your next month on us.</p>
+            <p>{data && !data.eligible ? "A benefit for subscribed Providers." : "Grow your support network. Get your next month on us."}</p>
           </div>
         </div>
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-        {!data ? <div className="pd-quiet-empty">Loading…</div> : (
+        {!data ? <div className="pd-quiet-empty">Loading…</div> : !data.eligible ? (
+          <section className="pd-panel">
+            <div className="pd-empty">
+              <Gift />
+              <h3>Unlock referral rewards with a subscription</h3>
+              <p>Refer 10 qualifying new users and get your next month free on your existing monthly plan.</p>
+              <p>Free-action and Pay-as-you-go accounts do not earn referral rewards.</p>
+              <Link href="/subscription" className="pd-btn pd-btn-primary">View subscriptions</Link>
+            </div>
+          </section>
+        ) : (
           <>
-            {!data.eligible && (
-              <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                {data.ineligibleReason} <Link href="/subscription" className="pd-textbtn">View plans</Link>
-              </div>
-            )}
             <div className="pd-grid2">
               <section className="pd-panel">
                 <div className="pd-panel-head"><h2>Your referral link</h2></div>

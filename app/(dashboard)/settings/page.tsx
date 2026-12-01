@@ -3,11 +3,16 @@
 // Support Coordinator "Settings": alert preferences saved through /notifications/preferences.
 // The display time zone has no account field yet, so it is remembered in this browser.
 
+import { PmSettings } from "@/components/pm/PmAccountPages";
+import { PM_EXTRAS, WORKER_EXTRAS } from "@/lib/feature-flags";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import {
   WorkspacePage, Panel, PrimaryButton, OutlineButton, ErrorNote, Empty, fieldClass,
 } from "@/components/coordinator/workspace-ui";
+import { useAuth } from "@/hooks/useAuth";
+import { ParticipantSettingsPage } from "@/components/participant/ParticipantAccountPages";
+import { WorkerAccountHub, WorkerSettingsPage } from "@/components/worker/WorkerAccountPages";
 
 interface Prefs { emailEnabled: boolean; pushEnabled: boolean; marketingTips: boolean }
 
@@ -19,7 +24,17 @@ const FIELDS: { key: keyof Prefs; label: string }[] = [
 const ZONES = ["Australia/Sydney", "Australia/Melbourne", "Australia/Brisbane", "Australia/Adelaide", "Australia/Darwin", "Australia/Perth", "Australia/Hobart"];
 const TZ_KEY = "shiftify_sc_timezone";
 
-export default function CoordinatorSettingsPage() {
+export default function SettingsRoute() {
+  const { activeRole } = useAuth();
+  const { user } = useAuth();
+  // Independent Support Worker demo "Account settings" hub. Provider-managed workers keep their alert preferences.
+  if (activeRole === "SUPPORT_WORKER") return user?.accountType === "MANAGED" || WORKER_EXTRAS.alertPreferencesForm ? <WorkerSettingsPage /> : <WorkerAccountHub />;
+  // Plan Manager demo "Settings".
+  if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyAccountPages) return <PmSettings />;
+  return activeRole === "PARTICIPANT" ? <ParticipantSettingsPage /> : <CoordinatorSettingsPage />;
+}
+
+function CoordinatorSettingsPage() {
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [zone, setZone] = useState("Australia/Sydney");
   const [saving, setSaving] = useState(false);

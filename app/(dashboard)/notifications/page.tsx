@@ -13,6 +13,7 @@ import { WorkerAlertControls } from "@/components/notifications/WorkerAlertContr
 import { ProviderNotificationControls } from "@/components/notifications/ProviderNotificationControls";
 import { WorkspacePage, Panel, Chip, Empty, ErrorNote, OutlineButton } from "@/components/coordinator/workspace-ui";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ParticipantNotificationsPage } from "@/components/participant/ParticipantAccountPages";
 
 interface Notif {
   id: string; type: string; title: string; body: string;
@@ -62,7 +63,15 @@ function providerTarget(n: Notif): string {
   }
 }
 
-export default function NotificationsPage() {
+export default function NotificationsRoute() {
+  const { activeRole, user } = useAuth();
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <ParticipantNotificationsPage description="Relevant invitations, confirmations and document reminders." />;
+  // Plan Manager demo "Notifications": New badge, Open, Mark all read.
+  if (activeRole === "PLAN_MANAGER") return <ParticipantNotificationsPage description="Referrals, connections and administrative follow-up." markRead />;
+  return activeRole === "PARTICIPANT" ? <ParticipantNotificationsPage /> : <NotificationsPage />;
+}
+
+function NotificationsPage() {
   const router = useRouter();
   const { activeRole } = useAuth();
   const [notifs,  setNotifs]  = useState<Notif[]>([]);

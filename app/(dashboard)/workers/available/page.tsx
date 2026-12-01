@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { PM_EXTRAS } from "@/lib/feature-flags";
+import { PmFind } from "@/components/pm/PmNetwork";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -156,6 +158,8 @@ interface SavedProfessionalSummary { professionalUserId: string }
 export default function WorkersPage() {
   const { activeRole } = useAuth();
   const forJobId = useSearchParams().get("forJobId");
+  // Plan Manager demo "Find Providers & Workers".
+  if (activeRole === "PLAN_MANAGER" && !forJobId && !PM_EXTRAS.legacyNetworkPages) return <PmFind />;
   if (activeRole === "PROVIDER" && !forJobId) {
     return (
       <>

@@ -14,6 +14,8 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { SendInternalOfferFlow } from "@/components/provider/InternalOfferDialogs";
 import { TeamMemberDialog } from "@/components/provider/TeamMemberDialog";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
 
 interface Member {
   key: string; name: string; kind: "MANAGED" | "ROSTER"; branch: string | null;
@@ -29,6 +31,14 @@ const STATUS: Record<Member["status"], { label: string; cls: string }> = {
   NOT_SET: { label: "No availability set", cls: "" },
   VERIFIED: { label: "Available", cls: "pd-badge-green" },
 };
+// Which people each shared status filter covers. Statuses a team member cannot have match none.
+function matchesStatus(m: Member, s: ProviderStatusFilter) {
+  if (!s) return true;
+  if (s === "Available") return m.status === "AVAILABLE" || m.status === "VERIFIED";
+  if (s === "Current") return m.credentialStatus === "CURRENT";
+  if (s === "Pending") return m.status === "INVITED";
+  return false;
+}
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
 export default function InternalTeamPage() {
@@ -38,7 +48,7 @@ export default function InternalTeamPage() {
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [statusF, setStatusF] = useState("");
+  const [statusF, setStatusF] = useState<ProviderStatusFilter>("");
   const [adding, setAdding] = useState(false);
   const [editRosterId, setEditRosterId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Member | null>(null);
@@ -57,7 +67,7 @@ export default function InternalTeamPage() {
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return members.filter((m) =>
-      (!statusF || m.status === statusF) &&
+      matchesStatus(m, statusF) &&
       (!needle || [m.name, m.branch ?? "", ...(m.skills ?? [])].join(" ").toLowerCase().includes(needle)));
   }, [members, q, statusF]);
 
@@ -97,17 +107,14 @@ export default function InternalTeamPage() {
 
         <div className="pd-toolbar">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people, skills or language" aria-label="Search people, skills or Branch" />
-          <select value={statusF} onChange={(e) => setStatusF(e.target.value)} aria-label="Status">
-            <option value="">All</option>
-            {(Object.keys(STATUS) as Member["status"][]).map((k) => <option key={k} value={k}>{STATUS[k].label}</option>)}
-          </select>
+          <StatusFilter value={statusF} onChange={setStatusF} />
           <button type="button" className="pd-btn" onClick={() => { setQ(""); setStatusF(""); }}><RefreshCw />Clear filters</button>
         </div>
 
         <div className="pd-info-banner">
           <Users width={18} height={18} className="shrink-0" />
           <span>Internal workers see their own offers, assignments, calendar and messages. No independent marketplace action is used for internal work.</span>
-          <Link href="/team/new" className="pd-textbtn" style={{ marginLeft: "auto", flexShrink: 0 }}>Add worker with login</Link>
+          {PROVIDER_EXTRAS.workerLoginAndRemove && <Link href="/team/new" className="pd-textbtn" style={{ marginLeft: "auto", flexShrink: 0 }}>Add worker with login</Link>}
         </div>
 
         {loading ? (
@@ -116,8 +123,8 @@ export default function InternalTeamPage() {
           <div className="pd-grid3">
             <div className="pd-empty">
               <LayoutGrid />
-              <h3>{members.length === 0 ? "No Team Members yet" : "No people match these filters"}</h3>
-              <p>{members.length === 0 ? "Add your first Team Member to offer shifts and check availability." : "Adjust your filters."}</p>
+              <h3>No workers found</h3>
+              <p>Adjust your filters or save a worker from Find External Workers.</p>
             </div>
           </div>
         ) : (
@@ -135,8 +142,8 @@ export default function InternalTeamPage() {
                   </div>
                   <div className="pd-tags">
                     <span className={`pd-badge ${st.cls}`}>{st.label}</span>
-                    {m.credentialStatus === "CURRENT" && <span className="pd-badge pd-badge-blue">Checks current</span>}
-                    {m.upcomingAssignments > 0 && <span className="pd-badge">{m.upcomingAssignments} upcoming</span>}
+                    {m.credentialStatus === "CURRENT" ? <span className="pd-badge pd-badge-blue">Checks current</span>
+                      : m.kind === "ROSTER" && <span className="pd-badge pd-badge-orange">Verification pending</span>}
                   </div>
                   {m.skills && m.skills.length > 0 && (
                     <div className="pd-tags">{m.skills.slice(0, 5).map((k) => <span key={k} className="pd-badge">{k}</span>)}</div>
@@ -148,7 +155,7 @@ export default function InternalTeamPage() {
                   <div className="pd-buttons">
                     <button type="button" className="pd-btn pd-btn-sm" onClick={() => setProfile(m)}>View profile</button>
                     <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => { setProfile(m); setOffering(true); }}>Offer shift</button>
-                    <Link href="/worker-checks" className="pd-btn pd-btn-sm">Worker documents</Link>
+                    <Link href="/worker-checks" className="pd-btn pd-btn-sm">Worker checks</Link>
                   </div>
                 </article>
               );
@@ -193,7 +200,7 @@ export default function InternalTeamPage() {
             <div className="pd-modal-foot">
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setProfile(null)}>Close</Button>
-                <Button variant="ghost" disabled={removing} onClick={() => void remove(profile)}>Remove</Button>
+                {PROVIDER_EXTRAS.workerLoginAndRemove && <Button variant="ghost" disabled={removing} onClick={() => void remove(profile)}>Remove</Button>}
               </div>
               <div className="flex gap-2">
                 {profile.kind === "MANAGED"

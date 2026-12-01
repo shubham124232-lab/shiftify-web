@@ -18,10 +18,18 @@ export interface FieldDef {
   full?: boolean;
   placeholder?: string;
   hint?: string;
+  /** Shown inside the step's "Add more details" section. */
+  more?: boolean;
+  /** Photo limit for a "photos" field. */
+  max?: number;
   /** Hide the field unless this returns true (receives all values). */
   when?: (v: Values) => boolean;
 }
-export interface StepDef { title: string; intro: string; fields: FieldDef[]; review?: boolean }
+export interface StepDef {
+  title: string; intro: string; fields: FieldDef[]; review?: boolean;
+  /** "Today / Tomorrow / This weekend" buttons that fill these date fields. */
+  quick?: { from: string; to?: string };
+}
 export type Values = Record<string, any>;
 
 export const opts = (list: readonly string[]): Opt[] => list.map((x) => ({ v: x, l: x }));
@@ -33,6 +41,39 @@ export function isEmpty(v: unknown): boolean {
 /** First required, visible field that is still empty on a step (or null). */
 export function firstMissing(step: StepDef, values: Values): FieldDef | null {
   return step.fields.find((f) => f.required && (!f.when || f.when(values)) && isEmpty(values[f.key])) ?? null;
+}
+
+const QUICK_DAYS: [string, (today: number) => number][] = [["Today", () => 0], ["Tomorrow", () => 1], ["This weekend", (day) => (6 - day + 7) % 7]];
+
+// Local calendar date: toISOString() would give yesterday during an Australian morning.
+function dateAfter(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Review step: one block per step, one label / value row per answered field. */
+export function WizardReview({ steps, values }: { steps: StepDef[]; values: Values }) {
+  const show = (f: FieldDef): string => {
+    const v = values[f.key];
+    if (isEmpty(v) || (f.when && !f.when(values))) return "";
+    if (f.type === "photos") return `${(v as string[]).length} photo${(v as string[]).length === 1 ? "" : "s"}`;
+    const name = (x: unknown) => f.options?.find((o) => o.v === x)?.l ?? String(x);
+    return Array.isArray(v) ? v.map(name).join(", ") : name(v);
+  };
+  return (
+    <>
+      {steps.filter((st) => !st.review).map((st) => {
+        const rows = st.fields.map((f): [string, string] => [f.label, show(f)]).filter(([, v]) => v);
+        return rows.length === 0 ? null : (
+          <div key={st.title} className="mb-6">
+            <h3 className="m-0 mb-2 text-base font-extrabold text-slate-900">{st.title}</h3>
+            {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
+          </div>
+        );
+      })}
+    </>
+  );
 }
 
 export function WizardForm({
@@ -109,7 +150,7 @@ export function WizardForm({
               </div>
             ))}
           </div>
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || urls.length >= 6 || !onUploadPhoto}
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || urls.length >= (f.max ?? 6) || !onUploadPhoto}
             onChange={(e) => { void onUploadPhoto?.(e.target.files?.[0]); e.target.value = ""; }} />
           {uploading && <p className="pd-note">Uploading…</p>}
           {f.hint && <p className="pd-note">{f.hint}</p>}
@@ -145,7 +186,29 @@ export function WizardForm({
         {notice && !error && !localError && <div className="pd-notice mb-4">{notice}</div>}
         <div className="pd-form-title"><h3>{cur.title}</h3><p className="pd-muted m-0 mt-1 text-sm">{cur.intro}</p></div>
         {cur.review ? renderReview?.() : (
-          <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">{cur.fields.map(field)}</div>
+          <>
+            {cur.quick && (
+              <div className="mb-4">
+                <p className="m-0 mb-2 text-sm font-semibold">Quick schedule</p>
+                <div className="pd-buttons">
+                  {QUICK_DAYS.map(([label, ahead]) => (
+                    <button key={label} type="button" className="pd-btn pd-btn-sm" onClick={() => {
+                      const date = dateAfter(ahead(new Date().getDay()));
+                      set(cur.quick!.from, date);
+                      if (cur.quick!.to) set(cur.quick!.to, date);
+                    }}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">{cur.fields.filter((f) => !f.more).map(field)}</div>
+            {cur.fields.some((f) => f.more) && (
+              <details key={cur.title} className="mt-4">
+                <summary className="cursor-pointer text-sm font-semibold text-slate-700">Add more details</summary>
+                <div className="pd-fgrid mt-3 grid grid-cols-1 sm:grid-cols-2">{cur.fields.filter((f) => f.more).map(field)}</div>
+              </details>
+            )}
+          </>
         )}
       </div>
       <div className="pd-modal-foot">

@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { SetupBanner } from "@/components/dashboard/setup-banner";
 import { Button } from "@/components/ui/button";
 import { Portal } from "@/components/ui/portal";
+import { ModalShell } from "@/components/jobs/post/shared";
 import { PostShiftDialog } from "@/components/provider/DashboardDialogs";
 import { StaffingRequestRow, type StaffingRow } from "@/components/provider/ProviderStaffingRequests";
 import { TimingCards, TierBadge } from "@/components/provider/timing";
@@ -22,6 +23,7 @@ import {
   Briefcase, Calendar, Users, Plus, Clock, MapPin, RefreshCw, HelpCircle,
   MessageCircle, Check, Zap, X,
 } from "lucide-react";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 // Time until a request starts, e.g. "Starts in 42 min".
 function startsIn(iso: string): string {
@@ -61,20 +63,16 @@ const ACTIVITY_ICON: Record<string, React.ReactNode> = {
   CONFIRMATION: <Check />,
 };
 
-// "Match details & feedback" — why a request surfaced, with a lightweight useful / not-relevant response.
-function MatchDetails({ why }: { why: string }) {
-  const [vote, setVote] = useState<"USEFUL" | "NOT_RELEVANT" | null>(null);
-  const [showWhy, setShowWhy] = useState(false);
+// "Match details & feedback": why a request surfaced, with a useful / not-relevant response kept for this visit.
+function MatchDetails({ onWhy, onUseful, onNotRelevant }: { onWhy: () => void; onUseful: () => void; onNotRelevant: () => void }) {
   return (
     <details className="pd-match-options">
       <summary>Match details &amp; feedback</summary>
       <div className="pd-buttons">
-        <button type="button" className="pd-btn pd-btn-ghost" onClick={() => setShowWhy((v) => !v)}>Why this match</button>
-        <button type="button" className="pd-btn pd-btn-ghost" onClick={() => setVote("USEFUL")}>Useful</button>
-        <button type="button" className="pd-btn pd-btn-ghost" onClick={() => setVote("NOT_RELEVANT")}>Not relevant</button>
+        <button type="button" className="pd-btn pd-btn-ghost" onClick={onWhy}>Why this match</button>
+        <button type="button" className="pd-btn pd-btn-ghost" onClick={onUseful}>Useful</button>
+        <button type="button" className="pd-btn pd-btn-ghost" onClick={onNotRelevant}>Not relevant</button>
       </div>
-      {showWhy && <p className="m-0 mt-1.5 text-xs text-slate-500">{why}</p>}
-      {vote && <p className="m-0 mt-1.5 text-xs font-medium text-slate-600">Thanks — noted as {vote === "USEFUL" ? "useful" : "not relevant"}.</p>}
     </details>
   );
 }
@@ -107,6 +105,9 @@ export default function ProviderDashboardPage() {
   const [repostError, setRepostError] = useState<string | null>(null);
   const [postOpen, setPostOpen] = useState(false);
   const [nearbyOpen, setNearbyOpen] = useState(false);
+  const [whyJob, setWhyJob] = useState<JobSummary | null>(null);
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [matchNote, setMatchNote] = useState("");
   const [respondJob, setRespondJob] = useState<JobSummary | null>(null);
   const [detail, setDetail] = useState<{ id: string; own: boolean } | null>(null);
 
@@ -174,9 +175,10 @@ export default function ProviderDashboardPage() {
   const openSlots = openList.reduce((n, j) => n + Math.max(0, (j.staffing?.workersRequired ?? 1) - (j.staffing?.filled ?? 0)), 0);
   const attention = past.length > 0 ? openList.slice(0, 4) : [...myRequests].filter((j) => new Date(j.scheduledStartAt).getTime() > Date.now()).sort((a, b) => new Date(a.scheduledStartAt).getTime() - new Date(b.scheduledStartAt).getTime()).slice(0, 4);
   const expiring = data?.expiringSoon ?? [];
-  const opportunities = data?.relevantOpportunities ?? [];
+  const opportunities = (data?.relevantOpportunities ?? []).filter((j) => !hiddenIds.includes(j.id));
   const upcoming = data?.activeShifts ?? [];
   const pipeline = data?.pipeline;
+  const offersToAnswer = PROVIDER_EXTRAS.offersToAnswer ? pipeline?.offersToAnswer ?? 0 : 0;
   const branchName = branchId ? (branchOpts.find((b) => b.id === branchId)?.name ?? null) : null;
   const activity = data?.recentActivity ?? [];
 
@@ -219,6 +221,27 @@ export default function ProviderDashboardPage() {
       {detail && <RequestDetailDialog jobId={detail.id} own={detail.own} onClose={() => setDetail(null)} />}
       {reviewJob && <ApplicationsFlow job={reviewJob} onClose={() => setReviewJob(null)} onViewDetails={() => { const id = reviewJob.id; setReviewJob(null); setDetail({ id, own: true }); }} />}
 
+      {whyJob && (
+        <ModalShell title="Why this suggestion" onClose={() => setWhyJob(null)}>
+          <div className="pd-modal-body">
+            <h3 className="m-0 text-base font-semibold">{whyJob.title}</h3>
+            <ul className="pd-card-body" style={{ paddingLeft: 18, margin: 0 }}>
+              {/* Only the service match is checked today; the other lines say what suggestions consider, not a claim about this request. */}
+              <li>Service: matches your {categoryLabel(whyJob.category).toLowerCase()} service line.</li>
+              <li>Area: suggestions consider your service area ({whyJob.suburb}).</li>
+              <li>Capacity: suggestions consider your open capacity listings.</li>
+              <li>History: suggestions consider requests similar to ones you have posted or answered.</li>
+              <li>Ranking: ordered by timing and fit. Paid promotion does not change this list.</li>
+            </ul>
+            <p className="pd-card-body">This is not a probability of successful support. Verify requirements before responding.</p>
+          </div>
+          <div className="pd-modal-foot">
+            <Button variant="outline" onClick={() => setWhyJob(null)}>Close</Button>
+            <Button onClick={() => { setRespondJob(whyJob); setWhyJob(null); }}>Respond as Provider</Button>
+          </div>
+        </ModalShell>
+      )}
+
       <SetupBanner />
 
       {error && (
@@ -232,8 +255,8 @@ export default function ProviderDashboardPage() {
         let text: React.ReactNode;
         let action: React.ReactNode = <Link href="/subscription" className="pd-btn pd-btn-ghost">View plans</Link>;
         if (baseSub && (baseSub.status === "EXPIRED" || periodOver) && !baseSub.cancelledAt) {
-          text = <><strong>Payment issue or expired subscription</strong> <span className="text-[#17181d]">· New chargeable activity may be restricted. Existing records stay available.</span></>;
-          action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Resolve billing</Link>;
+          text = <><strong>Subscription payment needs attention</strong> <span className="text-[#17181d]">· Existing permitted work remains accessible</span></>;
+          action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Review billing</Link>;
         } else if (baseSub && baseSub.cancelledAt) {
           text = <><strong>{plan ? `Provider ${plan} plan` : "Current plan"}</strong> <span className="text-[#17181d]">· Current plan active until {dateText(baseSub.currentPeriodEnd)} · Renewal cancelled</span></>;
           action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Manage plan</Link>;
@@ -241,11 +264,16 @@ export default function ProviderDashboardPage() {
           text = <><strong>{plan}</strong> <span className="text-[#17181d]">· Unlimited genuine Provider actions</span></>;
           action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Manage plan</Link>;
         } else if (allowance?.applies && allowance.remaining <= 0) {
-          text = <><strong>0 / {allowance.limit}</strong> free actions remaining <span className="text-[#17181d]">· Subscribe or pay $19.99 for a Shift Pass at your next chargeable action. Browsing and existing work stay available.</span></>;
+          text = <><strong>0 / {allowance.limit}</strong> free actions remaining <span className="text-[#17181d]">· No expiry</span></>;
+          action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Choose access</Link>;
         } else if (allowance?.applies) {
           text = <><strong>{allowance.remaining} / {allowance.limit}</strong> free actions remaining <span className="text-[#17181d]">· No expiry</span></>;
+        } else if (plan) {
+          text = <><strong>{plan}</strong> <span className="text-[#17181d]">· Unlimited genuine Provider actions</span></>;
+          action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Manage plan</Link>;
         } else {
-          text = <><strong>{plan ? `Provider ${plan} plan` : "No paid plan"}</strong>{plan && <span className="text-[#17181d]"> · Unlimited genuine Provider actions</span>}</>;
+          text = <><strong>Pay-As-You-Go</strong> <span className="text-[#17181d]">· $19.99 per selected action</span></>;
+          action = <Link href="/subscription" className="pd-btn pd-btn-ghost">Manage plan</Link>;
         }
         return (
           <div className="pd-access-strip">
@@ -299,15 +327,15 @@ export default function ProviderDashboardPage() {
             <div className="pd-panel-head"><h2>Needs your action</h2></div>
             {loading ? (
               <p className="pd-quiet-empty m-0">Loading…</p>
-            ) : attention.length === 0 && expiring.length === 0 && !(pipeline?.offersToAnswer) ? (
+            ) : attention.length === 0 && expiring.length === 0 && !offersToAnswer ? (
               <p className="pd-quiet-empty m-0">Nothing needs your action right now.</p>
             ) : (
               <>
-                {(pipeline?.offersToAnswer ?? 0) > 0 && (
+                {offersToAnswer > 0 && (
                   <div className="pd-task-row pd-attention-row">
                     <span className="pd-icon-tile pd-icon-tile-alert"><Clock /></span>
                     <div>
-                      <strong>{pipeline!.offersToAnswer} offer{pipeline!.offersToAnswer === 1 ? "" : "s"} to answer</strong>
+                      <strong>{offersToAnswer} offer{offersToAnswer === 1 ? "" : "s"} to answer</strong>
                       <p>Accept and choose the employee who will attend — that confirms the booking. Offers expire.</p>
                     </div>
                     <Link href="/provider/confirmed-starts" className="pd-btn pd-btn-primary">Review offers</Link>
@@ -344,13 +372,11 @@ export default function ProviderDashboardPage() {
               <Link href="/jobs" className="pd-textbtn">View matches</Link>
               <button type="button" className="pd-btn pd-btn-sm" onClick={() => setNearbyOpen(true)}><MapPin />View nearby requests</button>
             </div>
+            {matchNote && <p role="status" className="m-0 px-4 py-2 text-xs font-medium text-slate-600">{matchNote}</p>}
             {loading ? (
               <p className="pd-quiet-empty m-0">Loading…</p>
             ) : opportunities.length === 0 ? (
-              <p className="pd-quiet-empty m-0">
-                No matching requests right now. Matches are based on your live service listings.{" "}
-                <Link href="/provider/services" className="pd-textbtn">Manage services</Link>
-              </p>
+              <p className="pd-quiet-empty m-0">No matching requests right now. Matches are based on your live service listings.</p>
             ) : (
               opportunities.map((j) => {
                 return (
@@ -359,7 +385,11 @@ export default function ProviderDashboardPage() {
                       <div className="pd-tags"><TierBadge urgency={j.urgency} /></div>
                       <strong>{j.title}</strong>
                       <p>{`${j.suburb} · Matches your ${categoryLabel(j.category)} service`}</p>
-                      <MatchDetails why={`This request is in ${j.suburb} and matches the ${categoryLabel(j.category)} service on your live listings.`} />
+                      <MatchDetails
+                        onWhy={() => setWhyJob(j)}
+                        onUseful={() => setMatchNote("Preference recorded for this session.")}
+                        onNotRelevant={() => { setHiddenIds((ids) => [...ids, j.id]); setMatchNote("Suggestion hidden for this session."); }}
+                      />
                     </div>
                     <button type="button" className="pd-btn" onClick={() => setDetail({ id: j.id, own: false })}>View request</button>
                   </div>
@@ -399,7 +429,7 @@ export default function ProviderDashboardPage() {
             <div className="pd-pipeline">
               {([
                 // The demo shows three steps; "Offers to answer" appears only while an offer is waiting.
-                ...((pipeline?.offersToAnswer ?? 0) > 0 ? [["Offers to answer", pipeline?.offersToAnswer ?? 0, "/provider/confirmed-starts"] as const] : []),
+                ...(offersToAnswer > 0 ? [["Offers to answer", offersToAnswer, "/provider/confirmed-starts"] as const] : []),
                 ["Awaiting acceptance", pipeline?.awaitingAcceptance ?? 0, "/provider/my-responses"] as const,
                 ["Awaiting intake",     pipeline?.awaitingIntake ?? 0,     "/provider/confirmed-starts"] as const,
                 ["Start confirmed",     pipeline?.startConfirmed ?? 0,     "/provider/confirmed-starts"] as const,
@@ -471,7 +501,7 @@ export default function ProviderDashboardPage() {
         </aside>
       </div>
       <div className="pd-peer-shortcut">
-        <span>{referral ? (referral.rewardUnlocked ? <strong>Next month free unlocked</strong> : <><strong>{referral.qualified} / {referral.target} qualifying referrals</strong> · Unlock your next month free</>) : "Invite a Provider · Referral rewards are available exclusively to active subscribers."}</span>
+        <span>{plan && referral ? (referral.rewardUnlocked ? <strong>Next month free unlocked</strong> : <><strong>{referral.qualified} / {referral.target} qualifying referrals</strong> · Unlock your next month free</>) : "Referral rewards are a subscriber benefit."}</span>
         <Link href="/provider/refer-and-earn" className="pd-btn pd-btn-sm">Refer &amp; Earn</Link>
       </div>
       </div>

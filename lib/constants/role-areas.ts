@@ -25,49 +25,36 @@ const area = (key: string, label: string, href: string, routes: string[], tabs: 
 export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
   PARTICIPANT: {
     crumb: "Participant",
-    subtitle: "Participant",
+    subtitle: "Participant workspace",
     post: { label: "Post support request", href: "/jobs/post" },
-    checks: { label: "Worker Documents", href: "/worker-checks" },
+    checks: { label: "Worker Checks", href: "/worker-checks" },
     footer: "Finding support and posting requests are free for participants. Service agreements and payments are arranged directly.",
+    // Participant demo profile menu.
     menu: [
-      { href: "/profile", label: "My profile" },
-      { href: "/documents", label: "Documents & notes" },
-      { href: "/notifications", label: "Notifications" },
+      { href: "/profile", label: "Profile & preferences" },
       { href: "/settings", label: "Settings" },
       { href: "/help-safety", label: "Help & safety" },
     ],
+    // Participant demo: a flat menu with no tabs, then "Account & tools" listing each page on its own.
+    // Pages the demo doesn't list (Coordinator connections, Help requests) keep their routes but have no menu entry.
     areas: [
       area("dashboard", "My Dashboard", "/dashboard/participant", ["/dashboard/participant"]),
       area("shiftboard", "Live Shiftboard", "/live-dashboard", ["/live-dashboard"]),
       area("requests", "My Requests", "/jobs/my", ["/jobs/my", "/jobs/post"]),
       area("drafts", "Draft Requests", "/participant/drafts", ["/participant/drafts"]),
-      area("find", "Find Support", "/participant/find-support", ["/participant/find-support", "/workers/available", "/coordinators/available", "/saved-professionals"], [
-        { label: "Find support", href: "/participant/find-support" },
-        { label: "Saved professionals", href: "/saved-professionals" },
-      ]),
+      area("find", "Find Support", "/participant/find-support", ["/participant/find-support", "/workers/available", "/coordinators/available"]),
       area("connections", "Connections", "/participant/connections", ["/participant/connections"]),
-      area("support", "My Support", "/participant/support", ["/participant/support", "/participant/history"], [
-        { label: "Upcoming support", href: "/participant/support" },
-        { label: "Support history", href: "/participant/history" },
-      ]),
+      area("support", "My Support", "/participant/support", ["/participant/support"]),
       area("calendar", "Calendar", "/calendar", ["/calendar"]),
       area("messages", "Messages", "/messages", ["/messages"]),
-      area("team", "My Support Team", "/participant/support-team", ["/participant/support-team", "/coordinator-connections"], [
-        { label: "My support team", href: "/participant/support-team" },
-        { label: "Coordinator connections", href: "/coordinator-connections" },
-      ]),
-      area("profile", "Profile & documents", "/profile", ["/profile", "/documents"], [
-        { label: "Profile", href: "/profile" },
-        { label: "Documents & notes", href: "/documents" },
-      ], true),
-      area("settings", "Notifications & settings", "/notifications", ["/notifications", "/settings"], [
-        { label: "Notifications", href: "/notifications" },
-        { label: "Settings", href: "/settings" },
-      ], true),
-      area("help", "Help & safety", "/help-safety", ["/help-safety", "/provider/help"], [
-        { label: "Help & safety", href: "/help-safety" },
-        { label: "Help requests", href: "/provider/help" },
-      ], true),
+      area("team", "My Support Team", "/participant/support-team", ["/participant/support-team", "/coordinator-connections"]),
+      area("profile", "Profile & preferences", "/profile", ["/profile"], [], true),
+      area("saved", "Saved professionals", "/saved-professionals", ["/saved-professionals"], [], true),
+      area("history", "Support history", "/participant/history", ["/participant/history"], [], true),
+      area("documents", "Documents & notes", "/documents", ["/documents"], [], true),
+      area("notifications", "Notifications", "/notifications", ["/notifications"], [], true),
+      area("settings", "Settings", "/settings", ["/settings"], [], true),
+      area("help", "Help & safety", "/help-safety", ["/help-safety", "/provider/help"], [], true),
     ],
   },
   SUPPORT_WORKER: {
@@ -77,7 +64,7 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     footer: "Shiftify connects people. Support invoicing and payment happen directly between the parties.",
     menu: [
       { href: "/profile", label: "My profile" },
-      { href: "/documents", label: "Documents" },
+      { href: "/documents", label: "Documents & Checks" },
       { href: "/subscription", label: "Membership and billing" },
       { href: "/settings", label: "Settings" },
       { href: "/provider/help", label: "Help and Tickets" },
@@ -85,32 +72,40 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     areas: [
       area("dashboard", "My Dashboard", "/dashboard/worker", ["/dashboard/worker"]),
       area("shiftboard", "Live Shiftboard", "/live-dashboard", ["/live-dashboard"]),
-      area("matches", "My Matches", "/jobs", ["/jobs/alerts", "/jobs"], [
+      area("matches", "My Matches", "/jobs", ["/jobs/alerts", "/jobs", "/worker/nearby", "/worker/action-guide"], [
         { label: "Matches", href: "/jobs" },
+        { label: "Nearby map", href: "/worker/nearby" },
         { label: "Saved searches", href: "/jobs/alerts" },
       ]),
       area("connections", "Connections", "/connections/my", ["/connections/my", "/job-invites", "/connect-invites"], [
         { label: "Connections", href: "/connections/my" },
         { label: "Invitations", href: "/job-invites" },
       ]),
-      area("support", "My Support", "/my-support", ["/my-support", "/worker/support-history"], [
+      area("support", "My Support", "/my-support", ["/my-support", "/worker/support-history", "/worker/reviews"], [
         { label: "Current support", href: "/my-support" },
-        { label: "History & feedback", href: "/worker/support-history" },
+        { label: "History", href: "/worker/support-history" },
+        { label: "Feedback", href: "/worker/reviews" },
       ]),
-      area("availability", "Availability", "/availability", ["/availability"]),
+      // Support Worker demo: My Schedule and Available Now tabs. The earlier /availability page keeps its route.
+      area("availability", "Availability", "/worker/schedule", ["/worker/schedule", "/worker/available-now", "/availability"], [
+        { label: "My Schedule", href: "/worker/schedule" },
+        { label: "Available Now", href: "/worker/available-now" },
+      ]),
       area("calendar", "Calendar", "/calendar", ["/calendar"]),
       area("messages", "Messages", "/messages", ["/messages"]),
-      area("profile", "Profile & Documents", "/profile", ["/profile", "/documents", "/worker-checks"], [
+      area("profile", "Profile & Documents", "/profile", ["/profile", "/documents", "/worker-checks", "/worker/profile-preview"], [
         { label: "My profile", href: "/profile" },
         { label: "Documents & Checks", href: "/documents" },
+        { label: "Public preview", href: "/worker/profile-preview" },
       ], true),
       area("membership", "Membership & Rewards", "/subscription", ["/subscription", "/payment", "/refer-and-earn"], [
         { label: "Membership", href: "/subscription" },
         { label: "Refer & Earn", href: "/refer-and-earn" },
       ], true),
-      area("settings", "Help & Settings", "/settings", ["/settings", "/notifications", "/help-safety", "/blocked-users", "/provider/help"], [
+      area("settings", "Help & Settings", "/settings", ["/settings", "/notifications", "/worker/sms-preferences", "/help-safety", "/blocked-users", "/provider/help"], [
         { label: "Settings", href: "/settings" },
         { label: "Alerts", href: "/notifications" },
+        { label: "SMS preferences", href: "/worker/sms-preferences" },
         { label: "Help & Tickets", href: "/provider/help" },
         { label: "Safety", href: "/help-safety" },
       ], true),
@@ -123,9 +118,10 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     checks: { label: "Worker Documents", href: "/worker-checks" },
     footer: "Authorised referrals and connections. Service agreements and payments stay with the parties.",
     menu: [
-      { href: "/profile", label: "Organisation profile" },
-      { href: "/documents", label: "Documents & templates" },
-      { href: "/subscription", label: "Subscription & billing" },
+      { href: "/profile", label: "My profile" },
+      { href: "/pm/templates", label: "Documents and templates" },
+      { href: "/subscription", label: "Membership and billing" },
+      { href: "/pm/team", label: "Organisation and team" },
       { href: "/settings", label: "Settings" },
       { href: "/provider/help", label: "Help & Tickets" },
     ],
@@ -133,30 +129,32 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
       area("dashboard", "My Dashboard", "/dashboard/plan-manager", ["/dashboard/plan-manager"]),
       area("shiftboard", "Live Shiftboard", "/live-dashboard", ["/live-dashboard"]),
       area("cases", "Participant Cases", "/pm/cases", ["/pm/cases"]),
-      area("referrals", "Referrals", "/referrals", ["/referrals", "/pm/responses", "/pm/gaps"], [
+      area("referrals", "Referrals", "/referrals", ["/referrals", "/pm/referrals", "/pm/responses", "/pm/gaps"], [
         { label: "Active referrals", href: "/referrals" },
         { label: "Service gaps", href: "/pm/gaps" },
-        { label: "Provider responses", href: "/pm/responses" },
+        { label: "Responses", href: "/pm/responses" },
         { label: "Post referral", href: "/referrals/post" },
       ]),
-      area("connections", "Connections", "/pm/handoffs", ["/pm/handoffs", "/connections"], [
+      area("connections", "Connections", "/pm/handoffs", ["/pm/handoffs", "/pm/checklist", "/connections"], [
+        // Plan Manager demo tabs. "Participant links" is not in the demo; its page still works at /connections but has no tab.
         { label: "Connections", href: "/pm/handoffs" },
-        { label: "Participant links", href: "/connections" },
+        { label: "Post-connection checklist", href: "/pm/checklist" },
       ]),
       area("network", "Professional Network", "/workers/available", ["/workers/available", "/saved-professionals", "/load-board", "/jobs/alerts"], [
-        { label: "Find providers & workers", href: "/workers/available" },
+        { label: "Find professionals", href: "/workers/available" },
         { label: "Saved network", href: "/saved-professionals" },
-        { label: "Browse requests", href: "/load-board" },
+        { label: "Shared requests", href: "/load-board" },
         { label: "Saved searches", href: "/jobs/alerts" },
       ]),
-      area("calendar", "Follow-up Calendar", "/calendar", ["/calendar"]),
+      area("calendar", "Follow-up Calendar", "/pm/follow-ups", ["/pm/follow-ups", "/calendar"]),
       area("messages", "Messages", "/messages", ["/messages"]),
-      area("organisation", "Organisation", "/profile", ["/profile", "/documents", "/reports"], [
+      area("organisation", "Organisation", "/profile", ["/profile", "/pm/team", "/pm/templates", "/pm/report", "/documents", "/reports"], [
         { label: "Organisation profile", href: "/profile" },
-        { label: "Documents & templates", href: "/documents" },
-        { label: "Reports", href: "/reports" },
+        { label: "Team & access", href: "/pm/team" },
+        { label: "Documents & templates", href: "/pm/templates" },
+        { label: "Reports", href: "/pm/report" },
       ], true),
-      area("billing", "Subscription & billing", "/subscription", ["/subscription", "/payment"], [], true),
+      area("billing", "Membership", "/subscription", ["/subscription", "/payment"], [], true),
       area("settings", "Help & Settings", "/settings", ["/settings", "/notifications", "/help-safety", "/provider/help"], [
         { label: "Settings", href: "/settings" },
         { label: "Notifications", href: "/notifications" },

@@ -10,6 +10,7 @@ import { ServiceOrCapacityDialog } from "@/components/provider/DashboardDialogs"
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { ModalShell } from "@/components/jobs/post/shared";
+import { StatusFilter, matchesListingStatus, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
 import { ServiceListingWizard } from "@/components/provider/listing-wizard/ServiceListingWizard";
 
 interface ServiceListing {
@@ -43,13 +44,6 @@ const ACCEPTING_LABEL: Record<string, string> = { YES: "Accepting new participan
 const RESPONSE_LABEL: Record<string, string> = { SAME_DAY: "Same day", WITHIN_48_HOURS: "Within 48 hours", WITHIN_A_WEEK: "Within a week" };
 const DAY_ORDER = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
-const FILTERS = [
-  { key: "ALL", label: "All" },
-  { key: "ACTIVE", label: "Live" },
-  { key: "PAUSED", label: "Paused" },
-  { key: "CLOSED", label: "Closed" },
-] as const;
-
 const catLabel = (v: string) => JOB_CATEGORIES.find((c) => c.value === v)?.label ?? v;
 const isAutoText = (d: string) => d.startsWith("Current capacity for ");
 
@@ -58,7 +52,7 @@ export default function ProviderServicesPage() {
   const [inquiries, setInquiries] = useState<ListingInquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
+  const [filter, setFilter] = useState<ProviderStatusFilter>("");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [view, setView] = useState<ServiceListing | null>(null);
@@ -97,7 +91,7 @@ export default function ProviderServicesPage() {
   const workspaceBranch = useBranchWorkspace((s) => s.branchId);
   const visible = useMemo(() => {
     const inBranch = workspaceBranch ? listings.filter((l) => l.branchId === workspaceBranch) : listings;
-    const byStatus = filter === "ALL" ? inBranch : inBranch.filter((l) => l.status === filter);
+    const byStatus = inBranch.filter((l) => matchesListingStatus(l.status, typeof l.serviceDetails?.expiry === "string" ? l.serviceDetails.expiry : null, filter));
     const needle = search.trim().toLowerCase();
     return needle ? byStatus.filter((l) => `${l.title} ${l.suburb} ${(l.serviceCategories ?? []).map(catLabel).join(" ")} ${l.description}`.toLowerCase().includes(needle)) : byStatus;
   }, [listings, filter, workspaceBranch, search]);
@@ -163,10 +157,8 @@ export default function ProviderServicesPage() {
         )}
         <div className="pd-toolbar">
           <input placeholder="Search services or areas" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search services" />
-          <select value={filter} onChange={(e) => setFilter(e.target.value as (typeof FILTERS)[number]["key"])} aria-label="Status">
-            {FILTERS.map((f) => <option key={f.key} value={f.key}>{f.key === "ALL" ? "All" : f.label}</option>)}
-          </select>
-          <button type="button" className="pd-btn" onClick={() => { setSearch(""); setFilter("ALL"); }}><RefreshCw />Clear filters</button>
+          <StatusFilter value={filter} onChange={setFilter} />
+          <button type="button" className="pd-btn" onClick={() => { setSearch(""); setFilter(""); }}><RefreshCw />Clear filters</button>
         </div>
 
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
@@ -177,8 +169,8 @@ export default function ProviderServicesPage() {
           <div className="pd-grid2">
             <div className="pd-empty">
               <LayoutGrid />
-              <h3>No service listings yet</h3>
-              <p>Post your service capacity so participants, coordinators and plan managers can find you.</p>
+              <h3>No service listings</h3>
+              <p>Publish your current capability and intake availability.</p>
             </div>
           </div>
         ) : (

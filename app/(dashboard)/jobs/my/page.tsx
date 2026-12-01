@@ -99,7 +99,7 @@ export default function MyJobsPage() {
   // Support Coordinator: the coordinator workspace's Requests & Responses page.
   if (activeRole === "COORDINATOR") return <CoordinatorRequestsResponses />;
   // Participant workspace (client demo, 5 Nov 2026): request list with timing cards and the ten-stage status filter.
-  if (activeRole === "PARTICIPANT") return <ParticipantRequestList title="My Requests" description="Track the current stage of each support arrangement." showTiming />;
+  if (activeRole === "PARTICIPANT") return <ParticipantRequestList title="My Requests" />;
 
   const pageTitle = isWorker ? "My Jobs" : "My Requests";
   const pageDesc  = isProvider

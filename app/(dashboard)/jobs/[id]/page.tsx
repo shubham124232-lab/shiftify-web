@@ -29,6 +29,11 @@ import { HandoffActions } from "@/components/pm/HandoffActions";
 import { AcceptOfferPanel } from "@/components/booking/AcceptOfferPanel";
 import { RespondBy } from "@/components/booking/RespondBy";
 import { UndoBar } from "@/components/booking/UndoBar";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { JobActivity } from "@/components/jobs/JobActivity";
+import { ParticipantRequestDetail } from "@/components/participant/ParticipantRequestDetail";
+import { PARTICIPANT_EXTRAS, WORKER_EXTRAS } from "@/lib/feature-flags";
+import { WorkerRequestDetail } from "@/components/worker/WorkerRequestDetail";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -189,7 +194,7 @@ const PROVIDER_DELIVERY_LABEL: Record<string, string> = {
 };
 const AVAILABILITY_LABEL: Record<string, string> = {
   YES_EXACT: "Available at the requested time", YES_ADJUSTED: "Available at an adjusted time",
-  PARTIAL: "Can cover part of the request", DISCUSS: "Wants to discuss availability", UNAVAILABLE: "Unavailable",
+  PARTIAL: "Can cover part of the request", DISCUSS: "Wants to discuss availability", UNAVAILABLE: "Unavailable", WAITLIST: "Future referral / waitlist",
 };
 const RATE_RESPONSE_LABEL: Record<string, string> = {
   ACCEPT: "accepts the posted rate", QUOTE_AFTER: "quote after discussion", DISCUSS: "to be discussed",
@@ -214,7 +219,18 @@ function applicantDisplay(app: Applicant) {
   return { wp, pp, rating, reviewCount, rate, skillLabels, coverage };
 }
 
+// Participant demo: a participant sees the demo's own request page. The earlier shared page (with meet-and-greet,
+// change requests, running late and incident reports) stays behind PARTICIPANT_EXTRAS.legacyRequestPage.
 export default function JobDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { activeRole, user } = useAuth();
+  if (activeRole === "PARTICIPANT" && !PARTICIPANT_EXTRAS.legacyRequestPage) return <ParticipantRequestDetail id={id} />;
+  // Support Worker demo request page for independent workers; Provider staffing offers keep the shared page.
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED" && !WORKER_EXTRAS.legacyRequestPage) return <WorkerRequestDetail id={id} />;
+  return <SharedJobDetailPage />;
+}
+
+function SharedJobDetailPage() {
   const { id }           = useParams<{ id: string }>();
   const router           = useRouter();
   const { user, activeRole } = useAuth();
@@ -292,6 +308,7 @@ export default function JobDetailPage() {
   const [closeOutcome, setCloseOutcome] = useState("FILLED_CONFIRMED");
   const [closeFeedback, setCloseFeedback] = useState("");
   const [blockingUserId, setBlockingUserId] = useState<string | null>(null);
+  const hideBlock = activeRole === "PROVIDER" && !PROVIDER_EXTRAS.blockAndReport;
   const [showRunningLate, setShowRunningLate] = useState(false);
   const [lateMinutes, setLateMinutes] = useState("15");
   const [privateNote, setPrivateNote] = useState("");
@@ -2106,6 +2123,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
+        {/* Participant demo: Activity timeline for the participant's own request. */}
+        {isOwner && activeRole === "PARTICIPANT" && <JobActivity jobId={job.id} />}
+
         {/* Messages */}
         <section id="job-messages" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
           <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
@@ -2138,7 +2158,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                       <div className="flex items-center gap-2 px-1 text-[11px] text-slate-400">
                         <span className="font-semibold text-slate-500">{mine ? "You" : m.senderName}</span>
                         <span>{new Date(m.createdAt).toLocaleString("en-AU", { dateStyle: "short", timeStyle: "short" })}</span>
-                        {!mine && (
+                        {!mine && !hideBlock && (
                           <button
                             type="button"
                             onClick={() => blockUser(m.senderId)}
@@ -2200,7 +2220,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             </div>
           </div>
           <div className="px-6 py-5">
-            {showBlockPanel && otherPartyId && !blocked && (
+            {!hideBlock && showBlockPanel && otherPartyId && !blocked && (
               <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col gap-2.5">
                 <p className="m-0 text-sm font-semibold text-slate-800">Block or limit contact</p>
                 {([
@@ -2220,7 +2240,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               </div>
             )}
             {blocked && !flagSent && <p className="mb-3 mt-0 text-xs text-slate-500">Contact limited. You can review this in Blocked users.</p>}
-            {!flagSent && otherPartyId && !blocked && !showBlockPanel && (
+            {!hideBlock && !flagSent && otherPartyId && !blocked && !showBlockPanel && (
               <div className="mb-3"><Button size="sm" variant="outline" onClick={() => { setBlkOption("MESSAGES"); setShowBlockPanel(true); }}>Block or limit contact</Button></div>
             )}
             {flagSent ? (

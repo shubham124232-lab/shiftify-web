@@ -1,13 +1,14 @@
 "use client";
 
 import { useBranchWorkspace } from "@/lib/store/branchWorkspace";
-import { VACANCY_LABEL } from "@/components/provider/housingOptions";
+import { VACANCY_LABEL, fundingLabel } from "@/components/provider/housingOptions";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Plus, LayoutGrid } from "lucide-react";
 import { ListingEnquiries, type ListingInquiry } from "@/components/provider/ListingEnquiries";
 import { api } from "@/lib/api";
 import { ModalShell } from "@/components/jobs/post/shared";
+import { StatusFilter, matchesListingStatus, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { HousingVacancyWizard } from "@/components/provider/listing-wizard/HousingVacancyWizard";
 
@@ -43,15 +44,6 @@ const STATUS_BADGE: Record<string, string> = {
 const STATUS_LABEL: Record<string, string> = { ACTIVE: "Live", PAUSED: "Paused", FILLED: "Filled", CLOSED: "Closed", DRAFT: "Draft — not published" };
 const URGENCY_LABEL: Record<string, string> = { AVAILABLE_NOW: "Available now", AVAILABLE_SOON: "Available soon", FUTURE: "Future vacancy", EXPRESSION_OF_INTEREST: "Expression of interest" };
 
-const FILTERS = [
-  { key: "ALL", label: "All" },
-  { key: "ACTIVE", label: "Live" },
-  { key: "DRAFT", label: "Draft" },
-  { key: "PAUSED", label: "Paused" },
-  { key: "FILLED", label: "Filled" },
-  { key: "CLOSED", label: "Closed" },
-] as const;
-
 const STANDARD_PRICE = 199;
 const FEATURED_PRICE = 399;
 
@@ -63,7 +55,7 @@ export default function ProviderHousingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
+  const [filter, setFilter] = useState<ProviderStatusFilter>("");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; label: string; run: () => void } | null>(null);
@@ -98,7 +90,7 @@ export default function ProviderHousingPage() {
   const workspaceBranch = useBranchWorkspace((s) => s.branchId);
   const visible = useMemo(() => {
     const inBranch = workspaceBranch ? listings.filter((l) => l.branchId === workspaceBranch) : listings;
-    const byStatus = filter === "ALL" ? inBranch : inBranch.filter((l) => l.status === filter);
+    const byStatus = inBranch.filter((l) => matchesListingStatus(l.status, l.listingExpiresAt, filter));
     const needle = search.trim().toLowerCase();
     return needle ? byStatus.filter((l) => `${l.title} ${l.suburb} ${l.description}`.toLowerCase().includes(needle)) : byStatus;
   }, [listings, filter, workspaceBranch, search]);
@@ -175,7 +167,7 @@ export default function ProviderHousingPage() {
           ["Vacancies", l.vacancyCount != null ? String(l.vacancyCount) : "—"],
           ["Expiry", fmtDate(l.listingExpiresAt)],
           ["Availability", l.urgency ? URGENCY_LABEL[l.urgency] ?? l.urgency : "—"],
-          ["Funding routes", l.fundingRoutes?.join(", ") || "—"],
+          ["Funding routes", l.fundingRoutes?.map(fundingLabel).join(", ") || "—"],
         ];
         return (
           <ModalShell title="Housing vacancy" onClose={() => setView(null)}>
@@ -222,10 +214,8 @@ export default function ProviderHousingPage() {
         </div>
         <div className="pd-toolbar">
           <input placeholder="Search vacancies or suburb" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search vacancies" />
-          <select value={filter} onChange={(e) => setFilter(e.target.value as (typeof FILTERS)[number]["key"])} aria-label="Status">
-            {FILTERS.map((f) => <option key={f.key} value={f.key}>{f.key === "ALL" ? "All" : f.label}</option>)}
-          </select>
-          <button type="button" className="pd-btn" onClick={() => { setSearch(""); setFilter("ALL"); }}><RefreshCw />Clear filters</button>
+          <StatusFilter value={filter} onChange={setFilter} />
+          <button type="button" className="pd-btn" onClick={() => { setSearch(""); setFilter(""); }}><RefreshCw />Clear filters</button>
         </div>
 
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
@@ -237,8 +227,8 @@ export default function ProviderHousingPage() {
           <div className="pd-grid2">
             <div className="pd-empty">
               <LayoutGrid />
-              <h3>No housing vacancies yet</h3>
-              <p>List a SIL, SDA or respite vacancy to start receiving enquiries.</p>
+              <h3>No housing listings</h3>
+              <p>Start a vacancy draft and choose Standard or Featured.</p>
             </div>
           </div>
         ) : (

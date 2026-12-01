@@ -27,7 +27,7 @@ interface UnavailDate {
 // distinct from the fixed weekly schedule below.
 interface AvailabilityListing {
   id: string;
-  listingType: "DATE_RANGE" | "FORTNIGHTLY" | "ONGOING" | "BACKUP";
+  listingType: "SPECIFIC_DATE" | "WEEKLY" | "FORTNIGHTLY" | "DATE_RANGE" | "ONGOING" | "WEEKEND" | "OVERNIGHT" | "TEMPORARY_COVER" | "BACKUP";
   startDate: string;
   endDate: string | null;
   services: string[];
@@ -38,12 +38,21 @@ interface AvailabilityListing {
   visibility: "ALL" | "CONNECTIONS_ONLY";
   expiresAt: string | null;
   status: "DRAFT" | "ACTIVE" | "PAUSED" | "EXPIRED" | "ARCHIVED";
+  days?: string | null;
+  timeBlock?: string | null;
+  audience?: "PARTICIPANTS" | "COORDINATORS" | "PROVIDERS" | null;
+  expiryMode?: "UNTIL_PAUSED" | "PAUSE_WHEN_BOOKED" | "SELECTED_DATE" | null;
+  rateDisplay?: "SAVED" | "DISCUSS" | "RANGE" | null;
 }
 
+// Support Worker demo "Create schedule": nine availability types, in the demo's order.
 const LISTING_TYPE_LABELS: Record<string, string> = {
-  DATE_RANGE: "Specific date range", FORTNIGHTLY: "Fortnightly pattern",
-  ONGOING: "Ongoing", BACKUP: "Backup / on-call",
+  SPECIFIC_DATE: "Specific date", WEEKLY: "Weekly recurring", FORTNIGHTLY: "Fortnightly", DATE_RANGE: "Date range",
+  ONGOING: "Ongoing", WEEKEND: "Weekend", OVERNIGHT: "Overnight", TEMPORARY_COVER: "Temporary cover", BACKUP: "Backup",
 };
+const AUDIENCE_OPTIONS: [string, string][] = [["", "All eligible users"], ["PARTICIPANTS", "Participants"], ["COORDINATORS", "Support Coordinators"], ["PROVIDERS", "Providers"]];
+const EXPIRY_OPTIONS: [string, string][] = [["UNTIL_PAUSED", "Until paused"], ["PAUSE_WHEN_BOOKED", "Pause when booked"], ["SELECTED_DATE", "Selected date"]];
+const RATE_OPTIONS: [string, string][] = [["SAVED", "Saved profile rate"], ["DISCUSS", "Discuss per request"], ["RANGE", "Show rate range"]];
 
 interface AvailableNowSettings {
   requestTypes?: ("RAPID" | "URGENT" | "LAST_MINUTE" | "REPLACEMENT")[];
@@ -119,6 +128,12 @@ export default function AvailabilityPage() {
   const [listingRate, setListingRate] = useState("");
   const [listingVisibility, setListingVisibility] = useState<AvailabilityListing["visibility"]>("ALL");
   const [listingExpiresAt, setListingExpiresAt] = useState("");
+  const [listingDays, setListingDays] = useState("Monday, Wednesday");
+  const [listingTime, setListingTime] = useState("09:00–17:00");
+  const [listingAudience, setListingAudience] = useState("");
+  const [listingExpiryMode, setListingExpiryMode] = useState("UNTIL_PAUSED");
+  const [listingRateDisplay, setListingRateDisplay] = useState("SAVED");
+  const [listingAck, setListingAck] = useState(false);
   const [listTab, setListTab] = useState<"ALL" | "ACTIVE" | "RECURRING" | "DRAFT" | "PAUSED" | "EXPIRED" | "ARCHIVED">("ALL");
 
   const isWorker   = activeRole === UserRole.SUPPORT_WORKER;
@@ -167,24 +182,26 @@ export default function AvailabilityPage() {
   }
 
   async function handleCreateListing() {
-    if (!listingStart || listingServices.length === 0) return;
+    if (listingServices.length === 0 || !listingAck || (listingExpiryMode === "SELECTED_DATE" && !listingExpiresAt)) return;
     setCreatingListing(true);
     setListingsError(null);
     try {
       await api.post("/availability-listings", {
         listingType: listingType,
-        startDate: new Date(listingStart).toISOString(),
-        endDate: listingEnd ? new Date(listingEnd).toISOString() : undefined,
+        ...(listingStart ? { startDate: new Date(listingStart).toISOString() } : {}),
         services: listingServices,
         suburb: listingSuburb || undefined,
-        state: listingState || undefined,
         travelRadiusKm: listingRadius ? Number(listingRadius) : undefined,
-        rate: listingRate ? Number(listingRate) : undefined,
         visibility: listingVisibility,
-        expiresAt: listingExpiresAt ? new Date(listingExpiresAt).toISOString() : undefined,
+        audience: listingAudience || null,
+        days: listingDays.trim() || undefined,
+        timeBlock: listingTime.trim() || undefined,
+        expiryMode: listingExpiryMode,
+        rateDisplay: listingRateDisplay,
+        expiresAt: listingExpiryMode === "SELECTED_DATE" && listingExpiresAt ? new Date(`${listingExpiresAt}T23:59:00`).toISOString() : undefined,
       });
       setListingStart(""); setListingEnd(""); setListingServices([]); setListingSuburb("");
-      setListingState(""); setListingRadius(""); setListingRate(""); setListingExpiresAt("");
+      setListingState(""); setListingRadius(""); setListingRate(""); setListingExpiresAt(""); setListingAck(false);
       setShowListingForm(false);
       loadListings();
     } catch (err: any) {
@@ -226,6 +243,12 @@ export default function AvailabilityPage() {
     setListingRate(l.rate != null ? String(l.rate) : "");
     setListingVisibility(l.visibility);
     setListingExpiresAt("");
+    setListingDays(l.days ?? "");
+    setListingTime(l.timeBlock ?? "");
+    setListingAudience(l.audience ?? "");
+    setListingExpiryMode(l.expiryMode ?? "UNTIL_PAUSED");
+    setListingRateDisplay(l.rateDisplay ?? "SAVED");
+    setListingAck(false);
     setShowListingForm(true);
   }
 
@@ -524,47 +547,48 @@ export default function AvailabilityPage() {
                 <div className="border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Type</label>
-                      <select className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm"
-                        value={listingType} onChange={e => setListingType(e.target.value as AvailabilityListing["listingType"])}>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Availability type</label>
+                      <select className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingType} onChange={e => setListingType(e.target.value as AvailabilityListing["listingType"])}>
                         {Object.entries(LISTING_TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Visible to</label>
-                      <select className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm"
-                        value={listingVisibility} onChange={e => setListingVisibility(e.target.value as AvailabilityListing["visibility"])}>
-                        <option value="ALL">Everyone browsing</option>
-                        <option value="CONNECTIONS_ONLY">My connections only</option>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Days / dates</label>
+                      <input className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingDays} onChange={e => setListingDays(e.target.value)} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Time block</label>
+                      <input className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingTime} onChange={e => setListingTime(e.target.value)} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Area</label>
+                      <input className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" placeholder="Suburb" value={listingSuburb} onChange={e => setListingSuburb(e.target.value)} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Radius (km)</label>
+                      <input type="number" min={0} max={200} className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingRadius} onChange={e => setListingRadius(e.target.value)} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Visibility</label>
+                      <select className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingAudience} onChange={e => setListingAudience(e.target.value)}>
+                        {AUDIENCE_OPTIONS.map(([v, l]) => <option key={l} value={v}>{l}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Start date</label>
-                      <input type="date" className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingStart} onChange={e => setListingStart(e.target.value)} />
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Expiry</label>
+                      <select className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingExpiryMode} onChange={e => setListingExpiryMode(e.target.value)}>
+                        {EXPIRY_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">End date (optional)</label>
-                      <input type="date" className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingEnd} onChange={e => setListingEnd(e.target.value)} />
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Expiry date (if selected)</label>
+                      <input type="date" className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" disabled={listingExpiryMode !== "SELECTED_DATE"} value={listingExpiresAt} onChange={e => setListingExpiresAt(e.target.value)} />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Suburb</label>
-                      <input className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingSuburb} onChange={e => setListingSuburb(e.target.value)} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">State</label>
-                      <input className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingState} onChange={e => setListingState(e.target.value)} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Travel radius (km)</label>
-                      <input type="number" min={0} className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingRadius} onChange={e => setListingRadius(e.target.value)} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Rate ($/hr, optional)</label>
-                      <input type="number" min={0} className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingRate} onChange={e => setListingRate(e.target.value)} />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Expires on (optional — otherwise stays active until you pause it)</label>
-                      <input type="date" className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingExpiresAt} onChange={e => setListingExpiresAt(e.target.value)} />
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Rate display</label>
+                      <select className="w-full h-9 px-2.5 border border-slate-200 rounded-lg text-sm" value={listingRateDisplay} onChange={e => setListingRateDisplay(e.target.value)}>
+                        {RATE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
                     </div>
                   </div>
 
@@ -585,8 +609,12 @@ export default function AvailabilityPage() {
                     </div>
                   </div>
 
-                  <Button onClick={handleCreateListing} disabled={creatingListing || !listingStart || listingServices.length === 0}>
-                    {creatingListing ? "Posting…" : "Post availability"}
+                  <label className="flex items-start gap-2 text-sm text-slate-700">
+                    <input type="checkbox" className="mt-1" checked={listingAck} onChange={e => setListingAck(e.target.checked)} />
+                    I confirm this availability is accurate.
+                  </label>
+                  <Button onClick={handleCreateListing} disabled={creatingListing || listingServices.length === 0 || !listingAck || (listingExpiryMode === "SELECTED_DATE" && !listingExpiresAt)}>
+                    {creatingListing ? "Saving…" : "Save schedule"}
                   </Button>
                 </div>
               )}
@@ -625,8 +653,11 @@ export default function AvailabilityPage() {
                           }`}>{l.status}</span>
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5">
-                          {new Date(l.startDate).toLocaleDateString("en-AU")}
+                          {l.days || new Date(l.startDate).toLocaleDateString("en-AU")}
+                          {l.timeBlock && ` · ${l.timeBlock}`}
                           {l.endDate && ` – ${new Date(l.endDate).toLocaleDateString("en-AU")}`}
+                          {` · ${AUDIENCE_OPTIONS.find(([v]) => v === (l.audience ?? ""))?.[1] ?? "All eligible users"}`}
+                          {l.expiryMode && ` · ${EXPIRY_OPTIONS.find(([v]) => v === l.expiryMode)?.[1]}`}
                           {l.suburb && ` · ${l.suburb}${l.state ? `, ${l.state}` : ""}`}
                           {l.rate && ` · $${l.rate}/hr`}
                         </div>

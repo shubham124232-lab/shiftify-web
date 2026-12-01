@@ -19,14 +19,13 @@ interface JobSummary {
 }
 
 // "Can you service this request?" → availabilityType understood by the existing apply endpoint.
-// "Future referral / waitlist" saves similar opportunities instead of submitting.
 const CAPABILITY = [
   { v: "YES_EXACT",    l: "Yes exactly as requested" },
   { v: "YES_ADJUSTED", l: "Alternate schedule" },
   { v: "PARTIAL",      l: "Partial services" },
   { v: "BRIDGING",     l: "Temporary bridging" },
   { v: "DISCUSS",      l: "Need clarification" },
-  { v: "NO",           l: "Future referral / waitlist" },
+  { v: "WAITLIST",     l: "Future referral / waitlist" },
 ] as const;
 const API_AVAILABILITY: Record<string, string> = { BRIDGING: "PARTIAL" };
 
@@ -108,7 +107,6 @@ export function ProviderRespondModal({
   // Step 6 — review
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitBlocked, setLimitBlocked] = useState(false);
   const [allowance, setAllowance] = useState<{ applies: boolean; remaining: number; limit: number } | null>(null);
@@ -156,7 +154,7 @@ export function ProviderRespondModal({
 
   function stepError(): string | null {
     if (step === 0) {
-      if (capability !== "NO" && !schedule.trim()) return "Enter the confirmed or proposed schedule.";
+      if (!schedule.trim()) return "Enter the confirmed or proposed schedule.";
     }
     if (step === 1) {
       if (svcList.length === 0) return "Select the relevant services.";
@@ -192,16 +190,12 @@ export function ProviderRespondModal({
     } catch { setError("Could not save the draft on this device."); }
   }
 
-  // "Future referral / waitlist": nothing is sent; the request is saved so similar opportunities show up.
-  async function declineAndSave() {
-    setSaving(true);
-    try {
-      await api.patch(`/jobs/${job.id}/save`, { saved: true });
-      onClose();
-    } catch (err: unknown) {
-      setError((err as { message?: string })?.message ?? "Could not save.");
-    } finally {
-      setSaving(false);
+  // Fills only empty introduction fields, using the visible request and the choices already made in this form.
+  function suggestProposal() {
+    const offered = svcList.join(", ").toLowerCase();
+    if (!who.trim()) setWho(`We can support "${job.title}" in ${job.suburb}.`);
+    if (!suitability.trim()) {
+      setSuitability([offered && `We offer ${offered}.`, `${locationCoverage}.`, schedule.trim() && `Proposed schedule: ${schedule.trim()}`].filter(Boolean).join(" "));
     }
   }
 
@@ -295,16 +289,13 @@ export function ProviderRespondModal({
     ["Supporting evidence", [["Approved organisation documents", evidence.join(", ")], ["Document visibility", docVisibility]]],
   ];
   const nomineeNames = team.filter(t => nominees.includes(t.id)).map(t => t.name || t.username).join(", ");
-  const showSteps = capability !== "NO";
   const lastStep = STEPS.length - 1;
 
   return (
     <ModalShell title="Respond as Provider" onClose={onClose}>
-      {showSteps && (
-        <ol className="pd-steps">
-          {STEPS.map((s, i) => <li key={s} className={cn("pd-step", step === i && "active", step > i && "done")}>{i + 1}. {stepLabel(s)}</li>)}
-        </ol>
-      )}
+      <ol className="pd-steps">
+        {STEPS.map((s, i) => <li key={s} className={cn("pd-step", step === i && "active", step > i && "done")}>{i + 1}. {stepLabel(s)}</li>)}
+      </ol>
       <div className="pd-modal-body">
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
         {draftSaved && !error && <div className="pd-notice mb-4">Draft saved on this device. It reopens here the next time you respond to this request.</div>}
@@ -315,14 +306,11 @@ export function ProviderRespondModal({
             <div className="pd-form-title"><h3>Serviceability</h3><p className="pd-muted m-0 mt-1 text-sm">Explain exactly what your organisation can offer.</p></div>
             <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
               {field("Can you service this request?", <select value={capability} onChange={e => setCapability(e.target.value)}>{CAPABILITY.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}</select>, true)}
-              {capability !== "NO" && field("Capacity status", select(capacityStatus, setCapacityStatus, CAPACITY_STATUS), true)}
-              {capability !== "NO" && <div className="sm:col-span-2">{field("Confirmed / proposed schedule", <textarea rows={3} maxLength={300} value={schedule} onChange={e => setSchedule(e.target.value)} />, true)}</div>}
-              {capability !== "NO" && field("Location coverage", select(locationCoverage, setLocationCoverage, LOCATION_COVERAGE))}
-              {capability !== "NO" && field("Start prerequisites", select(startPrereq, setStartPrereq, START_PREREQS))}
+              {field("Capacity status", select(capacityStatus, setCapacityStatus, CAPACITY_STATUS), true)}
+              <div className="sm:col-span-2">{field("Confirmed / proposed schedule", <textarea rows={3} maxLength={300} value={schedule} onChange={e => setSchedule(e.target.value)} />, true)}</div>
+              {field("Location coverage", select(locationCoverage, setLocationCoverage, LOCATION_COVERAGE))}
+              {field("Start prerequisites", select(startPrereq, setStartPrereq, START_PREREQS))}
             </div>
-            {capability === "NO" && (
-              <p className="pd-notice mt-4">Nothing is sent to the poster and no Provider Action is used. We&apos;ll save this request so you see similar opportunities.</p>
-            )}
           </div>
         )}
 
@@ -367,6 +355,8 @@ export function ProviderRespondModal({
               {field("Proposed next step", select(nextStep, setNextStep, NEXT_STEPS))}
               <div className="sm:col-span-2">{field("Questions to clarify", <textarea rows={3} maxLength={400} value={clarification} onChange={e => setClarification(e.target.value)} />)}</div>
             </div>
+            <button type="button" className="pd-btn pd-btn-sm mt-4" onClick={suggestProposal}>Suggest proposal from this request</button>
+            <p className="pd-note">Suggestion based only on the visible request. Review before submitting.</p>
           </div>
         )}
 
@@ -410,14 +400,12 @@ export function ProviderRespondModal({
 
       <div className="pd-modal-foot">
         <div className="pd-buttons">
-          {capability !== "NO" && <button type="button" className="pd-btn pd-btn-sm" onClick={saveDraft}>Save draft</button>}
-          {(step > 0 || capability === "NO") && <button type="button" className="pd-btn pd-btn-sm" onClick={step === 0 ? onClose : () => { setError(null); setStep(s => s - 1); }}>{step === 0 ? "Close" : "Back"}</button>}
+          <button type="button" className="pd-btn pd-btn-sm" onClick={saveDraft}>Save draft</button>
+          {step > 0 && <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setError(null); setStep(s => s - 1); }}>Back</button>}
         </div>
         <div className="pd-buttons">
-          {showSteps && <span className="pd-muted text-xs">{step + 1} of {STEPS.length}</span>}
-          {capability === "NO" ? (
-            <button type="button" className="pd-btn pd-btn-primary" onClick={declineAndSave} disabled={saving}>{saving ? "Saving…" : "Save similar opportunities"}</button>
-          ) : step < lastStep ? (
+          <span className="pd-muted text-xs">{step + 1} of {STEPS.length}</span>
+          {step < lastStep ? (
             <button type="button" className="pd-btn pd-btn-primary" onClick={next}>Continue</button>
           ) : (
             <button type="button" className="pd-btn pd-btn-primary" onClick={submit} disabled={!confirmed || submitting}>{submitting ? "Submitting…" : "Respond as Provider"}</button>

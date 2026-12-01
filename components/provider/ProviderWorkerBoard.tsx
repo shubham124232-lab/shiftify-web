@@ -8,6 +8,10 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
+import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
+import { SendInternalOfferFlow, ApproachWorker } from "@/components/provider/InternalOfferDialogs";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { useRouter } from "next/navigation";
 
 // Provider "Find External Workers" and "Saved Workers" (approved demo): worker cards, View profile popup, Save, and Direct Connect
 // (choose an active shift, review the invitation, send it — included in paid Provider plans).
@@ -64,7 +68,10 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [applied, setApplied] = useState("");
-  const [availableNow, setAvailableNow] = useState(false);
+  const [status, setStatus] = useState<ProviderStatusFilter>("");
+  const availableNow = status === "Available";
+  const [approaching, setApproaching] = useState(false);
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -103,10 +110,11 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
 
   const savedCards = mode === "saved" ? [...saved.values()].map(fromSaved) : null;
   const needle = applied.toLowerCase();
-  const list = mode === "saved"
+  const source = mode === "saved"
     ? (savedCards ?? []).filter((w) => (!needle || `${w.name} ${w.suburb ?? ""} ${w.services.join(" ")}`.toLowerCase().includes(needle)) && (!availableNow || w.availableNow))
     : workers;
-  const filtered = !!(applied || availableNow);
+  // Workers only carry the Current (checks) and Available states, so the other demo statuses match none.
+  const list = source === null ? null : status === "" || status === "Available" ? source : status === "Current" ? source.filter((w) => w.credentialCurrent) : [];
 
   async function toggleSave(w: WorkerCardData) {
     setBusyId(w.userId); setError(null);
@@ -139,10 +147,8 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
       </div>
       <div className="pd-toolbar">
         <input placeholder="Search people, skills or language" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search workers" />
-        <select value={availableNow ? "NOW" : ""} onChange={(e) => { setAvailableNow(e.target.value === "NOW"); setPage(1); }} aria-label={mode === "find" ? "Availability" : "Status"}>
-          <option value="">All</option><option value="NOW">Available Now</option>
-        </select>
-        <button type="button" className="pd-btn" onClick={() => { setQ(""); setApplied(""); setAvailableNow(false); setPage(1); }}><RefreshCw />Clear filters</button>
+        <StatusFilter value={status} onChange={(v) => { setStatus(v); setPage(1); }} />
+        <button type="button" className="pd-btn" onClick={() => { setQ(""); setApplied(""); setStatus(""); setPage(1); }}><RefreshCw />Clear filters</button>
       </div>
       {upgrade && <UpgradePrompt message={upgrade} />}
       {notice && <p className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
@@ -169,28 +175,26 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
                   <span className="pd-small pd-muted">{w.yearsBucket ? `${w.yearsBucket} years experience` : (w.experienceLevel ?? "Support worker")}</span>
                 </div>
               </div>
-              {w.availableNow && (
+              {(w.availableNow || w.credentialCurrent) && (
                 <div className="pd-tags">
                   {w.availableNow && <span className="pd-badge pd-badge-green">Available Now</span>}
+                  {w.credentialCurrent && <span className="pd-badge pd-badge-blue">Checks current</span>}
                 </div>
               )}
-              {(w.services.length > 0 || w.shortNotice || w.sleepover || w.overnight) && (
+              {w.services.length > 0 && (
                 <div className="pd-tags">
                   {w.services.slice(0, 5).map((sv) => <span key={sv} className="pd-badge">{sv}</span>)}
-                  {w.shortNotice && <span className="pd-badge pd-badge-orange">Short-notice shifts</span>}
-                  {w.sleepover && <span className="pd-badge pd-badge-purple">Sleepover</span>}
-                  {w.overnight && <span className="pd-badge pd-badge-purple">Overnight</span>}
                 </div>
               )}
               <div className="pd-card-body">
                 {w.languages?.length ? <>{w.languages.join(", ")}<br /></> : null}
-                {[w.suburb ? `${w.suburb}${w.state ? `, ${w.state}` : ""}` : null, w.radiusKm ? `travels up to ${w.radiusKm} km` : null, w.hourlyRate != null ? `$${Number(w.hourlyRate).toFixed(2)}/hr` : null, w.totalReviews > 0 ? `★ ${w.rating.toFixed(1)} (${w.totalReviews})` : null].filter(Boolean).join(" · ")}
+                {[w.suburb ? `${w.suburb}${w.state ? `, ${w.state}` : ""}` : null, w.hourlyRate != null ? `$${Number(w.hourlyRate).toFixed(2)}/hr` : null].filter(Boolean).join(" · ")}
               </div>
               <div className="pd-buttons">
                 <button type="button" className="pd-btn pd-btn-sm" onClick={() => setProfile(w)}>View profile</button>
                 <button type="button" className="pd-btn pd-btn-sm" disabled={busyId === w.userId} onClick={() => void toggleSave(w)}><Heart />{saved.has(w.userId) ? "Saved" : "Save"}</button>
-                <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setOfferTo(w)}>Send direct offer</button>
-                <button type="button" className="pd-btn pd-btn-sm" onClick={() => setConnect(w)}>Direct Connect</button>
+                {PROVIDER_EXTRAS.externalDirectOffer && <button type="button" className="pd-btn pd-btn-sm" onClick={() => setOfferTo(w)}>Send direct offer</button>}
+                <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setConnect(w)}>Direct Connect</button>
               </div>
             </article>
           ))}
@@ -220,6 +224,7 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
           )}
         </section>
       )}
+      {mode === "find" && <ApproachWorker onSend={() => setApproaching(true)} />}
       {mode === "find" && total > PAGE_SIZE && (
         <div className="pd-buttons" style={{ justifyContent: "center" }}>
           <button type="button" className="pd-btn pd-btn-ghost" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Previous</button>
@@ -237,17 +242,23 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
               <div>
                 <p className="m-0 text-xl font-bold text-slate-900">{profile.name}</p>
                 <p className="m-0 text-sm text-slate-500">External worker{profile.experienceLevel ? ` · ${profile.experienceLevel}` : ""}</p>
-                {profile.availableNow && <span className="mt-2 inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Available Now</span>}
+                <div className="pd-tags mt-2">
+                  {profile.availableNow && <span className="pd-badge pd-badge-green">Available Now</span>}
+                  {profile.credentialCurrent && <span className="pd-badge pd-badge-blue">Credential summary current</span>}
+                </div>
               </div>
             </div>
             {profile.services.length > 0 && (
               <section><h3 className="m-0 text-base font-extrabold text-slate-900">Capabilities</h3>
                 <div className="pd-tags mt-2">{profile.services.map((s) => <span key={s} className="pd-badge">{s}</span>)}</div></section>
             )}
+            {!!profile.languages?.length && (
+              <section><h3 className="m-0 text-base font-extrabold text-slate-900">Languages</h3>
+                <p className="m-0 mt-1 text-sm text-slate-700">{profile.languages.join(", ")}</p></section>
+            )}
             <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-slate-100 pt-4 text-sm">
               <div><dt className="text-xs text-slate-500">Area</dt><dd className="m-0 text-base font-semibold text-slate-900">{profile.suburb ?? "—"}</dd></div>
               <div><dt className="text-xs text-slate-500">Relationship</dt><dd className="m-0 text-base font-semibold text-slate-900">Independent worker</dd></div>
-              <div><dt className="text-xs text-slate-500">Rate</dt><dd className="m-0 text-base font-semibold text-slate-900">{profile.hourlyRate != null ? `$${Number(profile.hourlyRate).toFixed(2)} / hr` : "—"}</dd></div>
             </dl>
             <div className="pd-info-banner" style={{ marginTop: 20 }}>
               <ShieldCheck />
@@ -263,6 +274,7 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
           </div>
         </ModalShell>
       )}
+      {approaching && <SendInternalOfferFlow direct onClose={() => setApproaching(false)} onSent={() => router.push("/provider/offers-assignments")} />}
       {connect && <DirectConnectFlow worker={connect} onClose={() => setConnect(null)} onSent={(msg) => { setConnect(null); setNotice(msg); loadInvites(); }} />}
       {offerTo && <DirectConnectFlow mode="offer" worker={offerTo} onClose={() => setOfferTo(null)} onSent={(msg) => { setOfferTo(null); setNotice(msg); }} />}
     </div>
@@ -279,13 +291,15 @@ function DirectConnectFlow({ worker, onClose, onSent, mode = "connect" }: { work
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Direct Connect needs a paid Provider plan; without one the flow points to Billing instead of sending.
-  const [included, setIncluded] = useState(false);
+  const [access, setAccess] = useState<boolean | null>(null);
+  const included = access === true;
+  const router = useRouter();
 
   useEffect(() => {
     // Only the Provider's own posted shifts — /jobs/my also returns requests it responded to (those carry ownApplicationStatus).
     api.get<{ jobs: (ShiftOpt & { ownApplicationStatus?: string | null })[] }>("/jobs/my").then((r) => setShifts((r.jobs ?? []).filter((j) => !j.ownApplicationStatus && j.status === "OPEN" && new Date(j.scheduledStartAt) > new Date()).sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt))))
       .catch(() => setShifts([]));
-    api.get<{ capacity: unknown | null }>("/provider-org/capacity").then((c) => setIncluded(!!c.capacity)).catch(() => setIncluded(false));
+    api.get<{ capacity: unknown | null }>("/provider-org/capacity").then((c) => setAccess(!!c.capacity)).catch(() => setAccess(false));
   }, []);
 
   async function send() {
@@ -301,6 +315,21 @@ function DirectConnectFlow({ worker, onClose, onSent, mode = "connect" }: { work
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send the invitation"); }
     finally { setBusy(false); }
+  }
+
+  if (mode === "connect" && access === false) {
+    return (
+      <ModalShell title="Direct Connect is included in subscriptions" onClose={onClose}>
+        <div className="pd-modal-body">
+          <p className="m-0 mb-3 text-sm text-slate-600">Choose a paid Provider subscription to invite eligible external workers to an active staffing request. There is no separate connection fee.</p>
+          <p className="pd-muted m-0 text-sm">Free and Shift Pass access still lets you publish eligible requests and receive applications. Existing connections and confirmed work remain accessible.</p>
+        </div>
+        <div className="pd-modal-foot">
+          <button type="button" className="pd-btn" onClick={onClose}>Close</button>
+          <button type="button" className="pd-btn pd-btn-primary" onClick={() => router.push("/subscription")}>View subscriptions</button>
+        </div>
+      </ModalShell>
+    );
   }
 
   if (!shift) {
@@ -344,10 +373,9 @@ function DirectConnectFlow({ worker, onClose, onSent, mode = "connect" }: { work
     ) : (
     <ModalShell title="Review Direct Connect invitation" subtitle={`${worker.name} · ${shift.title}`} onClose={onClose}>
       <div className="pd-modal-body">
-        <p className="m-0 mb-3 text-lg font-bold">{included ? "Included in your Provider subscription" : "Direct Connect needs a paid Provider plan"}</p>
+        <p className="m-0 mb-3 text-lg font-bold">Included in your Provider subscription</p>
         <p className="pd-muted m-0 mb-3 text-sm">Invite this worker to discuss your active staffing request. The worker decides whether to accept and share permitted contact details.</p>
         <p className="pd-muted m-0 mb-3 text-sm">There is no connection fee, checkout or action deduction. An accepted connection opens a private conversation; a separate offer and confirmation still follow. A connection does not confirm a shift or guarantee work.</p>
-        {!included && <p className="pd-notice m-0">Direct Connect is included in all paid Provider plans (Starter, Team, Growth and Scale). Free and Pay-as-you-go accounts need a subscription to send one; your external posts still receive ordinary applications. <a href="/subscription" className="font-semibold underline">View plans</a></p>}
         {error && <p className="m-0 mt-3 text-sm text-red-700">{error}</p>}
       </div>
       <div className="pd-modal-foot">

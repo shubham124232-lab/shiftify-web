@@ -42,8 +42,18 @@ export const OFFER_STATUS: Record<InternalOffer["status"], { label: string; cls:
 
 const footer = "pd-modal-foot";
 
-// Header "Send offer": choose a shift -> Select internal team -> Review shift offer -> send.
-export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void; onSent: (offerId: string) => void }) {
+export function ApproachWorker({ onSend }: { onSend: () => void }) {
+  return (
+    <div className="pd-shortcut" style={{ marginTop: 16 }}>
+      <div><strong>Approach a worker</strong></div>
+      <button type="button" className="pd-btn pd-btn-primary pd-btn-sm" onClick={onSend}>Send direct offer</button>
+    </div>
+  );
+}
+
+// "Offer shift": choose a shift -> Select internal team -> Review shift offer -> send.
+// With `direct` ("Send direct offer"), the shift and worker are chosen on one form instead.
+export function SendInternalOfferFlow({ onClose, onSent, direct }: { onClose: () => void; onSent: (offerId: string) => void; direct?: boolean }) {
   const [step, setStep] = useState<"request" | "team" | "review">("request");
   const [jobs, setJobs] = useState<OpenJob[] | null>(null);
   const [members, setMembers] = useState<Member[] | null>(null);
@@ -93,8 +103,41 @@ export function SendInternalOfferFlow({ onClose, onSent }: { onClose: () => void
           {error && <p className="m-0 mt-2 text-sm text-red-600">{error}</p>}
         </div>
         <div className={cn(footer, "flex items-center justify-between")}>
-          <Button variant="outline" onClick={() => setStep("team")}>Back</Button>
+          <Button variant="outline" onClick={() => setStep(direct ? "request" : "team")}>Back</Button>
           <Button disabled={!consent || busy} onClick={send}>{busy ? "Sending…" : "Send offer"}</Button>
+        </div>
+      </ModalShell>
+    );
+  }
+
+  if (direct) {
+    const selectable = (members ?? []).filter((m) => m.status !== "INVITED");
+    const select = "mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal";
+    return (
+      <ModalShell title="Send direct offer" onClose={onClose}>
+        <div className="pd-modal-body space-y-4">
+          {jobs === null || members === null ? <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+            : jobs.length === 0 ? <p className="m-0 text-sm text-slate-500">You have no live upcoming shifts. Post a shift first, then send an offer.</p>
+            : selectable.length === 0 ? <p className="m-0 text-sm text-slate-500">No internal team members yet. Add one from Internal Team.</p>
+            : <>
+                <label className="block text-sm font-semibold text-slate-700">Shift
+                  <select className={select} value={job?.id ?? ""} onChange={(e) => setJob(jobs.find((j) => j.id === e.target.value) ?? null)}>
+                    <option value="">Choose a shift</option>
+                    {jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm font-semibold text-slate-700">Worker
+                  <select className={select} value={member?.key ?? ""} onChange={(e) => setMember(selectable.find((m) => m.key === e.target.value) ?? null)}>
+                    <option value="">Choose a worker</option>
+                    {selectable.map((m) => <option key={m.key} value={m.key}>{m.name} · Internal</option>)}
+                  </select>
+                </label>
+                <p className="m-0 text-sm text-slate-500">Worker requirements, current eligibility and availability are checked next. External approaches require the existing paid subscription access.</p>
+              </>}
+        </div>
+        <div className={cn(footer, "flex items-center justify-between")}>
+          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button disabled={!job || !member} onClick={() => { setConsent(false); setError(null); setStep("review"); }}>Review offer</Button>
         </div>
       </ModalShell>
     );

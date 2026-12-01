@@ -1,5 +1,6 @@
 "use client";
 
+import { PmMessages } from "@/components/pm/PmMessages";
 import { useEffect, useRef, useState } from "react";
 import { Send, LayoutGrid } from "lucide-react";
 import Link from "next/link";
@@ -10,6 +11,8 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { api } from "@/lib/api";
 import { CoordinatorMessages } from "@/components/coordinator/pages/Messages";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ParticipantRequestList } from "@/components/participant/ParticipantRequestList";
+import { WorkerMessages } from "@/components/worker/WorkerMessages";
 
 interface Message {
   id: string;
@@ -131,8 +134,8 @@ function ProviderMessages() {
           <section className="pd-panel">
             <div className="pd-empty">
               <LayoutGrid />
-              <h3>{showArchived ? "No archived conversations" : "No active conversations"}</h3>
-              <p>{showArchived ? "Conversations you archive show up here." : "Each request gets its own thread once someone applies or accepts."}</p>
+              <h3>{showArchived ? "No archived conversations" : "No conversations yet"}</h3>
+              <p>{showArchived ? "Conversations you archive show up here." : "Messages from your staffing requests, responses and enquiries will appear here."}</p>
             </div>
           </section>
         ) : (
@@ -177,8 +180,14 @@ function ProviderMessages() {
 }
 
 export default function MessagesPage() {
-  const { activeRole } = useAuth();
+  const { activeRole, user } = useAuth();
   if (activeRole === "COORDINATOR") return <CoordinatorMessages />;
+  // Plan Manager demo split-view messages.
+  if (activeRole === "PLAN_MANAGER") return <PmMessages />;
+  // Participant demo: Messages lists the requests that have conversations; each request holds its own messages.
+  if (activeRole === "PARTICIPANT") return <ParticipantRequestList title="Messages" description="Open a request to read and send its messages." withResponses />;
+  // Support Worker demo Messages (independent workers).
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerMessages />;
   return activeRole === "PROVIDER" ? <ProviderMessages /> : <GeneralMessages />;
 }
 

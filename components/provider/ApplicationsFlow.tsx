@@ -18,6 +18,7 @@ import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingW
 import type { PostingTier } from "@/lib/types/posting";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
 import { ApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 
 // Applicant as returned by GET /jobs/:id/applications (poster view).
 interface Applicant {
@@ -32,7 +33,7 @@ interface Applicant {
   };
 }
 
-export type ApplicationsScreen = "manage" | "sent" | "replacement" | "applications" | "compare" | "offer" | "profile" | "team" | "offers" | "activity" | "direct";
+export type ApplicationsScreen = "manage" | "sent" | "replacement" | "applications" | "compare" | "offer" | "profile" | "team" | "offers" | "activity" | "direct" | "cancel" | "cancelled";
 
 interface TeamMember { key: string; name: string; branch: string | null; status: string; skills?: string[] }
 
@@ -101,7 +102,6 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   const [notice, setNotice] = useState<string | null>(null);
   const [undoApp, setUndoApp] = useState<string | null>(null);
   const [tab, setTab] = useState("Overview");
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
@@ -159,13 +159,12 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         router.push(`/jobs/${r.job.id}`); return;
       }
       await api.patch(`/jobs/${job.id}/${kind}`, {});
+      if (kind === "cancel") { setScreen("cancelled"); await load(); return; }
       setNotice({
         pause: "Applications paused. Resume them at any time.",
         resume: "Applications resumed.",
-        cancel: "Request cancelled.",
         "publish-external": "Request published externally. One new external publication used your applicable entitlement.",
       }[kind]);
-      setConfirmCancel(false);
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "That action failed"); }
     finally { setBusy(null); }
@@ -251,9 +250,11 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               </div>
               <div className="rounded-xl bg-slate-50 p-4">
                 <p className="m-0 text-base font-extrabold text-slate-900">Optional promotion</p>
-                <p className="m-0 mt-1 text-sm text-slate-900">Promote this request or invite a chosen eligible external worker. Neither guarantees shift fulfilment.</p>
+                <p className="m-0 mt-1 text-sm text-slate-900">Featured Shift is available for Short Notice and Routine only. Shift Blast adds optional SMS reach. Direct Connect is included in paid plans.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={() => { if (job.status !== "OPEN") { setError("Feature a valid live external request."); return; } setError(null); setFeaturing(true); }}>Feature this Shift</Button>
+                  {["LAST_MINUTE", "ROUTINE"].includes(job.urgency) && (
+                    <Button variant="outline" size="sm" onClick={() => { if (job.status !== "OPEN") { setError("Feature a valid live external request."); return; } setError(null); setFeaturing(true); }}>Feature this Shift</Button>
+                  )}
                   <Link href="/provider/shift-blast"><Button variant="outline" size="sm">Shift Blast — SMS</Button></Link>
                   <Button variant="outline" size="sm" onClick={() => { if (job.status !== "OPEN") { setError("Direct Connect needs a live external shift and an eligible external worker."); return; } setError(null); setScreen("direct"); }}>Direct Connect</Button>
                 </div>
@@ -262,7 +263,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
               <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => jobAction("duplicate")}>{busy === "duplicate" ? "Creating…" : "Duplicate as new"}</Button>
-              {staffing?.internalOnly && !staffing.paused && (
+              {PROVIDER_EXTRAS.replacementAndPublishExternally && staffing?.internalOnly && !staffing.paused && (
                 <Button size="sm" disabled={busy !== null} onClick={() => jobAction("publish-external")}>{busy === "publish-external" ? "Publishing…" : "Publish externally"}</Button>
               )}
               {staffing?.paused ? (
@@ -270,15 +271,10 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               ) : (
                 <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => { if (job.status !== "OPEN") { setError("Only unfilled live applications can be paused."); return; } void jobAction("pause"); }}>Pause applications</Button>
               )}
-              {confirmCancel ? (
-                <>
-                  <Button variant="danger" size="sm" disabled={busy !== null} onClick={() => jobAction("cancel")}>Yes, cancel request</Button>
-                  <Button variant="outline" size="sm" onClick={() => setConfirmCancel(false)}>Keep request</Button>
-                </>
-              ) : (
-                <Button variant="outline" size="sm" className="border-red-200 bg-red-50 text-[#c92243] hover:bg-red-100" onClick={() => setConfirmCancel(true)}>Cancel request</Button>
+              <Button variant="outline" size="sm" className="border-red-200 bg-red-50 text-[#c92243] hover:bg-red-100" onClick={() => { setError(null); setNotice(null); setScreen("cancel"); }}>Cancel request</Button>
+              {PROVIDER_EXTRAS.replacementAndPublishExternally && (
+                <Button variant="outline" size="sm" onClick={() => { setError(null); setScreen("replacement"); }}>Replacement workflow</Button>
               )}
-              <Button variant="outline" size="sm" onClick={() => { setError(null); setScreen("replacement"); }}>Replacement workflow</Button>
             </div>
           </div>
         ) : tab === "Applications" ? (
@@ -289,6 +285,31 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         ) : null}
       </Modal>
     </>);
+  }
+
+  // ── Cancel request ────────────────────────────────────────────────────────
+  if (screen === "cancel") {
+    return (
+      <Modal title="Cancel request" onClose={() => setScreen("manage")}
+        footer={<>
+          <Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>
+          <Button variant="danger" disabled={busy !== null} onClick={() => jobAction("cancel")}>{busy === "cancel" ? "Cancelling…" : "Cancel request"}</Button>
+        </>}>
+        {Err}
+        <p className="m-0 text-sm text-slate-600">Record cancellation. Confirmed history and safety records remain accessible.</p>
+      </Modal>
+    );
+  }
+  if (screen === "cancelled") {
+    return (
+      <Modal title="Request cancelled" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
+        <div className="flex flex-col items-center py-6 text-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Check className="h-7 w-7" /></span>
+          <p className="m-0 mt-4 text-xl font-extrabold text-slate-900">Request cancelled</p>
+          <p className="m-0 mt-2 text-base text-slate-500">Affected offers are closed; history is retained.</p>
+        </div>
+      </Modal>
+    );
   }
 
   // ── Replacement workflow ──────────────────────────────────────────────────
@@ -528,15 +549,20 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             {live.slice(0, 4).map((a) => (
               <div key={a.id} className="rounded-2xl border border-slate-200 p-5">
                 <p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p>
+                {/* Provider demo: each requirement shows Matched or Missing, plus the applicant's earliest arrival. */}
                 <dl className="m-0 mt-3 divide-y divide-slate-100 text-sm">
-                  {[
-                    ["Availability", a.availabilityType ? a.availabilityType.replace(/_/g, " ").toLowerCase() : "Not provided"],
-                    ["Rate", rateOf(a) ?? "Not provided"],
-                    ["Documents", documentsOf(a)],
-                    ["Services", servicesOf(a).map((s) => s.replace(/_/g, " ")).join(", ") || "Not provided"],
-                  ].map(([k, v]) => (
-                    <div key={k} className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">{k}</dt><dd className="m-0 font-semibold text-slate-900">{v}</dd></div>
+                  {([
+                    [categoryLabel(job.category), servicesOf(a).includes(job.category)],
+                    ["Documents submitted", (a.applicant.documents?.length ?? 0) > 0],
+                    ["Availability confirmed", !!a.availabilityType],
+                    ["Rate provided", !!rateOf(a)],
+                  ] as [string, boolean][]).map(([k, ok]) => (
+                    <div key={k} className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">{k}</dt>
+                      <dd className={cn("m-0 font-semibold", ok ? "text-emerald-700" : "text-red-600")}>{ok ? "Matched" : "Missing"}</dd></div>
                   ))}
+                  <div className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">Earliest arrival</dt>
+                    <dd className="m-0 font-semibold text-slate-900">{typeof a.applicationData?.earliestArrivalAt === "string" ? new Date(a.applicationData.earliestArrivalAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : "Not provided"}</dd></div>
+                  <div className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">Rate</dt><dd className="m-0 font-semibold text-slate-900">{rateOf(a) ?? "Not provided"}</dd></div>
                 </dl>
                 <Button size="sm" className="mt-3" onClick={() => openOffer(a)}>Send offer</Button>
               </div>

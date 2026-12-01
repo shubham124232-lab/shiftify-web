@@ -12,6 +12,7 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { Check } from "lucide-react";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { ShiftBlastCard } from "@/components/provider/ShiftBlastCard";
+import { SupportCaseDialog } from "@/components/subscription/SupportCaseDialog";
 
 interface ApiPlan { id: string; key: string; name: string; amountAud: number | string; features?: string[]; isAddOn?: boolean }
 interface Sub { id: string; status: string; startedAt: string; currentPeriodEnd: string | null; cancelledAt: string | null; plan: ApiPlan }
@@ -42,7 +43,7 @@ export function ProviderBilling() {
   const [allowance, setAllowance] = useState<Allowance | null>(null);
   const [annual, setAnnual] = useState(false);
   const [checkout, setCheckout] = useState<ApiPlan | null>(null);
-  const [dialog, setDialog] = useState<"settings" | "receipts" | "failed" | "cancel" | null>(null);
+  const [dialog, setDialog] = useState<"settings" | "receipts" | "failed" | "cancel" | "support" | null>(null);
   const [org, setOrg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,8 +119,14 @@ export function ProviderBilling() {
         <div className="pd-billing-summary">
           <div>
             <div className="pd-eyebrow">Current access</div>
-            <h2 style={{ margin: "5px 0 0", fontSize: 20, fontWeight: 800 }}>No active plan</h2>
-            <div className="pd-small pd-muted">Choose a plan below. Existing applications, messages and confirmed work stay accessible.</div>
+            <h2 style={{ margin: "5px 0 0", fontSize: 20, fontWeight: 800 }}>Pay-As-You-Go</h2>
+            {allowance?.applies && allowance.limit != null && (
+              <div className="pd-small pd-muted">{Math.max(0, allowance.limit - (allowance.used ?? 0))} introductory actions remaining</div>
+            )}
+          </div>
+          <div>
+            <strong style={{ fontSize: 16 }}>{money(passPrice)} / action</strong>
+            <div className="pd-small pd-muted">Existing matters remain accessible</div>
           </div>
         </div>
       )}
@@ -144,11 +151,6 @@ export function ProviderBilling() {
             {label} are over your plan limit ({v.used} of {v.max}). Choose a larger plan, or contact Shiftify for more capacity.
           </p>
         ))}
-      {!base && allowance?.applies && allowance.limit != null && (
-        <div className="pd-info-banner">
-          {allowance.used ?? 0} of {allowance.limit} once-only introductory Provider actions used. They never reset or expire.
-        </div>
-      )}
 
       <div className="pd-page-head" id="plans">
         <div>
@@ -186,7 +188,7 @@ export function ProviderBilling() {
 
       <div className="pd-info-banner">
         More capacity
-        <a href="mailto:support@shiftify.com.au" className="pd-btn pd-btn-sm">Contact Shiftify</a>
+        <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog("support")}>Contact Shiftify</button>
         No public Enterprise plan or separate capacity add-ons.
       </div>
 
@@ -273,6 +275,7 @@ export function ProviderBilling() {
         </ModalShell>
       )}
       {dialog === "receipts" && <ReceiptsDialog onClose={() => setDialog(null)} />}
+      {dialog === "support" && <SupportCaseDialog onClose={() => setDialog(null)} />}
     </div>
   );
 }
@@ -356,7 +359,7 @@ function CheckoutDialog({ plan, contact, org, initialCode, onClose, onConfirm }:
             <input value={code} onChange={(e) => { setCode(e.target.value); setAppliedCode(null); setCodeMsg(null); }} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" />
             <Button variant="outline" className="mt-2 !h-9 !text-sm" onClick={() => void applyCode()}>Apply code</Button>
             {codeMsg && <p className="m-0 mt-2 text-sm text-emerald-700">{codeMsg}</p>}
-            <p className="m-0 mt-2 text-xs text-slate-500">One code per checkout; discounts cannot be combined. Annual plans, Shift Pass and Pay-as-you-go are excluded.</p></div>
+            <p className="m-0 mt-2 text-xs text-slate-500">Referral and sales discounts cannot be combined. Annual subscriptions and one-off products are excluded.</p></div>
         )}
         {err && <p className="m-0 text-sm text-red-600">{err}</p>}
       </div>

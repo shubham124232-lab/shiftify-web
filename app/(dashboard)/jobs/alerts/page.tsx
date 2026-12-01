@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { PM_EXTRAS } from "@/lib/feature-flags";
+import { PmSavedSearches } from "@/components/pm/PmNetwork";
 import { UserRole } from "@/lib/types";
 import { CoordinatorSavedSearches } from "@/components/coordinator/pages/SavedSearches";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
@@ -14,6 +16,7 @@ import {
   deleteSavedSearch,
   type SavedSearch,
 } from "@/lib/api/saved-searches";
+import { WorkerSavedSearches } from "@/components/worker/WorkerSavedSearches";
 
 const FILTER_LABELS: Record<string, string> = {
   suburb: "Suburb", state: "State", category: "Category", urgency: "Urgency",
@@ -40,7 +43,16 @@ function FilterChips({ filters }: { filters: SavedSearch["filters"] }) {
   );
 }
 
-export default function JobAlertsPage() {
+export default function JobAlertsRoute() {
+  const { activeRole, user } = useAuth();
+  // Support Worker demo "Saved searches & alerts" (independent workers).
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerSavedSearches />;
+  // Plan Manager demo "Saved Searches & Alerts".
+  if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyNetworkPages) return <PmSavedSearches />;
+  return <JobAlertsPage />;
+}
+
+function JobAlertsPage() {
   const { activeRole } = useAuth();
   if (activeRole === UserRole.COORDINATOR) return <CoordinatorSavedSearches />;
   return <WorkerJobAlerts />;

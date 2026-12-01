@@ -26,7 +26,7 @@ export default function WorkerSupportHistoryPage() {
     .sort((a, b) => b.scheduledStartAt.localeCompare(a.scheduledStartAt));
   return (
     <>
-      <PageHeader title="Support history" description="Review completed support and related conversations. Leave feedback on a completed arrangement, or skip." />
+      <PageHeader title="Support history" description="Review completed support and related conversations." />
       <div className="ws-page">
         {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <section className="pd-panel">
@@ -38,21 +38,16 @@ export default function WorkerSupportHistoryPage() {
               {done.map((j) => (
                 <article key={j.id} className="pd-request-row">
                   <div>
-                    <div className="pd-row-title"><strong>{j.title}</strong><span className="pd-badge">{j.status === "CONFIRMED" ? "Completed" : "Completion reported"}</span></div>
+                    <div className="pd-row-title"><strong>{j.title}</strong><span className="pd-badge">Completed</span></div>
                     <div className="pd-row-meta"><span>{new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span><span>{j.suburb}</span>{j.postedByName && <span>{j.postedByName}</span>}</div>
                   </div>
                   <div className="pd-row-end"><div className="pd-buttons">
-                    <Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-sm">View support record</Link>
-                    <Link href={`/jobs/${j.id}#review`} className="pd-btn pd-btn-sm">Leave feedback</Link>
+                    <Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-sm pd-btn-primary">View support record</Link>
                   </div></div>
                 </article>
               ))}
             </div>
           )}
-        </section>
-        <section className="pd-panel pd-panel-pad">
-          <h2 className="m-0 text-base font-extrabold text-[#17181d]">Feedback &amp; reviews</h2>
-          <p className="m-0 mt-1 text-sm text-[#69707e]">Feedback is shown only when real records exist. Private concerns are never published automatically — use Help &amp; Safety to report a concern.</p>
         </section>
         <p className="m-0 text-xs text-[#69707e]">Shiftify does not process support payments or create invoices. Agree support charges and payment arrangements directly with the relevant party.</p>
       </div>

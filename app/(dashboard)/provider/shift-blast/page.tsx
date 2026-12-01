@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Clock, ShieldCheck, MessageCircle, Check, LayoutGrid } from "lucide-react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
@@ -13,22 +14,11 @@ import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { cn } from "@/lib/utils";
 
 interface Job { id: string; title: string; status: string; urgency: string; suburb: string; category: string; scheduledStartAt: string; scheduledEndAt?: string; budgetPerHour?: number | string | null }
-interface Sample { name: string; km: number; avail: string; skills: string }
+interface Recipient { name: string; km: number; avail: string; skills: string }
 interface Blast { at: string; title: string; radius: number; audience: string }
 
-// Sample audience (no SMS backend yet): the same labelled sample workers the approved demo shows.
-const SAMPLE_WORKERS: Sample[] = [
-  { name: "James Miller", km: 12, avail: "Available Now", skills: "Community Access · Transport · First Aid" },
-  { name: "Grace Nguyen", km: 14, avail: "Available Now", skills: "Personal Care · Manual Handling · First Aid · Transport" },
-  { name: "Amelia Ross", km: 16, avail: "Available", skills: "Community Access · Transport · First Aid" },
-  { name: "Noah Fischer", km: 38, avail: "Available", skills: "Personal Care · First Aid" },
-  { name: "Priya Nair", km: 44, avail: "Available", skills: "Community Access · Manual Handling" },
-  { name: "Lucas Brown", km: 48, avail: "Available", skills: "Daily Living · Transport" },
-];
-const EXCLUDED: [string, string][] = [
-  ["Sophie Wilson", "Essential shift requirements not met"], ["Priya Patel", "Essential shift requirements not met"], ["Oliver Reed", "Essential shift requirements not met"],
-  ["Noah Williams", "Essential shift requirements not met"], ["Zara Ahmed", "SMS permission not given"], ["Leo Martin", "Required evidence is not current"],
-];
+// SMS permission is not collected yet and there is no SMS service, so no worker is an eligible recipient.
+const RECIPIENTS: Recipient[] = [];
 const toggleName = (list: string[], n: string) => (list.includes(n) ? list.filter((x) => x !== n) : [...list, n]);
 
 const RADII = [10, 20, 30, 50];
@@ -56,21 +46,29 @@ export default function ProviderShiftBlastPage() {
   const [picked, setPicked] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
   const [planName, setPlanName] = useState<string | null>(null);
-  const eligible = SAMPLE_WORKERS.filter((w) => w.km <= radius);
+  const [subscribed, setSubscribed] = useState<boolean | null>(null);
+  const [locked, setLocked] = useState(false);
+  const eligible = RECIPIENTS.filter((w) => w.km <= radius);
 
   useEffect(() => {
     api.get<{ jobs: Job[] }>("/jobs/my")
       .then((r) => setJobs((r.jobs ?? []).filter((j) => j.status === "OPEN" && new Date(j.scheduledStartAt) > new Date())
         .sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt))))
       .catch(() => setJobs([]));
-    api.get<{ capacity: { planLabel?: string } | null }>("/provider-org/capacity").then((c) => setPlanName(c.capacity?.planLabel ?? null)).catch(() => undefined);
+    api.get<{ capacity: { planLabel?: string } | null }>("/provider-org/capacity")
+      .then((c) => { setSubscribed(!!c.capacity); setPlanName(c.capacity?.planLabel ?? null); })
+      .catch(() => setSubscribed(false));
   }, []);
 
   const message = useMemo(() => chosen
     ? `Shiftify: ${tierLabel(chosen.urgency)} ${service(chosen.category).toLowerCase()} request in ${chosen.suburb}. ${fmtDay(chosen.scheduledStartAt)}, ${fmtTime(chosen.scheduledStartAt)}${chosen.scheduledEndAt ? `–${fmtTime(chosen.scheduledEndAt)}` : ""}.${chosen.budgetPerHour ? ` $${Number(chosen.budgetPerHour).toFixed(2)}/hr.` : ""} Review requirements and share your earliest arrival in Shiftify. Request ${chosen.id.slice(0, 4).toUpperCase()}.`
     : "", [chosen]);
 
-  function open(j: Job) { setChosen(j); setStep(2); setPicked([]); setConsent(false); }
+  // A Shift Pass or the introductory allowance does not unlock Shift Blast; only a subscription does.
+  function open(j: Job) {
+    if (!subscribed) { setLocked(true); return; }
+    setChosen(j); setStep(2); setPicked([]); setConsent(false);
+  }
   function close() { setChosen(null); setStep(1); setConsent(false); }
   function record() {
     if (!chosen) return;
@@ -113,6 +111,10 @@ export default function ProviderShiftBlastPage() {
 
       <p className="pd-blast-disclosure">This is an interactive SMS preview. No messages are sent, no contacts are exposed and no payment is taken.</p>
 
+      {subscribed === false && (
+        <p className="pd-blast-disclosure">An active Provider subscription is required to use Shift Blast. <Link href="/subscription" className="pd-textbtn">View Provider plans</Link></p>
+      )}
+
       <ol className="pd-blast-steps">
         {STEPS.map((s, i) => <li key={s} className={cn(chosen && i < step && "done")}><span>{i + 1}</span>{s}</li>)}
       </ol>
@@ -129,10 +131,10 @@ export default function ProviderShiftBlastPage() {
               <div>
                 <div className="pd-row-title"><TierBadge urgency={j.urgency} /><strong>{j.title}</strong></div>
                 <div className="pd-row-meta"><span>{j.suburb} · {fmtDay(j.scheduledStartAt)} · {fmtTime(j.scheduledStartAt)} · {startsIn(j.scheduledStartAt)}</span></div>
-                <p className="pd-blast-row-note">{SAMPLE_WORKERS.filter((w) => w.km <= 30).length} eligible sample SMS recipients within 30 km</p>
+                <p className="pd-blast-row-note">{RECIPIENTS.filter((w) => w.km <= 30).length} eligible SMS recipients within 30 km</p>
               </div>
               <div className="pd-row-end">
-                <button type="button" className="pd-btn pd-btn-md pd-btn-primary" onClick={() => open(j)}>Prepare blast</button>
+                <button type="button" className="pd-btn pd-btn-md pd-btn-primary" disabled={subscribed === null} onClick={() => open(j)}>Prepare blast</button>
               </div>
             </article>
           ))}
@@ -160,6 +162,19 @@ export default function ProviderShiftBlastPage() {
         ))}
       </section>
 
+      {locked && (
+        <ModalShell title="Subscription required" onClose={() => setLocked(false)}>
+          <div className="pd-modal-body">
+            <p className="m-0 mb-3 text-sm text-slate-600">Shift Blast is an optional extra for subscribed Providers. A Shift Pass or introductory allowance does not unlock it.</p>
+            <p className="pd-muted m-0 text-sm">Your staffing request and ordinary matching remain available.</p>
+          </div>
+          <div className="pd-modal-foot">
+            <button type="button" className="pd-btn" onClick={() => setLocked(false)}>Back</button>
+            <Link href="/subscription" className="pd-btn pd-btn-primary">View plans</Link>
+          </div>
+        </ModalShell>
+      )}
+
       {chosen && (
         <ModalShell title={step === 2 ? "Shift Blast · Select recipients" : step === 3 ? "Shift Blast · SMS preview" : "Shift Blast · Review and send"} onClose={close}>
           <div className="pd-modal-body">
@@ -174,14 +189,14 @@ export default function ProviderShiftBlastPage() {
                   <p className="m-0 text-base">{chosen.suburb} · {fmtDay(chosen.scheduledStartAt)} · {fmtTime(chosen.scheduledStartAt)}</p>
                 </div>
                 <label className="block text-sm font-semibold">Matching radius
-                  <select className="mt-2 block !w-40" value={radius} onChange={(e) => { const r = Number(e.target.value); setRadius(r); setPicked((p) => p.filter((n) => SAMPLE_WORKERS.find((w) => w.name === n && w.km <= r))); }}>
+                  <select className="mt-2 block !w-40" value={radius} onChange={(e) => { const r = Number(e.target.value); setRadius(r); setPicked((p) => p.filter((n) => RECIPIENTS.some((w) => w.name === n && w.km <= r))); }}>
                     {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
                   </select>
                 </label>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <strong className="block text-base">{eligible.length} eligible worker{eligible.length === 1 ? "" : "s"}</strong>
-                    <span className="pd-muted text-xs">Sample audience · private contact details hidden</span>
+                    <span className="pd-muted text-xs">Private contact details hidden</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button type="button" className="pd-btn !h-9 !min-h-9 !py-0 !text-sm" onClick={() => setPicked(eligible.map((w) => w.name))}>Select all eligible</button>
@@ -190,6 +205,7 @@ export default function ProviderShiftBlastPage() {
                   </div>
                 </div>
                 <div>
+                  {eligible.length === 0 && <p className="pd-quiet-empty m-0">No eligible SMS recipients yet. Workers have not given SMS permission, and SMS packages and rates are to be decided.</p>}
                   {eligible.map((w) => (
                     <label key={w.name} className="flex cursor-pointer items-center gap-3 border-b border-[#f0f1f5] py-3.5">
                       <input type="checkbox" checked={picked.includes(w.name)} onChange={() => setPicked(toggleName(picked, w.name))} />
@@ -203,10 +219,6 @@ export default function ProviderShiftBlastPage() {
                     </label>
                   ))}
                 </div>
-                <details>
-                  <summary className="cursor-pointer text-xs font-semibold">{EXCLUDED.length} other sample workers excluded</summary>
-                  {EXCLUDED.map(([n, why]) => <div key={n} className="pd-review-row"><span>{n}</span><span>{why}</span></div>)}
-                </details>
                 <p className="pd-blast-disclosure">Choose as many eligible recipients as needed. SMS packages, allowances and prices are not final. This preview makes no charge.</p>
               </div>
             )}

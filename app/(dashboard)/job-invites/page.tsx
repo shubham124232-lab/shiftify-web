@@ -9,6 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UserRole } from "@/lib/types";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { WorkerInvitations } from "@/components/worker/WorkerInvitations";
+import { WORKER_EXTRAS } from "@/lib/feature-flags";
 
 const URGENCY_LABEL: Record<string, string> = { RAPID: "Last Min", URGENT: "Urgent", LAST_MINUTE: "Short Notice", ROUTINE: "Routine" };
 
@@ -83,7 +85,14 @@ function InviteCard({
   );
 }
 
-export default function JobInvitesPage() {
+export default function JobInvitesRoute() {
+  const { activeRole, user } = useAuth();
+  // Support Worker demo Invitations; the earlier card list (with Decline) stays behind WORKER_EXTRAS.legacyInvitations.
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED" && !WORKER_EXTRAS.legacyInvitations) return <WorkerInvitations />;
+  return <JobInvitesPage />;
+}
+
+function JobInvitesPage() {
   const { activeRole } = useAuth();
   const [invites, setInvites] = useState<JobInvite[]>([]);
   const [loading, setLoading] = useState(true);

@@ -28,19 +28,19 @@ interface Doc { docType: string; status: string; expiryDate: string | null }
 
 const SERVICES = ["Personal Care", "Community Access", "Daily Living", "Overnight Support", "Complex Care", "Behaviour Support", "Transport", "Respite", "Psychosocial Support"];
 const LANGUAGES = ["English", "Arabic", "Urdu", "Hindi", "Mandarin", "Auslan"];
-const ACCESS = ["Wheelchair accessible premises", "Easy Read materials", "Interpreter access", "Culturally safe support", "Communication aids"];
-const DELIVERY = [{ v: "IN_PERSON", l: "In person" }, { v: "REMOTE", l: "Remote" }, { v: "BOTH", l: "In person and remote" }];
 const FUNDING = ["Self-managed", "Plan-managed", "NDIA-managed", "Private"];
-const CONTINUITY = ["Small consistent team", "Dedicated worker where possible", "Pooled roster"];
-const INTAKE = ["Intake call first", "Online form first", "Meet and greet first"];
-const ENQUIRERS = ["Participants and Coordinators", "Coordinators only", "Participants only", "Closed to direct enquiries"];
+const CONTINUITY = ["Small consistent team", "Dedicated worker", "Rotating roster"];
+const INTAKE = ["Intake call first", "Referral review", "Meet-and-greet", "Service agreement"];
+const ENQUIRERS = ["Participants and Coordinators", "Verified users", "Invite only"];
+// A value saved from an older option list stays selectable, so opening the editor never changes it.
+const withSaved = (options: string[], saved: string) => (options.includes(saved) ? options : [...options, saved]);
 // Registration stores service categories as codes (PERSONAL_CARE); the profile shows and edits them as readable labels.
 const svcLabel = (v: string) => (/^[A-Z0-9_]+$/.test(v) ? v.toLowerCase().split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") : v);
 const inp = "mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm";
 const lab = "text-sm font-semibold text-slate-900";
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
-type Check = "RECORDED" | "PENDING" | "ACTION";
+type Check = "RECORDED" | "PENDING";
 
 export function OrganisationProfile() {
   const [me, setMe] = useState<Me | null>(null);
@@ -157,15 +157,13 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
     businessName: p.businessName ?? "", legalEntityName: p.legalEntityName ?? "", abn: p.abn ?? "", logoUrl: p.logoUrl ?? "",
     businessDescription: p.businessDescription ?? "", primaryContactEmail: p.primaryContactEmail ?? "", primaryContactPhone: p.primaryContactPhone ?? "",
     coreServices: (p.coreServices ?? []).map(svcLabel), languages: p.languages ?? [], fundingAccepted: p.fundingAccepted ?? [],
-    serviceAreas: (p.serviceAreas ?? []).join(", "), continuityModel: p.continuityModel ?? CONTINUITY[0], websiteUrl: p.websiteUrl ?? "",
-    accessibilityCapabilities: p.accessibilityCapabilities ?? [], serviceMode: p.serviceMode ?? "IN_PERSON",
-    facebook: p.socialLinks?.facebook ?? "", instagram: p.socialLinks?.instagram ?? "", linkedin: p.socialLinks?.linkedin ?? "",
-    intakeProcess: p.intakeProcess ?? INTAKE[0], directEnquiryAudience: p.directEnquiryAudience ?? ENQUIRERS[0], displayPublicPhone: !!p.displayPublicPhone,
+    continuityModel: p.continuityModel || CONTINUITY[0], websiteUrl: p.websiteUrl ?? "",
+    intakeProcess: p.intakeProcess || INTAKE[0], directEnquiryAudience: p.directEnquiryAudience || ENQUIRERS[0], displayPublicPhone: !!p.displayPublicPhone,
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const up = (x: Partial<typeof d>) => setD((s) => ({ ...s, ...x }));
-  const toggle = (k: "coreServices" | "languages" | "fundingAccepted" | "accessibilityCapabilities", v: string) => up({ [k]: d[k].includes(v) ? d[k].filter((x) => x !== v) : [...d[k], v] });
+  const toggle = (k: "coreServices" | "languages" | "fundingAccepted", v: string) => up({ [k]: d[k].includes(v) ? d[k].filter((x) => x !== v) : [...d[k], v] });
 
   const ok = step === 0 ? !!d.businessName.trim() && !!d.legalEntityName.trim() && !!d.abn.trim() && !!d.businessDescription.trim() && !!d.primaryContactEmail.trim()
     : step === 1 ? d.coreServices.length > 0 && d.fundingAccepted.length > 0 : true;
@@ -177,9 +175,7 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
       businessDescription: d.businessDescription.trim() || undefined, primaryContactEmail: d.primaryContactEmail.trim() || undefined,
       primaryContactPhone: d.primaryContactPhone.trim() || undefined, logoUrl: d.logoUrl || undefined,
       coreServices: d.coreServices, languages: d.languages, fundingAccepted: d.fundingAccepted,
-      serviceAreas: d.serviceAreas.split(",").map((s) => s.trim()).filter(Boolean), continuityModel: d.continuityModel,
-      websiteUrl: d.websiteUrl.trim(), accessibilityCapabilities: d.accessibilityCapabilities, serviceMode: d.serviceMode,
-      socialLinks: { facebook: d.facebook.trim(), instagram: d.instagram.trim(), linkedin: d.linkedin.trim() }, intakeProcess: d.intakeProcess, directEnquiryAudience: d.directEnquiryAudience, displayPublicPhone: d.displayPublicPhone,
+      continuityModel: d.continuityModel, websiteUrl: d.websiteUrl.trim(), intakeProcess: d.intakeProcess, directEnquiryAudience: d.directEnquiryAudience, displayPublicPhone: d.displayPublicPhone,
     };
     try { await upsertProfile("PROVIDER", body); onSaved(final ? "Organisation profile saved." : "Draft saved."); }
     catch (e) { setErr(e instanceof Error ? e.message : "Could not save the profile."); setBusy(false); }
@@ -187,7 +183,7 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 
   const titles = ["Organisation identity", "Services and coverage", "Enquiries and public preview"];
   const subtitle = ["Public marketing fields are separate from private verification.", "Capability claims require current evidence and scope.", "Only permitted marketing fields appear publicly."];
-  const Chips = ({ k, options }: { k: "coreServices" | "languages" | "fundingAccepted" | "accessibilityCapabilities"; options: string[] }) => (
+  const Chips = ({ k, options }: { k: "coreServices" | "languages" | "fundingAccepted"; options: string[] }) => (
     <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
       {options.map((o) => <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={d[k].includes(o)} onChange={() => toggle(k, o)} />{o}</label>)}
     </div>
@@ -220,24 +216,24 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
             <div><label className={lab}>Service categories *</label><Chips k="coreServices" options={SERVICES} /></div>
             <div><label className={lab}>Languages / communication</label><Chips k="languages" options={LANGUAGES} /></div>
             <div><label className={lab}>Funding accepted *</label><Chips k="fundingAccepted" options={FUNDING} /></div>
-            <div><label className={lab}>Accessibility capabilities</label><Chips k="accessibilityCapabilities" options={ACCESS} /></div>
-            <div><label className={lab}>Service areas</label><input className={inp} value={d.serviceAreas} onChange={(e) => up({ serviceAreas: e.target.value })} placeholder="e.g. Western Sydney, South West Sydney" /></div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div><label className={lab}>Continuity model</label><select className={inp} value={d.continuityModel} onChange={(e) => up({ continuityModel: e.target.value })}>{CONTINUITY.map((o) => <option key={o}>{o}</option>)}</select></div>
-              <div><label className={lab}>Delivery model</label><select className={inp} value={d.serviceMode} onChange={(e) => up({ serviceMode: e.target.value })}>{DELIVERY.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
-              <div><label className={lab}>Website</label><input className={inp} value={d.websiteUrl} onChange={(e) => up({ websiteUrl: e.target.value })} placeholder="https://" /></div>
-              <div><label className={lab}>Facebook</label><input className={inp} value={d.facebook} onChange={(e) => up({ facebook: e.target.value })} /></div>
-              <div><label className={lab}>Instagram</label><input className={inp} value={d.instagram} onChange={(e) => up({ instagram: e.target.value })} /></div>
-              <div><label className={lab}>LinkedIn</label><input className={inp} value={d.linkedin} onChange={(e) => up({ linkedin: e.target.value })} /></div>
-            </div>
+            <div><label className={lab}>Website</label><input className={inp} value={d.websiteUrl} onChange={(e) => up({ websiteUrl: e.target.value })} placeholder="https://" /></div>
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold text-brand-600">Add more details</summary>
+              <div className="mt-3"><label className={lab}>Continuity model</label><select className={inp} value={d.continuityModel} onChange={(e) => up({ continuityModel: e.target.value })}>{withSaved(CONTINUITY, d.continuityModel).map((o) => <option key={o}>{o}</option>)}</select></div>
+            </details>
           </div>
         )}
 
         {step === 2 && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className={lab}>Intake process</label><select className={inp} value={d.intakeProcess} onChange={(e) => up({ intakeProcess: e.target.value })}>{INTAKE.map((o) => <option key={o}>{o}</option>)}</select></div>
-            <div><label className={lab}>Direct enquiries</label><select className={inp} value={d.directEnquiryAudience} onChange={(e) => up({ directEnquiryAudience: e.target.value })}>{ENQUIRERS.map((o) => <option key={o}>{o}</option>)}</select></div>
-            <div><label className={lab}>Display public phone</label><select className={inp} value={d.displayPublicPhone ? "Yes" : "No"} onChange={(e) => up({ displayPublicPhone: e.target.value === "Yes" })}><option>No</option><option>Yes</option></select></div>
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div><label className={lab}>Direct enquiries</label><select className={inp} value={d.directEnquiryAudience} onChange={(e) => up({ directEnquiryAudience: e.target.value })}>{withSaved(ENQUIRERS, d.directEnquiryAudience).map((o) => <option key={o}>{o}</option>)}</select></div>
+              <div><label className={lab}>Display public phone</label><select className={inp} value={d.displayPublicPhone ? "Yes" : "No"} onChange={(e) => up({ displayPublicPhone: e.target.value === "Yes" })}><option>No</option><option>Yes</option></select></div>
+            </div>
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold text-brand-600">Add more details</summary>
+              <div className="mt-3"><label className={lab}>Intake process</label><select className={inp} value={d.intakeProcess} onChange={(e) => up({ intakeProcess: e.target.value })}>{withSaved(INTAKE, d.intakeProcess).map((o) => <option key={o}>{o}</option>)}</select></div>
+            </details>
           </div>
         )}
         {err && <p className="m-0 text-sm text-red-600">{err}</p>}
@@ -258,8 +254,6 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 
 // ── Verification centre ──────────────────────────────────────────────────────────────────────────
 function VerificationCentre({ status, onEdit, me, p, insurance, verified, onClose }: { status: string; onEdit: () => void; me: Me; p: Profile; insurance: boolean; verified: boolean; onClose: () => void }) {
-  type Preview = "pending" | "correction" | "approval" | null;
-  const [preview, setPreview] = useState<Preview>(null);
   const registered = !!(p.ndisRegistered && p.ndisProviderNumber);
   // [label, done, correction action] - doc P11: every missing item has a clear correction action.
   const real: [string, boolean, { text: string; href?: string; edit?: boolean }][] = [
@@ -269,24 +263,17 @@ function VerificationCentre({ status, onEdit, me, p, insurance, verified, onClos
     ["Business insurance evidence", insurance, { text: "Upload insurance evidence", href: "/documents" }],
     ["Registration and service scope", p.ndisRegistered ? registered : verified, { text: p.ndisRegistered ? "Add your NDIS registration number" : "Complete the remaining checks", href: "/profile" }],
   ];
-  const state = (i: number, ok: boolean): Check => {
-    if (preview === "approval") return "RECORDED";
-    if (preview === "pending") return i < 2 ? "RECORDED" : "PENDING";
-    if (preview === "correction") return i === 3 ? "ACTION" : i < 2 ? "RECORDED" : "PENDING";
-    return ok ? "RECORDED" : "PENDING";
-  };
-  const LABEL: Record<Check, string> = { RECORDED: "Recorded", PENDING: "Pending", ACTION: "Action required" };
-  const TONE: Record<Check, string> = { RECORDED: "bg-emerald-50 text-emerald-700", PENDING: "bg-amber-50 text-amber-700", ACTION: "bg-red-50 text-red-700" };
-  const toast = preview === "pending" ? "Pending" : preview === "correction" ? "Action Required" : preview === "approval" ? "Verified" : null;
+  const LABEL: Record<Check, string> = { RECORDED: "Recorded", PENDING: "Pending" };
+  const TONE: Record<Check, string> = { RECORDED: "bg-emerald-50 text-emerald-700", PENDING: "bg-amber-50 text-amber-700" };
 
   return (
     <ModalShell title="Verification centre" onClose={onClose}>
       <div className="pd-modal-body space-y-4">
-        <p className="m-0 text-sm text-slate-600">Current status: <b className="text-slate-900">{preview === "approval" ? "Business Verified" : preview === "correction" ? "Action Required" : preview === "pending" ? "Pending" : status}</b></p>
+        <p className="m-0 text-sm text-slate-600">Current status: <b className="text-slate-900">{status}</b></p>
         <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">A successful payment never approves business or service credentials. Status below reflects the records on file.</p>
         <ul className="m-0 list-none p-0">
-          {real.map(([label, ok, fix], i) => {
-            const s = state(i, ok);
+          {real.map(([label, ok, fix]) => {
+            const s: Check = ok ? "RECORDED" : "PENDING";
             return (
               <li key={label} className="flex items-center justify-between border-b border-slate-100 py-3 text-sm">
                 <span className="flex items-center gap-3 text-slate-900">{s === "RECORDED" ? <Check className="h-4 w-4 text-emerald-600" /> : <Clock className="h-4 w-4 text-slate-400" />}{label}</span>
@@ -300,12 +287,6 @@ function VerificationCentre({ status, onEdit, me, p, insurance, verified, onClos
             );
           })}
         </ul>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setPreview("pending")}>Preview pending review</Button>
-          <Button variant="outline" onClick={() => setPreview("correction")}>Preview correction required</Button>
-          <Button onClick={() => setPreview("approval")}>Preview business approval</Button>
-        </div>
-        {toast && <p className="m-0 rounded-lg bg-slate-900 px-4 py-2.5 text-center text-sm text-white">Preview only: status shown as {toast}. Nothing is changed on your account.</p>}
       </div>
       <div className="flex justify-between border-t border-slate-100 px-6 py-4">
         <Button variant="outline" onClick={onClose}>Close</Button>
@@ -329,12 +310,6 @@ function PublicPreview({ p, name, badge, onClose }: { p: Profile; name: string; 
         <p className="m-0 text-base text-slate-600">{p.businessDescription}</p>
         <h3 className="m-0 text-base font-extrabold text-slate-900">Services and areas</h3>
         <p className="m-0 text-base text-slate-600">{(p.coreServices ?? []).map(svcLabel).join(", ")}<br />{(p.serviceAreas ?? []).join(" · ")}</p>
-        {(p.languages ?? []).length > 0 && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Languages:</b> {p.languages!.join(", ")}</p>}
-        {(p.accessibilityCapabilities ?? []).length > 0 && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Accessibility:</b> {p.accessibilityCapabilities!.join(", ")}</p>}
-        {(p.fundingAccepted ?? []).length > 0 && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Funding accepted:</b> {p.fundingAccepted!.join(", ")}</p>}
-        {p.continuityModel && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Continuity:</b> {p.continuityModel}</p>}
-        {p.intakeProcess && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Intake:</b> {p.intakeProcess}</p>}
-        {p.websiteUrl && <p className="m-0 text-sm text-slate-600"><b className="text-slate-900">Website:</b> {p.websiteUrl}</p>}
         {p.displayPublicPhone && p.primaryContactPhone && <p className="m-0 text-sm text-slate-600">Phone: {p.primaryContactPhone}</p>}
         <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#667085]">No private ABN evidence, staff files, Participant information or exact assignment addresses are included in this public preview.</p>
         <div><p className="m-0 mb-1 text-sm font-bold text-slate-900">Preview enquiry</p>

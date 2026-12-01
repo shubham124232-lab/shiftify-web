@@ -22,6 +22,7 @@ export function AcceptOfferPanel({ jobId, respondBy, isProvider, onAccepted, ext
   const [workers, setWorkers] = useState<RosterWorker[] | null>(null);
   const [picked, setPicked] = useState("");
   const [authority, setAuthority] = useState(false);
+  const [handover, setHandover] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const expired = !!respondBy && new Date(respondBy) <= new Date();
@@ -36,14 +37,14 @@ export function AcceptOfferPanel({ jobId, respondBy, isProvider, onAccepted, ext
   async function accept() {
     setBusy(true); setError(null);
     try {
-      await api.patch(`/jobs/${jobId}/confirm-assignment`, isProvider ? { workerUserId: picked, rosterAuthorityConfirmed: authority } : {});
+      await api.patch(`/jobs/${jobId}/confirm-assignment`, isProvider ? { workerUserId: picked, rosterAuthorityConfirmed: authority, handoverConfirmed: handover } : {});
       onAccepted();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not accept this offer."); }
     finally { setBusy(false); }
   }
 
   const eligible = (workers ?? []).filter((w) => w.eligible);
-  const canAccept = !expired && !busy && (!isProvider || (!!picked && authority));
+  const canAccept = !expired && !busy && (!isProvider || (!!picked && authority && handover));
 
   return (
     <div className="flex flex-col gap-3">
@@ -76,6 +77,10 @@ export function AcceptOfferPanel({ jobId, respondBy, isProvider, onAccepted, ext
               <label className="flex min-h-[44px] items-start gap-2.5 text-[15px] text-slate-800">
                 <input type="checkbox" className="mt-1 h-5 w-5" checked={authority} onChange={(e) => setAuthority(e.target.checked)} />
                 <span>I&apos;m authorised to roster this employee onto the shift under their current work arrangements. <HelpTip term="roster authority" /></span>
+              </label>
+              <label className="flex min-h-[44px] items-start gap-2.5 text-[15px] text-slate-800">
+                <input type="checkbox" className="mt-1 h-5 w-5" checked={handover} onChange={(e) => setHandover(e.target.checked)} />
+                <span>The agreement, safety, handover and suitability steps for this shift are complete.</span>
               </label>
             </>
           )}

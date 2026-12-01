@@ -24,6 +24,7 @@ import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
 import { Zap, Clock, CalendarDays, Timer, LayoutGrid, ShieldCheck } from "lucide-react";
 import { saveGuestRole, loadGuestRole, type GuestPostingRole } from "@/lib/store/guestJobDraft";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ParticipantPostWizard } from "@/components/participant/ParticipantPostWizard";
 
 const TIER_ORDER: PostingTier[] = ["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
 
@@ -66,7 +67,8 @@ function ProviderPostExtras({ children, onContinue }: { children?: React.ReactNo
     ])
       .then(([r, cap]) => setAllowance(cap.capacity ? null : r.allowance))
       .catch(() => setAllowance(null));
-    api.get<{ jobs: (DraftJob & { status: string })[] }>("/jobs/my")
+    // Ask only for drafts: the full list is slow on large accounts and left this panel on "Loading…".
+    api.get<{ jobs: (DraftJob & { status: string })[] }>("/jobs/my?status=DRAFT")
       .then((r) => setDrafts((r.jobs ?? []).filter((j) => j.status === "DRAFT")))
       .catch(() => setDrafts([]));
   }, []);
@@ -208,6 +210,8 @@ export default function PostRequestTierPicker() {
 
   // Support Coordinator workspace: the approved nine-step wizard (timing category follows the start time).
   if (activeRole === "COORDINATOR") return <CoordinatorPostWizard />;
+  // Participant demo: one What / When / Where / Review wizard. Guests keep the timing-first journeys.
+  if (activeRole === "PARTICIPANT") return <ParticipantPostWizard />;
 
   const isProvider = activeRole === "PROVIDER";
   if (isProvider) return <ProviderPostShift />;

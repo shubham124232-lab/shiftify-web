@@ -57,7 +57,10 @@ export const WORKER_EXTRAS: {
 // Plan Manager extras the Plan Manager demo does not show. Same rule: kept, switched off.
 export const PM_EXTRAS: {
   legacyNetworkPages: boolean;
+  legacyAccountPages: boolean;
 } = {
   /** The earlier Find workers, Saved professionals, Load board and Job alerts pages for Plan Managers. */
   legacyNetworkPages: false,
+  /** The earlier full Plan Manager business profile form and the shared Settings page. */
+  legacyAccountPages: false,
 };

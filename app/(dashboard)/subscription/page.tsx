@@ -5,6 +5,8 @@
 //   Support Coordinator → "Subscription"          (SC nav)
 //   Provider            → "Subscription & Billing" (Provider PR-D04)
 
+import { PmMembership } from "@/components/pm/PmMembership";
+import { PM_EXTRAS } from "@/lib/feature-flags";
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
@@ -71,6 +73,8 @@ export default function SubscriptionRoute() {
   const { activeRole, user } = useAuth();
   // Support Worker demo Membership (independent workers).
   if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerMembership />;
+  // Plan Manager demo "Subscription & Billing".
+  if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyAccountPages) return <PmMembership />;
   return <SubscriptionPage />;
 }
 

@@ -3,7 +3,7 @@
 // Plan Manager "Reports" (Plan Manager demo): four tiles, open needs by participant and a CSV export.
 // Only cases where the participant approved viewing are counted.
 import { useEffect, useState } from "react";
-import { BarChart2 } from "lucide-react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Notice } from "@/components/pm/pm-shared";
@@ -28,7 +28,7 @@ export default function PmReportPage() {
     const lines = [["Referral", "Participant", "Service", "Status", "Area"], ...report.rows.map((r) => [r.title, r.participant, r.service, r.status, r.area])];
     const blob = new Blob([lines.map((l) => l.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "plan-manager-referrals.csv"; a.click();
+    a.href = URL.createObjectURL(blob); a.download = "Shiftify_Plan_Manager_Referrals.csv"; a.click();
     URL.revokeObjectURL(a.href);
   }
 
@@ -39,23 +39,23 @@ export default function PmReportPage() {
 
   return (
     <>
-      <PageHeader title="Reports" description="Referral activity across the participant cases you can view." />
+      <PageHeader title="Reports" description="Operational referral and administrative activity."
+        actions={<button type="button" className="pd-btn" disabled={!report?.rows.length} onClick={exportCsv}>Export CSV</button>} />
       <div className="ws-page">
         <Notice msg={msg} />
-        <div className="pd-stats">{tiles.map(([label, n]) => (
-          <div key={label} className="pd-stat"><div className="pd-stat-top"><span>{label}</span><BarChart2 /></div><p className="pd-stat-num">{n}</p></div>
+        <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{tiles.map(([label, n]) => (
+          <Link key={label} href="/referrals" className="pd-stat"><div className="pd-stat-top"><span>{label}</span></div><p className="pd-stat-num">{n}</p></Link>
         ))}</div>
-        <section className="pd-panel">
-          <div className="pd-panel-head"><h2>Open needs by participant</h2><button type="button" className="pd-btn pd-btn-sm" disabled={!report?.rows.length} onClick={exportCsv}>Export CSV</button></div>
-          {!report ? <div className="pd-quiet-empty">Loading…</div> : report.openNeeds.length === 0 ? (
-            <div className="pd-empty"><BarChart2 /><h3>No approved cases yet</h3><p>Figures appear once participants approve viewing.</p></div>
-          ) : (
-            <div style={{ padding: "8px 0" }}>{report.openNeeds.map((n) => (
-              <article key={n.participantId} className="pd-request-row">
-                <div><div className="pd-row-title"><strong>{n.name}</strong></div>
-                  <div className="pd-row-meta"><span>{n.openReferrals} open referral{n.openReferrals === 1 ? "" : "s"}</span><span>{n.gaps} service gap{n.gaps === 1 ? "" : "s"}</span></div></div>
-              </article>
-            ))}</div>
+        <section className="pd-panel"><div className="pd-panel-head"><h2>Open needs by participant</h2></div>
+          {!report ? <div className="pd-quiet-empty">Loading…</div> : (
+            <div className="overflow-x-auto px-5 pb-5">
+              <table className="w-full text-left text-sm">
+                <thead><tr className="text-[#69707e]"><th className="p-2">Participant</th><th className="p-2">Open referrals</th><th className="p-2">Gaps</th><th className="p-2">Action</th></tr></thead>
+                <tbody>{report.openNeeds.map((n) => (
+                  <tr key={n.participantId} className="border-t border-[#eef0f4]"><td className="p-2">{n.name}</td><td className="p-2">{n.openReferrals}</td><td className="p-2">{n.gaps}</td><td className="p-2"><Link href={`/pm/cases/${n.participantId}`} className="pd-btn pd-btn-sm">Case</Link></td></tr>
+                ))}</tbody>
+              </table>
+            </div>
           )}
         </section>
       </div>

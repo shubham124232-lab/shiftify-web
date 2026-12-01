@@ -3,6 +3,8 @@
 // Support Coordinator "Settings": alert preferences saved through /notifications/preferences.
 // The display time zone has no account field yet, so it is remembered in this browser.
 
+import { PmSettings } from "@/components/pm/PmAccountPages";
+import { PM_EXTRAS } from "@/lib/feature-flags";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import {
@@ -27,6 +29,8 @@ export default function SettingsRoute() {
   const { user } = useAuth();
   // Independent and Provider-managed workers share the demo's Settings & help preferences.
   if (activeRole === "SUPPORT_WORKER") return <WorkerSettingsPage />;
+  // Plan Manager demo "Settings".
+  if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyAccountPages) return <PmSettings />;
   return activeRole === "PARTICIPANT" ? <ParticipantSettingsPage /> : <CoordinatorSettingsPage />;
 }
 

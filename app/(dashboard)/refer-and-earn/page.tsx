@@ -27,6 +27,8 @@ export default function CoordinatorReferAndEarnPage() {
   const { activeRole } = useAuth();
   // Support Worker guide (5 Nov 2026): the same combined counter, but the reward is the next month of Basic free.
   const PLAN = activeRole === "SUPPORT_WORKER" ? "Basic" : "Pro";
+  // Support Worker demo wording; the Coordinator wording is unchanged.
+  const W = activeRole === "SUPPORT_WORKER";
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
@@ -45,17 +47,17 @@ export default function CoordinatorReferAndEarnPage() {
   const remaining = data ? Math.max(0, data.target - towards) : 0;
 
   return (
-    <WorkspacePage title="Refer & Earn" description="Help more independent professionals join Shiftify.">
+    <WorkspacePage title="Refer & Earn" description={W ? (data && !data.eligible ? "A benefit for subscribed Independent Support Workers." : "Invite your network. Get your next month of Basic on us.") : "Help more independent professionals join Shiftify."}>
       {error && <ErrorNote>{error}</ErrorNote>}
       {!data ? (!error && <Empty>Loading…</Empty>) : !data.eligible ? (
-        <Panel title="Refer & Earn is for subscribers">
+        <Panel title={W ? "Unlock referral rewards with a subscription" : "Refer & Earn is for subscribers"}>
           <p className="m-0 text-sm text-slate-600">Activate {PLAN} to earn referral rewards. Free, Shift Pass and pay-as-you-go users do not earn rewards.</p>
           <PrimaryButton href="/subscription" className="mt-4">View {PLAN} {activeRole === UserRole.COORDINATOR ? "subscription" : "membership"}</PrimaryButton>
         </Panel>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-[22px] md:grid-cols-2">
-            <Panel title={data.rewardUnlocked ? `Next month of ${PLAN} free unlocked` : `Invite ${data.target} professionals. Get your next month of ${PLAN} free.`}>
+            <Panel title={W ? "Your progress" : data.rewardUnlocked ? `Next month of ${PLAN} free unlocked` : `Invite ${data.target} professionals. Get your next month of ${PLAN} free.`}>
               <p className="text-sm text-slate-600">One combined counter across Providers, Independent Support Workers and Support Coordinators.</p>
               <p className="mt-4 flex items-baseline gap-2">
                 <span className="text-[30px] font-extrabold leading-none text-[#17181d]">{data.rewardUnlocked ? data.target : towards}</span>
@@ -73,7 +75,7 @@ export default function CoordinatorReferAndEarnPage() {
               <p className="mt-2 text-xs text-slate-500">The reward is one free month of {PLAN}, up to $49.99. Add-ons are billed separately. No cash payout, and an upgrade doesn&apos;t increase the reward.</p>
               <p className="mt-2 text-xs text-slate-500">A registration counts after contact verification and profile completion. No subscription purchase is required to count.</p>
             </Panel>
-            <Panel title="Your referral code">
+            <Panel title={W ? "Your referral link" : "Your referral code"}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className={`rounded-lg border ${BORDER} bg-slate-50 px-3 py-3 font-mono text-lg font-bold tracking-[3px] text-[#17181d]`}>{data.code}</span>
                 <OutlineButton onClick={() => void copy("code")}>{copied === "code" ? "Copied ✓" : "Copy code"}</OutlineButton>
@@ -82,7 +84,7 @@ export default function CoordinatorReferAndEarnPage() {
               <p className="mt-3 text-sm text-slate-600">Your new referred customer receives 50% off their first eligible monthly subscription. Later renewals are at full price.</p>
             </Panel>
           </div>
-          <Panel title="Referral activity" bodyClassName="px-5">
+          <Panel title={W ? "Your referrals" : "Referral activity"} bodyClassName="px-5">
             {!data.referrals.length ? <Empty>No referrals yet. Share your code or link to get started.</Empty> : (
               <div className="divide-y divide-[#e4e6ed]">
                 <div className="grid grid-cols-[1fr_auto] gap-3 py-3 text-[11px] font-bold text-[#69707e]"><span>Referred professional</span><span>Role · Registration status</span></div>

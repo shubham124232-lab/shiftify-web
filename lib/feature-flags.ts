@@ -42,6 +42,7 @@ export const WORKER_EXTRAS: {
   legacyFindWork: boolean;
   legacyRequestPage: boolean;
   legacyInvitations: boolean;
+  managedExtraMenu: boolean;
 } = {
   /** The earlier "Find Work" page with the filter sidebar (gender, rate, distance, time of day and so on). */
   legacyFindWork: false,
@@ -49,4 +50,6 @@ export const WORKER_EXTRAS: {
   legacyRequestPage: false,
   /** The earlier invitation cards with Accept and Decline on the list. */
   legacyInvitations: false,
+  /** Availability and Help & Safety in the Provider-managed worker's menu (the demo shows neither). */
+  managedExtraMenu: false,
 };

@@ -19,6 +19,7 @@ import { ROLE_DASHBOARD_PATHS } from "@/lib/constants/roles";
 import type { UserRole } from "@/lib/types";
 import { PROVIDER_AREAS, providerAreaFor, type ProviderArea } from "@/lib/constants/provider-areas";
 import { ROLE_WORKSPACES, isWorkspaceRole, roleAreaFor, type WorkspaceRole } from "@/lib/constants/role-areas";
+import { WORKER_EXTRAS } from "@/lib/feature-flags";
 
 interface NavItem { href: string; label: string; icon: LucideIcon; glyph?: string; areaKey?: string; }
 
@@ -87,15 +88,20 @@ function navForRole(role: string, managed = false): RoleNav {
       // assignments, calendar and assignment messages: no Live Shift Board, billing or Provider tools.
       if (managed) {
         return {
+          // Support Worker demo (Provider-managed workspace): personal offers, assignments, calendar, assignment
+          // messages, then Settings & help. Availability and Help & Safety stay behind WORKER_EXTRAS.managedExtraMenu.
           main: [
             dash,
-            { href: "/job-invites",  label: "Invitations",      icon: Bell },
-            { href: "/my-support",   label: "My Support",       icon: Briefcase },
-            { href: "/availability", label: "Availability",     icon: Calendar },
-            { href: "/messages",     label: "Messages",         icon: MessageSquare },
-            { href: "/help-safety",  label: "Help & Safety",    icon: ShieldCheck },
+            { href: "/job-invites",  label: "Personal offers",     icon: Bell },
+            { href: "/my-support",   label: "My assignments",      icon: Briefcase },
+            { href: "/calendar",     label: "Calendar",            icon: Calendar },
+            { href: "/messages",     label: "Assignment messages", icon: MessageSquare },
+            ...(WORKER_EXTRAS.managedExtraMenu ? [
+              { href: "/availability", label: "Availability",  icon: Calendar },
+              { href: "/help-safety",  label: "Help & Safety", icon: ShieldCheck },
+            ] : []),
           ],
-          account: [NOTIFICATIONS],
+          account: [{ href: "/settings", label: "Settings & help", icon: Settings }],
         };
       }
       return {

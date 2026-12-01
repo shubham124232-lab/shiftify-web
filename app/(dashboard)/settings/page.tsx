@@ -25,7 +25,8 @@ const TZ_KEY = "shiftify_sc_timezone";
 export default function SettingsRoute() {
   const { activeRole } = useAuth();
   const { user } = useAuth();
-  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerSettingsPage />;
+  // Independent and Provider-managed workers share the demo's Settings & help preferences.
+  if (activeRole === "SUPPORT_WORKER") return <WorkerSettingsPage />;
   return activeRole === "PARTICIPANT" ? <ParticipantSettingsPage /> : <CoordinatorSettingsPage />;
 }
 

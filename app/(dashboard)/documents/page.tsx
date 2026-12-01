@@ -11,6 +11,7 @@ import {
   WorkspacePage, Panel, FilterBar, fieldClass, Chip, Empty, ErrorNote, OutlineButton, PrimaryButton,
 } from "@/components/coordinator/workspace-ui";
 import { ParticipantDocumentsPage } from "@/components/participant/ParticipantAccountPages";
+import { WorkerDocumentsChecks } from "@/components/checks/WorkerChecksScreens";
 
 interface Doc {
   id: string;
@@ -77,8 +78,12 @@ const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }>
 };
 
 export default function DocumentsRoute() {
-  const { activeRole } = useAuth();
+  const { activeRole, user } = useAuth();
+  const [upload, setUpload] = useState(false);
+  useEffect(() => { setUpload(new URLSearchParams(window.location.search).has("upload")); }, []);
   if (activeRole === "PARTICIPANT") return <ParticipantDocumentsPage />;
+  // Support Worker demo "Documents & Checks"; "Add document" (?upload=1) opens the upload page to add evidence.
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED" && !upload) return <WorkerDocumentsChecks />;
   return activeRole === "PROVIDER" ? <ProviderDocuments /> : <DocumentsPage />;
 }
 

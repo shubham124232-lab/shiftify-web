@@ -15,6 +15,7 @@ import { OffersToAnswer } from "@/components/booking/OffersToAnswer";
 import { TimingCards, TierBadge } from "@/components/provider/timing";
 import { categoryLabel } from "@/components/dashboard/my-requests-card";
 import { useWorkerAccess, WorkerAccessStrip } from "@/components/worker/WorkerAccess";
+import { WorkerChecksBanner } from "@/components/checks/WorkerChecksScreens";
 
 interface MyJob { id: string; title: string; category: string; urgency: string; suburb: string; scheduledStartAt: string; status: string; workerConfirmedAt?: string | null; ownApplicationStatus?: string | null; respondBy?: string | null }
 interface Invite { id: string; status: string; job?: { id: string; title: string; category: string; urgency: string; suburb: string } | null }
@@ -87,6 +88,7 @@ export default function WorkerDashboardPage() {
         <div><h1>My Dashboard</h1><p className="m-0 mt-2 text-sm text-[#69707e]">Independent Support Worker · Your availability, opportunities and agreed support.</p></div>
         <div className="pd-buttons"><AvailableNowSwitch on={!!data?.availableNow?.isAvailableNow} onChange={() => setReload((n) => n + 1)} /><Link href="/jobs" className="pd-btn pd-btn-primary">Find shifts</Link></div>
       </div>
+      <WorkerChecksBanner />
       <WorkerAccessStrip />
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 

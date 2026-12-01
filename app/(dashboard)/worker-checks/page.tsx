@@ -8,11 +8,20 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { WorkspacePage, Panel, OutlineButton, Empty, ErrorNote, Avatar } from "@/components/coordinator/workspace-ui";
 import { fmtDay, type WorkerDocumentsDetail, type WorkerDocumentsRow } from "@/components/worker-checks/types";
+import { useAuth } from "@/hooks/useAuth";
+import { EngagerWorkerChecks } from "@/components/checks/WorkerChecksScreens";
 
 const typeName = (v: string) => v.replace(/_/g, " ").toLowerCase().replace(/\b(ndis|wwcc|cpr|abn)\b/g, (w) => w.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
 const submitted = (n: number) => (n === 0 ? "No documents submitted" : `${n} document${n === 1 ? "" : "s"} submitted`);
 
-export default function WorkerDocumentsPage() {
+export default function WorkerChecksRoute() {
+  const { activeRole } = useAuth();
+  // Participant demo "Worker Checks" (engagement reviews). Other roles keep this page until their screens are matched.
+  if (activeRole === "PARTICIPANT") return <EngagerWorkerChecks />;
+  return <WorkerDocumentsPage />;
+}
+
+function WorkerDocumentsPage() {
   const [rows, setRows] = useState<WorkerDocumentsRow[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<WorkerDocumentsDetail | null>(null);

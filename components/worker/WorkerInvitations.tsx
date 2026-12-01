@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TierBadge } from "@/components/provider/timing";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { shiftText } from "@/lib/schedule";
 
 interface Invite {
   id: string; status: string; amountAud?: number | string | null;
@@ -33,7 +34,7 @@ export function WorkerInvitations() {
                 <div>
                   <div className="pd-row-title">{i.job.urgency && <TierBadge urgency={i.job.urgency} />}{i.amountAud != null && <span className="pd-badge">Provider invitation</span>}</div>
                   <strong className="block text-[15px] text-[#17181d]">{i.job.title}</strong>
-                  <p className="m-0 text-sm text-[#555a68]">{[JOB_CATEGORIES.find((c) => c.value === i.job.category)?.label, i.job.suburb, i.job.totalHours ? `${Number(i.job.totalHours)} hours` : null, i.job.scheduledStartAt ? new Date(i.job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : null].filter(Boolean).join(" · ")}</p>
+                  <p className="m-0 text-sm text-[#555a68]">{[JOB_CATEGORIES.find((c) => c.value === i.job.category)?.label, i.job.suburb, i.job.totalHours ? `${Number(i.job.totalHours)} hours` : null, i.job.scheduledStartAt ? shiftText(i.job.scheduledStartAt, new Date(i.job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) : null].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="pd-row-end"><Link href={`/jobs/${i.job.id}?invite=${i.id}`} className="pd-btn pd-btn-sm pd-btn-primary">Review</Link></div>
               </article>

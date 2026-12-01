@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Notice, PmModal } from "@/components/pm/pm-shared";
+import { OpenStoredFile } from "@/components/pm/OpenStoredFile";
 
 type Kind = "MESSAGE_TEMPLATE" | "CHECKLIST" | "ADMIN_NOTE" | "DOCUMENT_RECORD";
 interface Item { id: string; kind: Kind; name: string; body: string | null; recordType: string | null; updatedAt: string; createdAt?: string }
@@ -48,7 +49,14 @@ export default function PmTemplatesPage() {
   async function addRecord() {
     if (!file) return;
     setBusy(true); setMsg(null);
-    try { await api.post("/pm/workspace/items", { kind: "DOCUMENT_RECORD", name: file.name.slice(0, 200), recordType }); setFile(null); setFileKey((k) => k + 1); setMsg({ ok: true, text: "Document record added." }); void load(); }
+    try {
+      const { item } = await api.post<{ item: { id: string } }>("/pm/workspace/items", { kind: "DOCUMENT_RECORD", name: file.name.slice(0, 200), recordType });
+      const form = new FormData(); form.append("file", file);
+      // A record without its file would look complete, so it is removed again when the upload fails.
+      try { await api.post(`/pm/workspace/items/${item.id}/file`, form, { headers: { "Content-Type": "multipart/form-data" } }); }
+      catch (e) { await api.delete(`/pm/workspace/items/${item.id}`).catch(() => {}); throw e; }
+      setFile(null); setFileKey((k) => k + 1); setMsg({ ok: true, text: "Document record added." }); void load();
+    }
     catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not add the record" }); }
     finally { setBusy(false); }
   }
@@ -82,8 +90,8 @@ export default function PmTemplatesPage() {
                 <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewing(i)}>View record</button>
               </div>
             ))}
-            <label className="pd-form-field mt-4">Choose document *<input key={fileKey} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              <small className="font-normal text-[#69707e]">Only the file name is recorded until secure document storage is connected. Participant records belong in their case workspace.</small></label>
+            <label className="pd-form-field mt-4">Choose document *<input key={fileKey} type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <small className="font-normal text-[#69707e]">PDF or image. Participant records belong in their case workspace.</small></label>
             <label className="pd-form-field">Record type<select value={recordType} onChange={(e) => setRecordType(e.target.value)}>{RECORD_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <button type="button" className="pd-btn" disabled={busy || !file} onClick={addRecord}>Add document record</button>
           </div>
@@ -104,7 +112,7 @@ export default function PmTemplatesPage() {
           {[["Filename", viewing.name], ["Type", label(RECORD_TYPES, viewing.recordType)]].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-[#eef0f4] py-2.5 text-sm"><span className="text-[#69707e]">{k}</span><span className="font-semibold text-[#17181d]">{v}</span></div>
           ))}
-          <p className="pd-info-banner my-3">Only the file name is stored until secure document storage is connected.</p>
+          <OpenStoredFile endpoint={`/pm/workspace/items/${viewing.id}/file`} />
         </PmModal>
       )}
     </>

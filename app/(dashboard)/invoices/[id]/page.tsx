@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import Link from "next/link";
+import { shiftText } from "@/lib/schedule";
 
 interface InvoiceDetail {
   id: string;
@@ -131,9 +132,9 @@ export default function InvoiceDetailPage() {
             <Row label="Service type"      value={catLabel} />
             <Row label="Urgency"           value={<Badge text={invoice.job.urgency.replace("_", " ")} bg={urg.bg} color={urg.color} />} />
             <Row label="Location"          value={`${invoice.job.suburb}, ${invoice.job.state}${invoice.job.postcode ? ` ${invoice.job.postcode}` : ""}`} />
-            <Row label="Scheduled start"   value={new Date(invoice.job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" })} />
+            <Row label="Scheduled start"   value={shiftText(invoice.job.scheduledStartAt, new Date(invoice.job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" }))} />
             {invoice.job.scheduledEndAt && (
-              <Row label="Scheduled end"   value={new Date(invoice.job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" })} />
+              <Row label="Scheduled end"   value={shiftText(invoice.job.scheduledEndAt, new Date(invoice.job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" }))} />
             )}
             {scheduledDuration && (
               <Row label="Scheduled duration" value={scheduledDuration} />

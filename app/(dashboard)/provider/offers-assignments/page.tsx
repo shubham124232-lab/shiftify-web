@@ -12,6 +12,7 @@ import { DashboardFilterBanner, useDashboardFilter } from "@/components/provider
 import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
 import { SendInternalOfferFlow, ApproachWorker, InternalOfferDetailDialog, OFFER_STATUS, type InternalOffer } from "@/components/provider/InternalOfferDialogs";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { shiftText } from "@/lib/schedule";
 
 interface Offer {
   id: string;
@@ -28,8 +29,8 @@ interface Assignment {
   urgency: string; status: string; workerName: string;
 }
 
-const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const fmtDay = (iso: string) => shiftText(iso, new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" }));
+const fmt = (iso: string) => shiftText(iso, new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }));
 
 export default function ProviderOffersAssignmentsPage() {
   const [offers, setOffers] = useState<Offer[] | null>(null);

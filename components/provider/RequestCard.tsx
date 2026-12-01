@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
+import { shiftText } from "@/lib/schedule";
 
 export interface ProviderRequestRow {
   id: string;
@@ -53,7 +54,7 @@ export function ProviderRequestCard({ r, onToggleSave, busy }: { r: ProviderRequ
         </div>
         <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
           <dt className="text-slate-400">Starts</dt>
-          <dd className="m-0 text-slate-700">{new Date(r.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}{r.totalHours ? ` · ${r.totalHours} h` : ""}</dd>
+          <dd className="m-0 text-slate-700">{shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}{r.totalHours ? ` · ${r.totalHours} h` : ""}</dd>
           {r.fundingType && (<><dt className="text-slate-400">Funding</dt><dd className="m-0 text-slate-700">{FUNDING[r.fundingType] ?? r.fundingType}</dd></>)}
           {r.budgetPerHour != null && (<><dt className="text-slate-400">Rate</dt><dd className="m-0 text-slate-700">${r.budgetPerHour.toFixed(2)}/hr</dd></>)}
         </dl>

@@ -12,6 +12,7 @@ import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { TierBadge, laneSlug, tierLabel } from "@/components/provider/timing";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { cn } from "@/lib/utils";
+import { SCHEDULE_TBC_LABEL, isScheduleTbc, shiftText } from "@/lib/schedule";
 
 interface Job { id: string; title: string; status: string; urgency: string; suburb: string; category: string; scheduledStartAt: string; scheduledEndAt?: string; budgetPerHour?: number | string | null }
 interface Recipient { name: string; km: number; avail: string; skills: string }
@@ -25,11 +26,12 @@ const RADII = [10, 20, 30, 50];
 const AUDIENCES = ["Support Workers who opted in to SMS", "Saved workers only"] as const;
 const STEPS = ["Choose request", "Select recipients", "Preview SMS", "Review & send"];
 
-const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
-const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase();
+const fmtDay = (iso: string) => shiftText(iso, new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" }));
+const fmtTime = (iso: string) => shiftText(iso, new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase());
 const service = (v: string) => JOB_CATEGORIES.find((c) => c.value === v)?.label ?? v;
 
 function startsIn(iso: string): string {
+  if (isScheduleTbc(iso)) return SCHEDULE_TBC_LABEL;
   const mins = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
   if (mins < 60) return `Starts in ${Math.max(mins, 0)} min`;
   if (mins < 48 * 60) return `Starts in ${Math.floor(mins / 60)} hr ${mins % 60} min`;

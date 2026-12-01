@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { TierBadge } from "@/components/provider/timing";
 import { WorkerAccessStrip } from "@/components/worker/WorkerAccess";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { shiftText } from "@/lib/schedule";
 
 interface Job { id: string; title: string; category: string; urgency: string; suburb: string; scheduledStartAt: string; totalHours?: number | string | null; budgetPerHour?: number | string | null; distanceKm?: number; suburbCentre?: { lat: number; lng: number } | null }
 const TIMINGS: [string, string][] = [["All", ""], ["Last Min", "RAPID"], ["Urgent", "URGENT"], ["Short Notice", "LAST_MINUTE"], ["Routine", "ROUTINE"]];
@@ -83,7 +84,7 @@ export default function WorkerNearbyPage() {
                 <article key={j.id} className={`border-b border-[#eef0f4] p-4 last:border-0 ${j.id === selected ? "bg-[#fff8fb]" : ""}`}>
                   <div className="flex items-center justify-between"><TierBadge urgency={j.urgency} /><span className="text-xs text-[#69707e]">{j.distanceKm != null ? `${j.distanceKm} km approx.` : ""}</span></div>
                   <h3 className="m-0 mt-1 text-[15px] font-bold text-[#17181d]">{JOB_CATEGORIES.find((c) => c.value === j.category)?.label ?? j.category}</h3>
-                  <p className="m-0 text-sm text-[#555a68]">{j.suburb} · {new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
+                  <p className="m-0 text-sm text-[#555a68]">{j.suburb} · {shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</p>
                   <strong className="text-sm">{j.budgetPerHour ? `$${Number(j.budgetPerHour)}/hour` : "Rate to be discussed"}{j.totalHours ? ` · ${Number(j.totalHours)} hours` : ""}</strong>
                   <div className="pd-buttons mt-2">
                     <button type="button" className="pd-btn pd-btn-sm" onClick={() => setSelected(j.id)}>Show on map</button>

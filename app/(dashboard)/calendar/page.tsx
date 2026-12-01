@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import {
   WorkspacePage, Panel, OutlineButton, ErrorNote, BORDER, useCoordinatorParticipants, useParticipantScope, shortName,
 } from "@/components/coordinator/workspace-ui";
+import { shiftText } from "@/lib/schedule";
 
 interface Job {
   id: string; title: string; scheduledStartAt: string; status: string;
@@ -86,7 +87,7 @@ function WorkspaceCalendar({ role }: { role: string }) {
                   <div className="space-y-2 p-3">
                     {!items.length ? <p className="text-[11px] text-[#a1a6b1]">{cfg.empty}</p> : items.map((j) => (
                       <Link key={j.id} href={`/jobs/${j.id}`} className="block rounded-md bg-[#fff0f5] p-2 hover:bg-[#ffe1ec]">
-                        <span className="block text-[11px] font-bold text-[#c91355]">{new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ })}</span>
+                        <span className="block text-[11px] font-bold text-[#c91355]">{shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ }))}</span>
                         <span className="block text-[11px] text-[#c91355]">{j.title}</span>
                         {role === "SUPPORT_WORKER" && j.status === "ASSIGNED" && !j.workerConfirmedAt && <span className="block text-[10px] text-[#b96608]">Awaiting acceptance</span>}
                         {j.deliveredByName && role !== "SUPPORT_WORKER" && <span className="block text-[11px] text-[#c91355]">{j.deliveredByName}</span>}
@@ -108,7 +109,7 @@ function WorkspaceCalendar({ role }: { role: string }) {
               return list.length === 0 ? <div className="pd-quiet-empty">No upcoming support.</div> : (
                 <div style={{ padding: "8px 0" }}>{list.map((j) => (
                   <article key={j.id} className="pd-request-row">
-                    <div><strong className="text-[15px] text-[#17181d]">{j.title}</strong><p className="m-0 text-sm text-[#555a68]">{new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: TZ })}</p></div>
+                    <div><strong className="text-[15px] text-[#17181d]">{j.title}</strong><p className="m-0 text-sm text-[#555a68]">{shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: TZ }))}</p></div>
                     <div className="pd-row-end"><div className="pd-buttons"><span className="pd-badge">{j.status === "ASSIGNED" && !j.workerConfirmedAt ? "Awaiting acceptance" : "Upcoming"}</span><Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-sm">Open</Link></div></div>
                   </article>
                 ))}</div>
@@ -187,7 +188,7 @@ function CoordinatorCalendar() {
                   {!items.length ? <p className="text-[11px] text-[#a1a6b1]">No confirmed support</p> : items.map((j) => (
                     <Link key={j.id} href={`/jobs/${j.id}`} className="block rounded-md bg-brand-50 p-2 hover:bg-brand-100">
                       <span className="block text-[11px] font-bold text-[#c91355]">
-                        {new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ })}
+                        {shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ }))}
                       </span>
                       <span className="block text-[11px] text-[#c91355]">{j.title}</span>
                       <span className="block text-[11px] text-[#c91355]">{[j.participantName && shortName(j.participantName), j.deliveredByName].filter(Boolean).join(" · ")}</span>

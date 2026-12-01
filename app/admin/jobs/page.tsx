@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { listAdminJobs, cancelJob, type AdminJob } from "@/lib/api/admin";
+import { shiftText } from "@/lib/schedule";
 
 const STATUSES   = ["", "OPEN", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED", "DRAFT"];
 const URGENCIES  = ["", "RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
@@ -106,7 +107,7 @@ export default function AdminJobsPage() {
                       </td>
                       <td className="px-4 py-3 text-slate-500">{j.suburb}, {j.state}</td>
                       <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
-                        {new Date(j.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "short", timeStyle: "short" })}
+                        {shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "short", timeStyle: "short" }))}
                       </td>
                       <td className="px-4 py-3 text-center">{j._count.applications}</td>
                       <td className="px-4 py-3">

@@ -12,6 +12,7 @@ import { UserRole } from "@/lib/types";
 import { RepeatSupportModal } from "@/components/jobs/RepeatSupportModal";
 import { SubTabs } from "@/components/coordinator/workspace-ui";
 import { useCase, PreferencesPanel, NotesPanel, FilesPanel } from "@/components/coordinator/CaseWorkspace";
+import { shiftText } from "@/lib/schedule";
 
 // SC feature guide (27 Oct 2026): participant case tabs — Overview, Requests, Notes, Files, Permissions.
 const CASE_TABS = ["Overview", "Requests", "Notes", "Files", "Permissions"] as const;
@@ -311,7 +312,7 @@ function JobRow({ job, onRepeat }: { job: JobSummary; onRepeat: (jobId: string) 
     <div className="flex items-center justify-between gap-3 px-3 py-2.5 border border-slate-200 rounded-lg">
       <div className="min-w-0">
         <Link href={`/jobs/${job.id}`} className="text-sm font-semibold text-brand-700 hover:underline truncate block">{job.title}</Link>
-        <span className="text-xs text-slate-400">{job.status} · {new Date(job.scheduledStartAt).toLocaleDateString("en-AU")}</span>
+        <span className="text-xs text-slate-400">{job.status} · {shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleDateString("en-AU"))}</span>
       </div>
       {["COMPLETED", "CONFIRMED", "CANCELLED"].includes(job.status) && (
         <button type="button" onClick={() => onRepeat(job.id)}

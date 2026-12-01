@@ -7,13 +7,14 @@ import { ModalShell } from "@/components/jobs/post/shared";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { InternalOfferDetailDialog, OFFER_STATUS, type InternalOffer } from "@/components/provider/InternalOfferDialogs";
 import { NearbyRequestsDialog } from "@/components/provider/RequestDialogs";
+import { shiftText } from "@/lib/schedule";
 
 interface Member { key: string; name: string; kind: "MANAGED" | "ROSTER" }
 interface Reply { id: string; memberName: string; status: "PENDING" | "AVAILABLE" | "CONDITIONS" | "UNAVAILABLE"; conditionsNote?: string | null }
 interface Req { id: string; title: string; startsAt: string | null; replies: Reply[] }
 interface Assignment { id: string; title: string; suburb: string; scheduledStartAt: string; workerName: string }
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const fmt = (iso: string) => shiftText(iso, new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }));
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 const REPLY_LABEL = { PENDING: "Pending", AVAILABLE: "Available", CONDITIONS: "Available with conditions", UNAVAILABLE: "Unavailable" } as const;
 

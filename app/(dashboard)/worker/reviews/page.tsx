@@ -7,6 +7,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { shiftText } from "@/lib/schedule";
 
 interface Job { id: string; title: string; status: string; scheduledStartAt: string; suburb: string; selectedApplicantUserId?: string | null; assignedWorkerUserId?: string | null; ownApplicationStatus?: string | null }
 interface Review { id: string; raterUserId: string; revieweeUserId: string; rating: number; comment: string | null; rater: { name: string } }
@@ -48,7 +49,7 @@ export default function WorkerReviewsPage() {
           {jobs === null ? <div className="pd-quiet-empty">Loading…</div> : jobs.length === 0 ? <div className="pd-quiet-empty">Completed arrangements will appear here.</div> : (
             <div style={{ padding: "8px 0" }}>{jobs.map((j) => (
               <article key={j.id} className="pd-request-row">
-                <div><strong className="text-[15px] text-[#17181d]">{j.title}</strong><p className="m-0 text-sm text-[#555a68]">{new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p></div>
+                <div><strong className="text-[15px] text-[#17181d]">{j.title}</strong><p className="m-0 text-sm text-[#555a68]">{shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</p></div>
                 <div className="pd-row-end">{given.has(j.id) ? <span className="pd-badge pd-badge-green">Feedback saved</span> : <Link href={`/worker/reviews/${j.id}`} className="pd-btn pd-btn-sm">Leave feedback</Link>}</div>
               </article>
             ))}</div>

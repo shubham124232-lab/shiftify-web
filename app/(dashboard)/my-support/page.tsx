@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { shiftText } from "@/lib/schedule";
 
 interface Job {
   id: string; title: string; category: string; urgency: string;
@@ -95,7 +96,7 @@ export default function MySupportPage() {
                     <div>
                       <div className="pd-row-title"><strong>{job.participantName ? `${job.participantName} · ${cat}` : cat}</strong><span className={`pd-badge ${status === "Upcoming" ? "pd-badge-green" : ""}`}>{status}</span></div>
                       <div className="pd-row-meta">
-                        <span>{new Date(job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                        <span>{shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</span>
                         <span>{job.suburb}, {job.state}</span>
                       </div>
                     </div>

@@ -12,6 +12,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { Portal } from "@/components/ui/portal";
 import { TierBadge } from "@/components/provider/timing";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { shiftText } from "@/lib/schedule";
+import { undoable } from "@/lib/undoable";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
@@ -52,7 +54,7 @@ const ACTIVITY: Record<string, string> = {
 };
 const FUNDING: Record<string, string> = { SELF_MANAGED: "Self-managed", PLAN_MANAGED: "Plan-managed", NDIA_MANAGED: "NDIA-managed", PRIVATE: "Private", MIXED: "Mixed", DISCUSS: "Unknown" };
 const money = (v: unknown) => (v == null || v === "" ? "—" : new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(Number(v)));
-const date = (v?: string | null) => (v ? new Date(v).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+const date = (v?: string | null) => shiftText(v, (v ? new Date(v).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"));
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 function stageFor(job: Job, apps: Application[]): string {
@@ -215,7 +217,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
                     <p className="m-0 mt-2 text-xs text-[#69707e]">{str(a.applicationData?.terms) || "Discuss agreed prerequisites before confirmation."}</p>
                     {stage === "Responses received" && (
                       <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy}
-                        onClick={() => run(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {}), isProvider ? "Offer sent to the Provider." : "Offer sent to the support worker.")}>
+                        onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), isProvider ? "Offer sent to the Provider." : "Offer sent to the support worker.")}>
                         {isProvider ? "Agree & select Provider" : "Agree & select worker"}</button>
                     )}
                   </div>
@@ -303,7 +305,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
             </select>
           </label>
           <label className="pd-checkline"><input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />I have reviewed suitability, agreed terms and necessary safety information and want to send this offer.</label>
-          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !target || !approved} onClick={() => run(() => api.post(`/jobs/${id}/direct-offer`, { userId: target }), "Direct offer sent.")}>Send direct offer</button>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !target || !approved} onClick={() => run(() => undoable(() => api.post(`/jobs/${id}/direct-offer`, { userId: target })), "Direct offer sent.")}>Send direct offer</button>
         </Dialog>
       )}
     </div>

@@ -34,6 +34,7 @@ import { JobActivity } from "@/components/jobs/JobActivity";
 import { ParticipantRequestDetail } from "@/components/participant/ParticipantRequestDetail";
 import { PARTICIPANT_EXTRAS, WORKER_EXTRAS } from "@/lib/feature-flags";
 import { WorkerRequestDetail } from "@/components/worker/WorkerRequestDetail";
+import { shiftText } from "@/lib/schedule";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -890,9 +891,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
 
   const heroFacts = [
     { label: "Location", value: job.addressLine || `${job.suburb}, ${job.state}` },
-    { label: "Starts", value: new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) },
+    { label: "Starts", value: shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })) },
     ...(job.scheduledEndAt
-      ? [{ label: "Ends", value: new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) }]
+      ? [{ label: "Ends", value: shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })) }]
       : []),
     ...(job.totalHours ? [{ label: "Duration", value: `${job.totalHours} hours` }] : []),
     ...(job.assignedWorker ? [{ label: "Assigned to", value: job.assignedWorker.name }] : []),
@@ -992,7 +993,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             <CardHeader><CardTitle>This support was cancelled</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3">
               <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
-                <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cancelled support</dt><dd className="m-0 text-slate-800">{catLabel} · {new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+                <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cancelled support</dt><dd className="m-0 text-slate-800">{catLabel} · {shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cancelled</dt><dd className="m-0 text-slate-800">{job.cancelledAt ? new Date(job.cancelledAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : "—"}{job.cancelledByRole ? ` by the ${job.cancelledByRole === "SUPPORT_WORKER" ? "worker" : "poster"}` : ""}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Reason</dt><dd className="m-0 text-slate-800">{job.cancelReason || "No reason shared"}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Applies to</dt><dd className="m-0 text-slate-800">{job.isRecurring ? "This request, including its future sessions" : "This session only"}</dd></div>
@@ -1542,7 +1543,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Who</dt><dd className="m-0 text-slate-800">{job.postedBy.name}{job.postedByRoleLabel ? ` · ${job.postedByRoleLabel}` : ""}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Service</dt><dd className="m-0 text-slate-800">{catLabel}</dd></div>
-                <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Date and time</dt><dd className="m-0 text-slate-800">{new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}{job.scheduledEndAt ? ` → ${new Date(job.scheduledEndAt).toLocaleTimeString("en-AU", { timeStyle: "short" })}` : ""}</dd></div>
+                <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Date and time</dt><dd className="m-0 text-slate-800">{shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}{job.scheduledEndAt ? ` → ${shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleTimeString("en-AU", { timeStyle: "short" }))}` : ""}</dd></div>
                 {job.totalHours ? <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Duration</dt><dd className="m-0 text-slate-800">{job.totalHours} hours</dd></div> : null}
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Agreed rate</dt><dd className="m-0 text-slate-800">{job.budgetPerHour ? `$${Number(job.budgetPerHour)}/hr` : job.fundingType ? "Applicable NDIS rate for the funding type" : "To be agreed directly"}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Travel</dt><dd className="m-0 text-slate-800">{({ NONE: "No travel required", LOCAL: "Local travel", MULTI_STOP: "Multiple stops", PARTICIPANT_TRANSPORT: "Transport of the participant", LONG_DISTANCE: "Long distance" } as Record<string, string>)[job.travelRequired ?? ""] ?? "As discussed"}</dd></div>
@@ -2360,7 +2361,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                   const hrs = Math.round((new Date(job.scheduledStartAt).getTime() - Date.now()) / 3_600_000);
                   return (
                     <p className="text-xs m-0 rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-slate-600">
-                      Support starts {new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}
+                      Support starts {shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}
                       {hrs > 0 ? ` — about ${hrs >= 48 ? Math.round(hrs / 24) + " days" : hrs + " hours"} from now.` : " — it has already started."}
                       {hrs < 24 ? " This is short notice and will be recorded on your reliability history." : ""} Any other cancellation terms are the ones agreed with the poster.
                     </p>

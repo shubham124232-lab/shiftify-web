@@ -8,6 +8,7 @@ import { SHIFTBOARD_URGENCY } from '@/components/landing/shiftboard/urgency';
 import { formatDay, formatHours, formatStartsIn, formatTime } from '@/components/landing/shiftboard/format';
 import { LaneIcon, findCategory } from '@/components/landing/shiftboard/rowIcons';
 import type { ShiftboardUrgency } from '@/lib/types/shiftboard';
+import { isScheduleTbc } from "@/lib/schedule";
 
 // Same row as the public shiftboard (.sf-shift--board), plus the signed-in
 // actions: save, hide and apply / manage.
@@ -65,7 +66,7 @@ export function LiveShiftRow({ job, index, canApply, applying, onApply, onView, 
       <span className="sf-shift-cell sf-shift-when">
         <span>
           <b>{formatDay(job.scheduledStartAt)}</b>
-          <em>{formatTime(job.scheduledStartAt)}{job.scheduledEndAt ? ` – ${formatTime(job.scheduledEndAt)}` : ''}</em>
+          {!isScheduleTbc(job.scheduledStartAt) && <em>{formatTime(job.scheduledStartAt)}{job.scheduledEndAt ? ` – ${formatTime(job.scheduledEndAt)}` : ''}</em>}
           <em className="sf-shift-starts-in">{[formatStartsIn(job.scheduledStartAt), hours != null ? formatHours(hours) : null, rate].filter(Boolean).join(' ')}</em>
         </span>
       </span>

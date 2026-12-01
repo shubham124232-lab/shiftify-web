@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { categoryLabel } from "@/components/dashboard/my-requests-card";
+import { shiftText } from "@/lib/schedule";
 
 interface Job { id: string; category: string; suburb: string; scheduledStartAt: string }
 interface Review { raterUserId: string }
@@ -34,7 +35,7 @@ function Shell({ title, description, back, backLabel, job, panel, error, childre
         {!job ? <div className="pd-quiet-empty">{job === undefined ? "Loading…" : "Record unavailable"}</div> : (
           <section className="pd-panel max-w-3xl">
             <div className="pd-panel-head">
-              <div><h2>{panel}</h2><p className="m-0 mt-1 text-sm text-[#69707e]">{categoryLabel(job.category)} · {new Date(job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} · {job.suburb}</p></div>
+              <div><h2>{panel}</h2><p className="m-0 mt-1 text-sm text-[#69707e]">{categoryLabel(job.category)} · {shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))} · {job.suburb}</p></div>
             </div>
             <div className="p-5">{children}</div>
           </section>

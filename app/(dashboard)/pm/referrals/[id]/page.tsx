@@ -12,6 +12,7 @@ import { TierBadge } from "@/components/provider/timing";
 import { Notice, PmModal, type PmReferral, type PmResponse } from "@/components/pm/pm-shared";
 import { CATEGORY_LABEL, demoStatus, fmtDate, statusCls } from "@/components/pm/PmReferralBits";
 import { InvitePopup, ResponseCards } from "@/components/pm/PmResponses";
+import { isScheduleTbc, shiftText } from "@/lib/schedule";
 
 interface Job {
   id: string; title: string; status: string; urgency: string; category: string; description: string; suburb: string; postcode?: string | null;
@@ -101,7 +102,7 @@ export default function PmReferralPage() {
       <PageHeader title={job.title} description={`${participantName} · ${job.suburb}`} actions={<Link href="/referrals" className="pd-btn">All referrals</Link>} />
       <div className="ws-page">
         <Notice msg={msg} />
-        <div className="mb-4 flex flex-wrap gap-2"><span className={statusCls(status)}>{status}</span><TierBadge urgency={job.urgency} /></div>
+        <div className="mb-4 flex flex-wrap gap-2"><span className={statusCls(status)}>{status}</span>{isScheduleTbc(job.scheduledStartAt) ? <span className="pd-badge">Discovery</span> : <TierBadge urgency={job.urgency} />}</div>
         <nav className="pd-area-tabs mb-5" aria-label="Referral sections">
           {TABS.map((t) => <button key={t} type="button" className={tab === t ? "active" : ""} onClick={() => setTab(t)} style={{ padding: "9px 12px", borderRadius: 6, fontSize: 12, background: tab === t ? "#fff" : "transparent", color: tab === t ? "#c91355" : "#626977", fontWeight: tab === t ? 700 : 400 }}>{t}</button>)}
         </nav>
@@ -113,7 +114,7 @@ export default function PmReferralPage() {
               <Row label="Purpose">{String(prefs.supportType ?? "")}</Row>
               <Row label="Support need">{[String(prefs.service ?? CATEGORY_LABEL(job.category)), (job.selectedTasks ?? []).join(", ")].filter(Boolean).join(" · ")}</Row>
               <Row label="Description">{job.description.split("\n\nCapability summary:")[0]}</Row>
-              <Row label="Timing">{`${fmtDate(job.scheduledStartAt)}${job.scheduledEndAt ? ` — ${fmtDate(job.scheduledEndAt)}` : ""}`}</Row>
+              <Row label="Timing">{shiftText(job.scheduledStartAt, `${fmtDate(job.scheduledStartAt)}${job.scheduledEndAt ? ` — ${fmtDate(job.scheduledEndAt)}` : ""}`)}</Row>
               <Row label="Recurrence">{job.isRecurring ? String(prefs.repeat ?? `Weekly · ${(job.recurrencePattern?.days ?? []).join(", ")}`) : "One-time"}</Row>
               <Row label="General location">{[job.suburb, job.postcode].filter(Boolean).join(" ")}</Row>
               <Row label="Professional requirements">{[String(prefs.seeking ?? ""), Array.isArray(prefs.capabilities) ? (prefs.capabilities as string[]).join(", ") : ""].filter(Boolean).join(" · ")}</Row>

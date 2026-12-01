@@ -9,6 +9,7 @@ import { browseLoadBoard, type LoadBoardRequest } from "@/lib/api/pm";
 import { useAuth } from "@/hooks/useAuth";
 import { PM_EXTRAS } from "@/lib/feature-flags";
 import { PmSharedRequests } from "@/components/pm/PmNetwork";
+import { shiftText } from "@/lib/schedule";
 
 const URGENCY_BADGE: Record<string, string> = {
   RAPID:       "bg-red-100 text-red-700",
@@ -125,7 +126,7 @@ function PmLoadBoardPage() {
                       </div>
                       <p className="text-xs text-slate-400 mt-1">
                         {r.category.replaceAll("_", " ")} · {r.suburb}{r.state ? `, ${r.state}` : ""} ·{" "}
-                        {new Date(r.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}
+                        {shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}
                         {r.forParticipant ? ` · for ${r.forParticipant.name}` : ""} · posted by {r.postedBy.name}
                       </p>
                     </div>

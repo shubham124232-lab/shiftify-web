@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { CallPermissionDialog } from "@/components/shared/CallPermissionDialog";
 
 interface Thread { id: string; title: string; category: string; suburb: string; postedByRoleLabel?: string; unreadCount?: number }
 interface Message { id: string; senderId: string; senderName: string; body: string; createdAt: string }
@@ -21,6 +22,8 @@ export function WorkerMessages() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [phone, setPhone] = useState<string | null>(null);
+  const [calling, setCalling] = useState(false);
 
   useEffect(() => {
     api.get<{ threads: Thread[] }>("/jobs/messages/threads").then((r) => {
@@ -35,6 +38,14 @@ export function WorkerMessages() {
     api.patch(`/jobs/${id}/messages/read`, {}).catch(() => {});
   }, []);
   useEffect(() => { if (open) loadThread(open); }, [open, loadThread]);
+  // The server sends a number only when the poster allowed phone sharing with this connection.
+  useEffect(() => {
+    setPhone(null); setCalling(false);
+    if (!open) return;
+    let stale = false;
+    api.get<{ job: { posterPhone?: string | null } }>(`/jobs/${open}`).then((r) => { if (!stale) setPhone(r.job.posterPhone ?? null); }).catch(() => {});
+    return () => { stale = true; };
+  }, [open]);
 
   async function send(body: string, done = "Message sent.") {
     if (!open || !body.trim()) return;
@@ -70,7 +81,7 @@ export function WorkerMessages() {
             <section className="pd-panel">
               <div className="pd-panel-head"><h2>{JOB_CATEGORIES.find((c) => c.value === t.category)?.label ?? t.title}</h2></div>
               <div className="p-5">
-                <p className="m-0 mb-3 text-xs text-[#69707e]">{t.postedByRoleLabel ?? "Poster"} · {t.suburb} · In-app messages</p>
+                <p className="m-0 mb-3 text-xs text-[#69707e]">{t.postedByRoleLabel ?? "Poster"} · {t.suburb} · {phone ? "Phone sharing permitted after connection" : "In-app messages only"}</p>
                 <div className="mb-4 max-h-[360px] space-y-2 overflow-y-auto">{messages.length === 0 ? <p className="m-0 text-sm text-[#69707e]">No messages yet.</p> : messages.map((m) => (
                   <div key={m.id} className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.senderId === user?.id ? "ml-auto bg-[#fff0f5]" : "bg-[#f5f6f9]"}`}>{m.body}<small className="mt-1 block text-[11px] text-[#69707e]">{m.senderName} · {new Date(m.createdAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small></div>
                 ))}</div>
@@ -82,6 +93,7 @@ export function WorkerMessages() {
                 <div className="pd-buttons mt-4">
                   <Link href={`/jobs/${t.id}?meet=1`} className="pd-btn">Meet-and-greet</Link>
                   <button type="button" className="pd-btn" disabled={busy} onClick={sendAvailability}>Send availability</button>
+                  {phone && <button type="button" className="pd-btn" onClick={() => setCalling(true)}>Call</button>}
                   <Link href="/help-safety" className="pd-btn">Report / block</Link>
                 </div>
               </div>
@@ -89,6 +101,7 @@ export function WorkerMessages() {
           )}
         </div>
       </div>
+      {calling && phone && <CallPermissionDialog phone={phone} onClose={() => setCalling(false)} />}
     </>
   );
 }

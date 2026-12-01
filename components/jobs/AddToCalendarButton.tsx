@@ -4,6 +4,7 @@
 // The event deliberately carries no address, participant name or contact details.
 
 import { Button } from "@/components/ui/button";
+import { isScheduleTbc } from "@/lib/schedule";
 
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -26,5 +27,6 @@ export function AddToCalendarButton({ id, title, start, end, suburb }: { id: str
     a.href = url; a.download = "shiftify-shift.ics"; a.click();
     URL.revokeObjectURL(url);
   }
+  if (isScheduleTbc(start)) return null; // no agreed time to put in a calendar
   return <Button size="sm" variant="outline" onClick={download}>Add to calendar (1 hour reminder)</Button>;
 }

@@ -15,6 +15,7 @@ import type { ProviderRequestRow } from "@/components/provider/RequestCard";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_TIERS, TimingCards } from "@/components/provider/timing";
 import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
+import { shiftText } from "@/lib/schedule";
 
 // Provider opportunity lists (Browse / Matched / Saved Requests). One card layout and one set of popups, three data sources.
 export type BoardMode = "browse" | "matched" | "saved";
@@ -43,7 +44,7 @@ function matchesStatus(r: ProviderRequestRow, s: ProviderStatusFilter) {
   return false;
 }
 const catLabel = (v: string) => JOB_CATEGORIES.find((c) => c.value === v)?.label ?? v;
-const when = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
+const when = (iso: string | null | undefined) => shiftText(iso, iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
 
 interface Detail {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string;

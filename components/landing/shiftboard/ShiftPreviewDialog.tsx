@@ -6,6 +6,7 @@ import { JOB_CATEGORIES } from '@/lib/constants/categories';
 import { WORKER_REQUIREMENT_FILTERS } from '@/lib/constants/job-filters';
 import type { ShiftboardJob } from '@/lib/types/shiftboard';
 import { formatDay, formatHours, formatTime } from './format';
+import { isScheduleTbc } from "@/lib/schedule";
 
 // Shown for every shift; the shift's own requirements are added after these.
 const BASE_NEEDS = [
@@ -56,7 +57,7 @@ export function ShiftPreviewDialog({ job, onClose }: { job: ShiftboardJob; onClo
 
       <div className="sf-sb-preview-body">
         <p className="sf-sb-preview-when">
-          {formatDay(job.scheduledStartAt)}, {formatTime(job.scheduledStartAt)}–{formatTime(job.scheduledEndAt)}
+          {isScheduleTbc(job.scheduledStartAt) ? formatDay(job.scheduledStartAt) : `${formatDay(job.scheduledStartAt)}, ${formatTime(job.scheduledStartAt)}–${formatTime(job.scheduledEndAt)}`}
           {' · '}{formatHours(hours)}
           {job.distanceKm != null && ` · ${job.distanceKm < 1 ? 'Under 1 km' : `${Math.round(job.distanceKm)} km`} away`}
         </p>

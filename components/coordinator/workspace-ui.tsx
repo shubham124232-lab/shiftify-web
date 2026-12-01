@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { isWorkspaceRole } from "@/lib/constants/role-areas";
+import { SCHEDULE_TBC_LABEL, isScheduleTbc } from "@/lib/schedule";
 
 export const BORDER = "border-[#e4e6ed]";
 
@@ -441,6 +442,7 @@ export function shortName(name: string): string {
 }
 
 export function when(iso?: string | null): string {
+  if (isScheduleTbc(iso)) return SCHEDULE_TBC_LABEL;
   if (!iso) return "";
   return new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }

@@ -12,6 +12,7 @@ import { TierBadge } from "@/components/provider/timing";
 import { PmModal } from "@/components/pm/pm-shared";
 import { QuickSchedule } from "@/components/shared/QuickSchedule";
 import { TermHelp } from "@/components/shared/TermHelp";
+import { shiftText } from "@/lib/schedule";
 
 const SERVICES: [string, string][] = [
   ["COMMUNITY_ACCESS", "Community Access"], ["PERSONAL_CARE", "Personal Care"], ["DOMESTIC_ASSISTANCE", "Daily Living"],
@@ -29,7 +30,7 @@ interface Draft {
   person: string; acting: "SELF" | "AUTHORISED_REPRESENTATIVE"; title: string; service: string; tasks: string; safety: string;
   funding: string; rate: string; requirements: string[];
   start: string; end: string; recurrence: "ONE_OFF" | "WEEKLY"; latestArrival: string;
-  suburb: string; state: string; privateAddress: string; authority: boolean;
+  suburb: string; state: string; privateAddress: string; sharePhone: boolean; authority: boolean;
 }
 
 /** Same windows as the server's timing check: up to 2 hours, 6 hours, 48 hours, then Routine. */
@@ -48,8 +49,9 @@ interface SavedJob {
   fundingType?: string | null; budgetPerHour?: number | string | null; participantPostedAs?: string | null; isRecurring?: boolean;
   scheduledStartAt: string; scheduledEndAt: string | null; suburb: string; state: string; addressLine?: string | null;
   workerPreferences?: Record<string, unknown> | null; responsePreferences?: Record<string, unknown> | null;
+  contactPreferences?: Record<string, unknown> | null;
 }
-const when = (v: string) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+const when = (v: string) => shiftText(v, (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"));
 
 function StateDetails({ empty, children }: { empty: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(empty);
@@ -71,7 +73,7 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
   const requestId = useRef<string>(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "");
   const [d, setD] = useState<Draft>({
     person: "", acting: "SELF", title: "", service: "COMMUNITY_ACCESS", tasks: "", safety: "", funding: "SELF_MANAGED", rate: "", requirements: [],
-    start: "", end: "", recurrence: "ONE_OFF", latestArrival: "", suburb: "", state: "", privateAddress: "", authority: false,
+    start: "", end: "", recurrence: "ONE_OFF", latestArrival: "", suburb: "", state: "", privateAddress: "", sharePhone: false, authority: false,
   });
   const up = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setError(null); };
   // Participant demo: "Continue draft" reopens this wizard with the saved answers; "Book again / Repost" copies a past
@@ -96,6 +98,7 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
         funding: FUNDING.some(([k]) => k === job.fundingType) ? job.fundingType! : x.funding,
         rate: job.budgetPerHour != null ? String(Number(job.budgetPerHour)) : "", requirements: reqs,
         recurrence: job.isRecurring ? "WEEKLY" : "ONE_OFF", suburb: job.suburb, state: job.state,
+        sharePhone: job.contactPreferences?.sharePhone === true,
         ...(isDraft ? {
           start: toLocal(job.scheduledStartAt), end: toLocal(job.scheduledEndAt),
           latestArrival: toLocal(typeof prefs.latestAcceptableArrivalAt === "string" ? prefs.latestAcceptableArrivalAt : null),
@@ -168,6 +171,7 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
         addressLine: d.privateAddress.trim() || undefined,
         riskSafetyNotes: d.safety.trim() || undefined,
         fundingType: d.funding,
+        contactPreferences: { sharePhone: d.sharePhone },
         ...(Number(d.rate) > 0 ? { budgetType: "FIXED_HOURLY", budgetPerHour: Number(d.rate) } : {}),
         workerPreferences: { requirements: d.requirements },
         responsePreferences: {
@@ -267,6 +271,7 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
                 </label>
               </StateDetails>
               <p className="m-0 text-sm text-[#69707e]">The exact location is private until authorised confirmation.</p>
+              <label className="pd-checkline mt-3"><input type="checkbox" checked={d.sharePhone} onChange={(e) => up({ sharePhone: e.target.checked })} />Share my phone number with professionals I shortlist or select. Otherwise they use in-app messages only.</label>
             </>
           )}
 

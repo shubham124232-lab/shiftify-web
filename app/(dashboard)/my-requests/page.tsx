@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { shiftText } from "@/lib/schedule";
 
 interface Request {
   id: string;
@@ -154,7 +155,7 @@ export default function MyRequestsPage() {
                         <div style={{ display: "flex", gap: 16, fontSize: 12, color: "var(--td-muted-dark)", flexWrap: "wrap" }}>
                           <span>📍 {req.suburb}, {req.state}</span>
                           {req.totalHours && <span>⏱ {req.totalHours}h</span>}
-                          <span>📅 {new Date(req.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span>
+                          <span>📅 {shiftText(req.scheduledStartAt, new Date(req.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</span>
                           <span>Posted {new Date(req.postedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
                         </div>
                       </div>

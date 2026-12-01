@@ -8,6 +8,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { shiftText } from "@/lib/schedule";
 
 interface Job {
   id: string; title: string; status: string; scheduledStartAt: string; scheduledEndAt?: string | null; suburb: string;
@@ -39,7 +40,7 @@ export default function WorkerSupportHistoryPage() {
                 <article key={j.id} className="pd-request-row">
                   <div>
                     <div className="pd-row-title"><strong>{j.title}</strong><span className="pd-badge">Completed</span></div>
-                    <div className="pd-row-meta"><span>{new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span><span>{j.suburb}</span>{j.postedByName && <span>{j.postedByName}</span>}</div>
+                    <div className="pd-row-meta"><span>{shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</span><span>{j.suburb}</span>{j.postedByName && <span>{j.postedByName}</span>}</div>
                   </div>
                   <div className="pd-row-end"><div className="pd-buttons">
                     <Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-sm pd-btn-primary">View support record</Link>

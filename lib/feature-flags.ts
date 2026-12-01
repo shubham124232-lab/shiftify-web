@@ -45,6 +45,7 @@ export const WORKER_EXTRAS: {
   managedExtraMenu: boolean;
   alertPreferencesForm: boolean;
   calendarSupportList: boolean;
+  checksBanner: boolean;
 } = {
   /** The earlier "Find Work" page with the filter sidebar (gender, rate, distance, time of day and so on). */
   legacyFindWork: false,
@@ -58,6 +59,8 @@ export const WORKER_EXTRAS: {
   alertPreferencesForm: false,
   /** "Support list" under the Support Worker calendar week. */
   calendarSupportList: false,
+  /** "Complete your worker checks" on the dashboard. Documents are submit-only, so nothing is restricted. */
+  checksBanner: false,
 };
 
 // Plan Manager extras the Plan Manager demo does not show. Same rule: kept, switched off.

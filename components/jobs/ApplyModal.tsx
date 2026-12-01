@@ -5,6 +5,7 @@ import { api, ApiError } from "@/lib/api";
 import { ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { shiftText } from "@/lib/schedule";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -50,8 +51,8 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
   const [limitBlocked, setLimitBlocked] = useState(false);
 
   const allConfirmed = CONFIRMATIONS.every(c => confirmed[c.key]) && arrivalOk;
-  const startStr = new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" });
-  const endStr = job.scheduledEndAt ? new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : null;
+  const startStr = shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }));
+  const endStr = job.scheduledEndAt ? shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })) : null;
 
   async function submit() {
     if (!allConfirmed) return;

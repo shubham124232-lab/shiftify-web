@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ProviderStaffingRequests } from "@/components/provider/ProviderStaffingRequests";
 import { CoordinatorRequestsResponses } from "@/components/coordinator/pages/RequestsResponses";
 import { ParticipantRequestList } from "@/components/participant/ParticipantRequestList";
+import { shiftText } from "@/lib/schedule";
 
 interface Job {
   id: string; title: string; category: string; urgency: string;
@@ -191,7 +192,7 @@ export default function MyJobsPage() {
                       <div style={{ fontSize: 12, color: "var(--td-muted-dark)" }}>
                         📍 {job.suburb}, {job.state}
                         {job.totalHours && <span> · {job.totalHours}h</span>}
-                        {" · "}{new Date(job.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
+                        {" · "}{shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}
                       </div>
                     </div>
                     <span style={{ padding: "3px 12px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: s.bg, color: s.color, flexShrink: 0 }}>

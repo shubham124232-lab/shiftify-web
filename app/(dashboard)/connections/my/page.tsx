@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { shiftText } from "@/lib/schedule";
 
 interface ConnectionJob {
   id: string; title: string; suburb: string; state: string; scheduledStartAt: string;
@@ -106,7 +107,7 @@ export default function MyConnectionsPage() {
                       <div className="pd-row-meta">
                         {job.postedBy?.name && <span>{job.postedBy.name}</span>}
                         <span>{job.suburb}, {job.state}</span>
-                        <span>{new Date(job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                        <span>{shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</span>
                         {job.budgetPerHour != null && <span>${Number(job.budgetPerHour).toFixed(2)}/hr</span>}
                       </div>
                     </div>

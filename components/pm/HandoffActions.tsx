@@ -6,6 +6,7 @@
 import { RespondBy } from "@/components/booking/RespondBy";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { undoable } from "@/lib/undoable";
 
 interface Action { appId: string; role: "PARTICIPANT" | "PROFESSIONAL"; stage: string; pending: boolean; professional: string; respondBy?: string | null }
 
@@ -20,8 +21,8 @@ export function HandoffActions({ jobId }: { jobId: string }) {
   async function answer(a: Action, yes: boolean) {
     setBusy(a.appId); setMsg(null);
     try {
-      if (a.role === "PARTICIPANT") await api.patch(`/pm/handoff/${jobId}/${a.appId}/participant`, { approve: yes, reason: reason[a.appId] ?? "" });
-      else await api.patch(`/pm/handoff/${jobId}/${a.appId}/professional`, { accept: yes, reason: reason[a.appId] ?? "" });
+      if (a.role === "PARTICIPANT") await undoable(() => api.patch(`/pm/handoff/${jobId}/${a.appId}/participant`, { approve: yes, reason: reason[a.appId] ?? "" }));
+      else await undoable(() => api.patch(`/pm/handoff/${jobId}/${a.appId}/professional`, { accept: yes, reason: reason[a.appId] ?? "" }));
       setMsg({ ok: true, text: a.role === "PARTICIPANT" ? (yes ? "Thanks — the offer has been sent. You're connected as soon as the professional accepts." : "Recorded. Your Plan Manager keeps looking for another option.")
         : (yes ? "Handoff accepted — you're now connected. Confirm your own staffing and service agreement directly." : "Recorded. The Plan Manager has been told you can't continue.") });
       await load();

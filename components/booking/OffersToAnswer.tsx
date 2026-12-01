@@ -9,6 +9,7 @@ import { CalendarDays, MapPin } from "lucide-react";
 import { api } from "@/lib/api";
 import { RespondByWithHelp } from "./RespondBy";
 import { UndoBar } from "./UndoBar";
+import { shiftText } from "@/lib/schedule";
 
 interface Offer {
   id: string; title: string | null; suburb: string; state: string; from: string; scheduledStartAt: string; scheduledEndAt: string | null;
@@ -64,7 +65,7 @@ export function OffersToAnswer() {
                   <div className="pd-row-title"><strong>{o.title ?? "Support offer"}</strong></div>
                   <div className="pd-row-meta">
                     <span>From {o.from}</span>
-                    <span><CalendarDays />{new Date(o.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}{o.totalHours ? ` · ${o.totalHours} h` : ""}</span>
+                    <span><CalendarDays />{shiftText(o.scheduledStartAt, new Date(o.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}{o.totalHours ? ` · ${o.totalHours} h` : ""}</span>
                     <span><MapPin />{o.suburb}, {o.state}</span>
                     <span>{o.budgetPerHour ? `$${o.budgetPerHour}/hr` : "Rate as agreed"}</span>
                   </div>

@@ -53,6 +53,13 @@ export function WorkerMembership() {
   const monthly = plans.find((p) => p.key === "WORKER_BASIC");
   const annual = plans.find((p) => p.key === "WORKER_BASIC_ANNUAL");
   const base = subs.find((s) => !s.plan.isAddOn && s.plan.key.startsWith("WORKER_BASIC")) ?? null;
+  // A saved code comes back from the account, so it is still there after a reload.
+  const monthlyId = monthly?.id;
+  useEffect(() => {
+    if (!monthlyId) return;
+    api.post<{ savedCode?: string | null }>("/subscriptions/quote", { planId: monthlyId })
+      .then((r) => setCode((c) => c || r.savedCode || "")).catch(() => {});
+  }, [monthlyId]);
 
   async function run(fn: () => Promise<unknown>, text: string) {
     setBusy(true); setMsg(null);
@@ -119,7 +126,7 @@ export function WorkerMembership() {
             <div className="p-6">
               <p className="m-0 text-sm text-[#555a68]">Apply one valid code at your first monthly Basic checkout: 50% off that payment, then normal-price renewal. Annual plans and Shift Pass are excluded.</p>
               <label className="pd-form-field mt-3">Referral or sales code (optional)<input value={code} onChange={(e) => setCode(e.target.value)} /></label>
-              <button type="button" className="pd-btn" disabled={busy || !code.trim() || !monthly} onClick={() => run(() => api.post("/subscriptions/quote", { planId: monthly!.id, code: code.trim() }), "Code saved. It will be applied at your first monthly Basic checkout.")}>Save code</button>
+              <button type="button" className="pd-btn" disabled={busy || !code.trim() || !monthly} onClick={() => run(() => api.post("/subscriptions/quote", { planId: monthly!.id, code: code.trim(), save: true }), "Code saved. It will be applied at your first monthly Basic checkout.")}>Save code</button>
             </div>
           </section>
         )}

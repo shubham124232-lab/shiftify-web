@@ -13,6 +13,8 @@ import { ConnectionRow } from "@/components/pm/PmReferralBits";
 import { CASE_FILE_TYPES, CaseFields, Notice, PM_PERMISSIONS, PmModal, caseBody, caseFormError, emptyCaseForm,
   type CaseDetails, type CaseForm, type PmResponse } from "@/components/pm/pm-shared";
 import { caseStatus } from "@/components/pm/PmCaseFlows";
+import { shiftText } from "@/lib/schedule";
+import { OpenStoredFile } from "@/components/pm/OpenStoredFile";
 
 interface CaseData {
   case: { id: string; preferredName: string | null; area: string | null; fundingRoute: string | null; authorisingRole: string | null; authorisingPerson: string | null;
@@ -23,7 +25,7 @@ interface CaseData {
 }
 
 const TABS = ["Overview", "Referrals", "Connections", "Notes", "Files", "Permissions"] as const;
-const fmt = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "—");
+const fmt = (v: string | null | undefined) => shiftText(v, (v ? new Date(v).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "—"));
 const refStatus = (r: CaseData["referrals"][number]) =>
   r.status === "OPEN" ? (r.visibilityTarget?.startsWith("PAUSED:") ? "Paused" : "Live") : r.status === "DRAFT" ? "Draft" : r.status.charAt(0) + r.status.slice(1).toLowerCase();
 
@@ -200,10 +202,10 @@ export default function PmCasePage() {
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog({ file: f })}>View record</button>
                 </div>
               ))}
-              <label className="pd-form-field mt-4">Choose file *<input key={fileKey} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-                <small className="font-normal text-[#69707e]">Only the file name is recorded until secure document storage is connected.</small></label>
+              <label className="pd-form-field mt-4">Choose file *<input key={fileKey} type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <small className="font-normal text-[#69707e]">PDF or image.</small></label>
               <label className="pd-form-field">Record type<select value={fileType} onChange={(e) => setFileType(e.target.value)}>{CASE_FILE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
-              <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !file} onClick={() => run(async () => { await api.post(`/pm/cases/${participantId}/files`, { name: file!.name, type: fileType }); setFile(null); setFileKey((k) => k + 1); }, "File record added.")}>Add file record</button>
+              <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !file} onClick={() => run(async () => { const form = new FormData(); form.append("name", file!.name); form.append("type", fileType); form.append("file", file!); await api.post(`/pm/cases/${participantId}/files`, form, { headers: { "Content-Type": "multipart/form-data" } }); setFile(null); setFileKey((k) => k + 1); }, "File record added.")}>Add file record</button>
             </div>
           </section>
         )}
@@ -236,6 +238,7 @@ export default function PmCasePage() {
       {dialog && typeof dialog === "object" && (
         <PmModal title="Private case file record" onClose={() => setDialog(null)} footer={null}>
           <Row label="File">{dialog.file.name}</Row>
+          <OpenStoredFile endpoint={`/pm/cases/${participantId}/files/${dialog.file.id}`} />
           <Row label="Category">{dialog.file.type ?? "Other"}</Row>
           <InfoNote>Filename metadata only. No agreement is signed or legally validated by adding a record.</InfoNote>
         </PmModal>

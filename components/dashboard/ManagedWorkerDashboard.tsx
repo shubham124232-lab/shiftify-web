@@ -15,6 +15,7 @@ import { getDashboard, type WorkerDashboard } from "@/lib/api/dashboard";
 import { OrgAvailabilityRequests } from "@/components/dashboard/OrgAvailabilityRequests";
 import { OrgShiftOffers } from "@/components/dashboard/OrgShiftOffers";
 import { CalendarDays, MessageSquare, FileText, SlidersHorizontal, Briefcase } from "lucide-react";
+import { shiftText } from "@/lib/schedule";
 
 export function ManagedWorkerDashboard() {
   const { user } = useAuth();
@@ -61,7 +62,7 @@ export function ManagedWorkerDashboard() {
                 <p className="py-4 text-sm text-slate-500">No assignments right now. When your organisation assigns you to a shift it appears here.</p>
               ) : upcoming.map((s) => (
                 <DashboardListRow key={s.id} icon={<Briefcase className="h-5 w-5" />} title={s.title}
-                  subtitle={`${s.suburb} · ${new Date(s.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}`}
+                  subtitle={`${s.suburb} · ${shiftText(s.scheduledStartAt, new Date(s.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}`}
                   href={`/jobs/${s.id}`} rightLabel="Open" />
               ))}
             </CardContent>

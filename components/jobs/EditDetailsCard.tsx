@@ -7,6 +7,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { isScheduleTbc } from "@/lib/schedule";
 
 export interface EditableJob {
   id: string;
@@ -26,6 +27,7 @@ const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
 const field = "h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm";
 
 const toLocalInput = (iso: string) => {
+  if (isScheduleTbc(iso)) return "";
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -51,9 +53,9 @@ export function EditDetailsCard({ job, onSaved }: { job: EditableJob; onSaved: (
     try {
       const body: Record<string, unknown> = {};
       if (description !== (job.description ?? "")) body.description = description;
-      const startIso = new Date(start).toISOString();
+      const startIso = start ? new Date(start).toISOString() : null;
       const hoursNum = hours.trim() ? Number(hours) : undefined;
-      if (startIso !== new Date(job.scheduledStartAt).toISOString() || (hoursNum !== undefined && hoursNum !== job.totalHours)) {
+      if (startIso && (startIso !== new Date(job.scheduledStartAt).toISOString() || (hoursNum !== undefined && hoursNum !== job.totalHours))) {
         body.scheduledStartAt = startIso;
         if (hoursNum !== undefined) {
           body.totalHours = hoursNum;

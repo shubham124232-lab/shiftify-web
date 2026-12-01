@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import Link from "next/link";
+import { shiftText } from "@/lib/schedule";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -171,9 +172,9 @@ export default function CreateInvoicePage() {
             <DetailRow label="Service type"   value={catLabel} />
             <DetailRow label="Urgency"        value={job.urgency.replace("_", " ")} />
             <DetailRow label="Location"       value={`${job.suburb}, ${job.state}${job.postcode ? ` ${job.postcode}` : ""}`} />
-            <DetailRow label="Scheduled start" value={new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" })} />
+            <DetailRow label="Scheduled start" value={shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" }))} />
             {job.scheduledEndAt && (
-              <DetailRow label="Scheduled end" value={new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" })} />
+              <DetailRow label="Scheduled end" value={shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" }))} />
             )}
             <DetailRow label="Total hours"    value={job.totalHours ? `${job.totalHours} hours` : <span style={{ color: "var(--td-muted)" }}>Not specified</span>} />
             <DetailRow label="Posted by"      value={job.postedBy.name} />

@@ -17,13 +17,15 @@ import { TimingCards, TierBadge } from "@/components/provider/timing";
 import { categoryLabel } from "@/components/dashboard/my-requests-card";
 import { useWorkerAccess, WorkerAccessStrip } from "@/components/worker/WorkerAccess";
 import { WorkerChecksBanner } from "@/components/checks/WorkerChecksScreens";
+import { shiftText } from "@/lib/schedule";
+import { WORKER_EXTRAS } from "@/lib/feature-flags";
 
 interface MyJob { id: string; title: string; category: string; urgency: string; suburb: string; scheduledStartAt: string; status: string; workerConfirmedAt?: string | null; ownApplicationStatus?: string | null; respondBy?: string | null }
 interface Invite { id: string; status: string; job?: { id: string; title: string; category: string; urgency: string; suburb: string } | null }
 interface Schedule { id: string; listingType: string; days?: string | null; timeBlock?: string | null; status: string }
 
 const TYPE_LABEL: Record<string, string> = { SPECIFIC_DATE: "Specific date", WEEKLY: "Weekly recurring", FORTNIGHTLY: "Fortnightly", DATE_RANGE: "Date range", ONGOING: "Ongoing", WEEKEND: "Weekend", OVERNIGHT: "Overnight", TEMPORARY_COVER: "Temporary cover", BACKUP: "Backup" };
-const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => shiftText(iso, new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }));
 
 function AvailableNowSwitch({ on, onChange }: { on: boolean; onChange: () => void }) {
   const { basic } = useWorkerAccess();
@@ -89,7 +91,7 @@ export default function WorkerDashboardPage() {
         <div><h1>My Dashboard</h1><p className="m-0 mt-2 text-sm text-[#69707e]">Independent Support Worker · Your availability, opportunities and agreed support.</p></div>
         <div className="pd-buttons"><AvailableNowSwitch on={!!data?.availableNow?.isAvailableNow} onChange={() => setReload((n) => n + 1)} /><Link href="/jobs" className="pd-btn pd-btn-primary">Find shifts</Link></div>
       </div>
-      <WorkerChecksBanner />
+      {WORKER_EXTRAS.checksBanner && <WorkerChecksBanner />}
       <WorkerAccessStrip />
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 

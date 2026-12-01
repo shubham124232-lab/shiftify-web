@@ -12,6 +12,7 @@ import { SetupBanner } from "@/components/dashboard/setup-banner";
 import { TimingCards, TierBadge } from "@/components/provider/timing";
 import { DISPLAY_CLS, STAGE_LABEL, type PmCaseRow, type PmReferral, type PmResponse } from "@/components/pm/pm-shared";
 import { AddParticipantFlow } from "@/components/pm/PmCaseFlows";
+import { shiftText } from "@/lib/schedule";
 
 export default function PlanManagerDashboard() {
   const { user } = useAuth();
@@ -97,7 +98,7 @@ export default function PlanManagerDashboard() {
                 <article key={r.id} className="pd-request-row">
                   <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
-                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
                     <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
                   <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
@@ -115,7 +116,7 @@ export default function PlanManagerDashboard() {
                 <article key={r.id} className="pd-request-row">
                   <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
-                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
                     <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
                   <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
@@ -139,7 +140,7 @@ export default function PlanManagerDashboard() {
                 <article key={r.id} className="pd-request-row">
                   <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
-                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
                     <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
                   <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>

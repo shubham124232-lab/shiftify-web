@@ -29,7 +29,10 @@ export const PROVIDER_EXTRAS: {
 // Participant extras the Participant demo does not show. Same rule: kept, switched off.
 export const PARTICIPANT_EXTRAS: {
   publishFromDraftList: boolean;
+  legacyRequestPage: boolean;
 } = {
   /** "Publish" straight from the Draft requests list (the demo offers Continue draft and Remove draft). */
   publishFromDraftList: false,
+  /** The earlier request page (meet-and-greet, change requests, running late, incidents, pause/extend/rebroadcast). */
+  legacyRequestPage: false,
 };

@@ -31,6 +31,8 @@ import { RespondBy } from "@/components/booking/RespondBy";
 import { UndoBar } from "@/components/booking/UndoBar";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 import { JobActivity } from "@/components/jobs/JobActivity";
+import { ParticipantRequestDetail } from "@/components/participant/ParticipantRequestDetail";
+import { PARTICIPANT_EXTRAS } from "@/lib/feature-flags";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -216,7 +218,16 @@ function applicantDisplay(app: Applicant) {
   return { wp, pp, rating, reviewCount, rate, skillLabels, coverage };
 }
 
+// Participant demo: a participant sees the demo's own request page. The earlier shared page (with meet-and-greet,
+// change requests, running late and incident reports) stays behind PARTICIPANT_EXTRAS.legacyRequestPage.
 export default function JobDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { activeRole } = useAuth();
+  if (activeRole === "PARTICIPANT" && !PARTICIPANT_EXTRAS.legacyRequestPage) return <ParticipantRequestDetail id={id} />;
+  return <SharedJobDetailPage />;
+}
+
+function SharedJobDetailPage() {
   const { id }           = useParams<{ id: string }>();
   const router           = useRouter();
   const { user, activeRole } = useAuth();

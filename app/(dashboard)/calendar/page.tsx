@@ -31,8 +31,9 @@ const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
 // Participant / independent Support Worker / Plan Manager weekly calendar (client demos): Monday–Sunday with
 // Previous week · This week · Next week; event dates stay fixed when the displayed week changes.
 const ROLE_CAL: Record<string, { title: string; description: string; empty: string; show: (j: Job & { ownApplicationStatus?: string | null; workerConfirmedAt?: string | null }) => boolean }> = {
-  PARTICIPANT: { title: "Calendar", description: "Your agreed support, arranged by start time.", empty: "No scheduled support",
-    show: (j) => ["ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED"].includes(j.status) && (j.status !== "ASSIGNED" || !!j.workerConfirmedAt) },
+  // Participant demo: confirmed and in-progress support only.
+  PARTICIPANT: { title: "Calendar", description: "Your confirmed support for the week.", empty: "No support",
+    show: (j) => (j.status === "ASSIGNED" && !!j.workerConfirmedAt) || j.status === "IN_PROGRESS" },
   SUPPORT_WORKER: { title: "Calendar", description: "Accepted support and arrangements awaiting your acceptance. Only accepted support is upcoming work.", empty: "No scheduled support",
     // Selected for the arrangement (awaiting acceptance or accepted), or assigned directly without an application.
     show: (j) => j.ownApplicationStatus === "SELECTED" || (["ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED"].includes(j.status) && !j.ownApplicationStatus) },

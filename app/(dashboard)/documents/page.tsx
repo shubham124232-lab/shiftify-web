@@ -10,6 +10,7 @@ import { ProviderDocuments } from "@/components/provider/ProviderDocuments";
 import {
   WorkspacePage, Panel, FilterBar, fieldClass, Chip, Empty, ErrorNote, OutlineButton, PrimaryButton,
 } from "@/components/coordinator/workspace-ui";
+import { ParticipantDocumentsPage } from "@/components/participant/ParticipantAccountPages";
 
 interface Doc {
   id: string;
@@ -77,6 +78,7 @@ const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }>
 
 export default function DocumentsRoute() {
   const { activeRole } = useAuth();
+  if (activeRole === "PARTICIPANT") return <ParticipantDocumentsPage />;
   return activeRole === "PROVIDER" ? <ProviderDocuments /> : <DocumentsPage />;
 }
 

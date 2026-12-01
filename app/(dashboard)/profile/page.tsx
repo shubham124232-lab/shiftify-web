@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { UserRole } from "@/lib/types";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { inp as twInp, lbl as twLbl } from "@/components/jobs/post/shared";
+import { ParticipantProfilePage } from "@/components/participant/ParticipantAccountPages";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -79,7 +80,12 @@ function TagToggleGroup({ label, options, value, onChange }: {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function ProfilePage() {
+export default function ProfileRoute() {
+  const { activeRole } = useAuth();
+  return activeRole === "PARTICIPANT" ? <ParticipantProfilePage /> : <ProfilePage />;
+}
+
+function ProfilePage() {
   const { user, activeRole, updateProfile } = useAuth();
 
   // ── Basic contact fields ──────────────────────────────────────────────────

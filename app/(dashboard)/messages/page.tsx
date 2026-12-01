@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { api } from "@/lib/api";
 import { CoordinatorMessages } from "@/components/coordinator/pages/Messages";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ParticipantRequestList } from "@/components/participant/ParticipantRequestList";
 
 interface Message {
   id: string;
@@ -179,6 +180,8 @@ function ProviderMessages() {
 export default function MessagesPage() {
   const { activeRole } = useAuth();
   if (activeRole === "COORDINATOR") return <CoordinatorMessages />;
+  // Participant demo: Messages lists the requests that have conversations; each request holds its own messages.
+  if (activeRole === "PARTICIPANT") return <ParticipantRequestList title="Messages" description="Open a request to read and send its messages." withResponses />;
   return activeRole === "PROVIDER" ? <ProviderMessages /> : <GeneralMessages />;
 }
 

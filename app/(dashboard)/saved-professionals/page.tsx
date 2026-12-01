@@ -117,6 +117,38 @@ function SavedProfessionalsPage() {
   const visible = activeFilter === "ALL" ? saved : saved.filter(item => item.listType === activeFilter);
   const presentTypes = LIST_TYPES.filter(t => saved.some(item => item.listType === t));
 
+  // Participant demo "Saved professionals": a plain shortlist with Remove and Find support.
+  if (activeRole === "PARTICIPANT") {
+    return (
+      <>
+        <PageHeader title="Saved professionals" description="Keep a shortlist to review later." />
+        <div className="ws-page">
+          {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Your saved profiles</h2></div>
+            {loading ? <div className="pd-quiet-empty">Loading…</div> : saved.length === 0 ? (
+              <div className="pd-empty"><h3>No saved professionals yet</h3><p>Save a profile when you find someone you may want to consider.</p><Link href="/participant/find-support" className="pd-btn pd-btn-sm pd-btn-primary">Find support</Link></div>
+            ) : (
+              <div style={{ padding: "8px 0" }}>{saved.map((item) => {
+                const services = item.professional.workerProfile?.servicesOffered ?? item.professional.providerProfile?.coreServices ?? [];
+                return (
+                  <article key={item.id} className="pd-request-row">
+                    <div><strong className="text-[15px] text-[#17181d]">{item.professional.providerProfile?.businessName || item.professional.name}</strong>
+                      <div className="pd-row-meta"><span>{services.map((x) => x.replace(/_/g, " ").toLowerCase()).join(" · ") || "Services not listed"}</span></div></div>
+                    <div className="pd-row-end"><div className="pd-buttons">
+                      <button type="button" className="pd-btn pd-btn-sm" disabled={removingId === item.id} onClick={() => remove(item)}>{removingId === item.id ? "Removing…" : "Remove"}</button>
+                      <Link href="/participant/find-support" className="pd-btn pd-btn-sm">Find support</Link>
+                    </div></div>
+                  </article>
+                );
+              })}</div>
+            )}
+          </section>
+        </div>
+      </>
+    );
+  }
+
   // Support Coordinator workspace layout — same remove / add-to-list actions as below.
   if (activeRole === "COORDINATOR") {
     return (

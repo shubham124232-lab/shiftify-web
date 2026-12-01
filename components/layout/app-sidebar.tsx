@@ -41,6 +41,7 @@ const ROLE_AREA_ICONS: Record<string, LucideIcon> = {
   support: ShieldCheck, calendar: Calendar, messages: MessageCircle, team: Users, matches: Search, availability: Clock,
   cases: FolderOpen, referrals: ClipboardList, network: Handshake, profile: User, settings: Settings, help: CircleHelp,
   membership: CreditCard, organisation: Building2, billing: CreditCard,
+  saved: Star, history: ClipboardList, documents: FileText, notifications: Bell,
 };
 function roleWorkspaceNav(role: WorkspaceRole): RoleNav {
   const toItem = (a: ProviderArea): NavItem => ({ href: a.href, label: a.label, icon: ROLE_AREA_ICONS[a.key] ?? LayoutGrid, areaKey: a.key });

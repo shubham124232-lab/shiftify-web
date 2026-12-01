@@ -13,6 +13,7 @@ import { WorkerAlertControls } from "@/components/notifications/WorkerAlertContr
 import { ProviderNotificationControls } from "@/components/notifications/ProviderNotificationControls";
 import { WorkspacePage, Panel, Chip, Empty, ErrorNote, OutlineButton } from "@/components/coordinator/workspace-ui";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ParticipantNotificationsPage } from "@/components/participant/ParticipantAccountPages";
 
 interface Notif {
   id: string; type: string; title: string; body: string;
@@ -62,7 +63,12 @@ function providerTarget(n: Notif): string {
   }
 }
 
-export default function NotificationsPage() {
+export default function NotificationsRoute() {
+  const { activeRole } = useAuth();
+  return activeRole === "PARTICIPANT" ? <ParticipantNotificationsPage /> : <NotificationsPage />;
+}
+
+function NotificationsPage() {
   const router = useRouter();
   const { activeRole } = useAuth();
   const [notifs,  setNotifs]  = useState<Notif[]>([]);

@@ -1,0 +1,310 @@
+"use client";
+
+// Participant demo request page. Left: Next action, Request details, Responses & connections, Completion report,
+// Request messages, Approach a professional. Right: Activity timeline, Important distinctions, Changes & cancellation.
+// Every action calls the existing request endpoints; nothing here confirms support on its own.
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
+import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
+import { Portal } from "@/components/ui/portal";
+import { TierBadge } from "@/components/provider/timing";
+import { JOB_CATEGORIES } from "@/lib/constants/categories";
+
+interface Job {
+  id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
+  scheduledStartAt: string; scheduledEndAt: string | null; addressLine?: string | null; riskSafetyNotes?: string | null;
+  fundingType?: string | null; budgetPerHour?: number | string | null; workerConfirmedAt?: string | null; respondBy?: string | null;
+  selectedApplicant?: { id: string; name: string } | null; assignedWorker?: { id: string; name: string } | null;
+  workerPreferences?: Record<string, unknown> | null; responsePreferences?: Record<string, unknown> | null;
+  completionRecord?: Record<string, unknown> | null; forParticipant?: { name: string } | null; postedBy: { id: string; name: string };
+  _count?: { applications: number };
+}
+interface Application {
+  id: string; applicantUserId: string; status: string; applicantRole?: string; introduction?: string | null; proposedRate?: number | string | null;
+  applicationData?: Record<string, unknown> | null;
+  applicant: { id: string; name: string; providerProfile?: { businessName?: string | null } | null };
+}
+interface Message { id: string; senderId: string; senderName: string; body: string; createdAt: string }
+interface ActivityEvent { type: string; at: string; name: string | null }
+interface Review { raterUserId: string }
+interface Candidate { kind: "SUPPORT_WORKER" | "PROVIDER"; userId: string; user: { name: string }; businessName?: string | null }
+
+const STAGES = ["Open", "Responses received", "Offer sent", "Worker offer sent", "Confirmed", "In progress", "Completion reported", "Completed", "Cancelled", "Expired"];
+const STATUS_HELP: Record<string, string> = {
+  Open: "Your request is published and awaiting suitable responses.",
+  "Responses received": "Review the proposal and discuss the arrangement before selecting.",
+  "Offer sent": "Your offer was sent to the Provider. They accept by choosing a worker they can roster.",
+  "Worker offer sent": "Your offer was sent to the support worker. Their acceptance confirms the booking.",
+  Confirmed: "The agreed support arrangement is confirmed and delivery details may be shared.",
+  "In progress": "Support has started.",
+  "Completion reported": "Review the worker’s completion note or raise an issue.",
+  Completed: "Completion has been reviewed. The support record is retained.",
+  Cancelled: "This arrangement was cancelled. Its history remains available.",
+  Expired: "The offer window ended before it was accepted. Send a new offer or review other options.",
+};
+const ACTIVITY: Record<string, string> = {
+  CREATED: "Request created", INVITED: "Invitation sent", RESPONSE_RECEIVED: "Response received", OFFER_SENT: "Offer sent",
+  CONFIRMED: "Booking confirmed", STARTED: "Support started", COMPLETED: "Completion reported", COMPLETION_CONFIRMED: "Completion confirmed",
+  CANCELLED: "Arrangement cancelled", CLOSED: "Request closed",
+};
+const FUNDING: Record<string, string> = { SELF_MANAGED: "Self-managed", PLAN_MANAGED: "Plan-managed", NDIA_MANAGED: "NDIA-managed", PRIVATE: "Private", MIXED: "Mixed", DISCUSS: "Unknown" };
+const money = (v: unknown) => (v == null || v === "" ? "—" : new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(Number(v)));
+const date = (v?: string | null) => (v ? new Date(v).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+function stageFor(job: Job, apps: Application[]): string {
+  const selected = apps.find((a) => a.applicantUserId === job.selectedApplicant?.id);
+  switch (job.status) {
+    case "OPEN": return apps.some((a) => !["WITHDRAWN", "DECLINED"].includes(a.status)) ? "Responses received" : "Open";
+    case "ASSIGNED":
+      if (job.workerConfirmedAt) return "Confirmed";
+      if (job.respondBy && new Date(job.respondBy) <= new Date()) return "Expired";
+      return selected?.applicantRole === "PROVIDER" ? "Offer sent" : "Worker offer sent";
+    case "IN_PROGRESS": return "In progress";
+    case "COMPLETED": return "Completion reported";
+    case "CONFIRMED": return "Completed";
+    case "CANCELLED": return "Cancelled";
+    default: return "Open";
+  }
+}
+
+function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return <section className="pd-panel"><div className="pd-panel-head"><h2>{title}</h2>{action}</div>{children}</section>;
+}
+function Row({ k, v }: { k: string; v: ReactNode }) {
+  return <div className="flex gap-6 border-b border-[#eef0f4] py-2.5 text-sm last:border-0"><span className="w-44 shrink-0 text-[#69707e]">{k}</span><strong className="whitespace-pre-wrap font-semibold text-[#17181d]">{v}</strong></div>;
+}
+function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Portal>
+      <div className="pd-modal-backdrop" onClick={onClose}>
+        <div role="dialog" aria-modal="true" aria-label={title} className="pd-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="pd-modal-head"><div><h2>{title}</h2></div><button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>
+          <div className="pd-modal-body">{children}</div>
+        </div>
+      </div>
+    </Portal>
+  );
+}
+
+export function ParticipantRequestDetail({ id }: { id: string }) {
+  const router = useRouter();
+  const { user } = useAuth();
+  const [job, setJob] = useState<Job | null>(null);
+  const [apps, setApps] = useState<Application[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [events, setEvents] = useState<ActivityEvent[]>([]);
+  const [reviewed, setReviewed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<null | "question" | "cancel" | "feedback" | "direct">(null);
+  const [note, setNote] = useState("");
+  const [rating, setRating] = useState("5");
+  const [draftMessage, setDraftMessage] = useState("");
+  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
+  const [target, setTarget] = useState("");
+  const [approved, setApproved] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api.get<{ job: Job }>(`/jobs/${id}`);
+      if (r.job.status === "DRAFT") { router.replace(`/jobs/post?draft=${id}`); return; }
+      setJob(r.job);
+      const [a, m, act, rv] = await Promise.all([
+        api.get<{ applications: Application[] }>(`/jobs/${id}/applications`).catch(() => ({ applications: [] })),
+        api.get<{ messages: Message[] }>(`/jobs/${id}/messages`).catch(() => ({ messages: [] })),
+        api.get<{ activity: ActivityEvent[] }>(`/jobs/${id}/activity`).catch(() => ({ activity: [] })),
+        api.get<{ reviews: Review[] }>(`/jobs/${id}/reviews`).catch(() => ({ reviews: [] })),
+      ]);
+      setApps(a.applications ?? []); setMessages(m.messages ?? []); setEvents(act.activity ?? []);
+      setReviewed((rv.reviews ?? []).some((x) => x.raterUserId === user?.id));
+    } catch (e) { setError(e instanceof Error ? e.message : "Request unavailable"); }
+  }, [id, router, user?.id]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function run(fn: () => Promise<unknown>, done: string) {
+    setBusy(true); setError(null);
+    try { await fn(); setDialog(null); setNote(""); setToast(done); await load(); }
+    catch (e) { setError(e instanceof Error ? e.message : "That didn't work"); }
+    finally { setBusy(false); }
+  }
+
+  function openDirect() {
+    if (!job) return;
+    setDialog("direct"); setApproved(false); setTarget(""); setCandidates(null);
+    const q = new URLSearchParams({ searchType: "BOTH", service: job.category, limit: "50" });
+    api.get<{ items: Candidate[] }>(`/professional-search?${q}`).then((r) => setCandidates(r.items ?? [])).catch(() => setCandidates([]));
+  }
+
+  if (error && !job) return (
+    <div className="ws-page pt-6"><div className="pd-page-head"><div><h1>Request unavailable</h1><p className="m-0 mt-2 text-sm text-[#69707e]">Return to your request list.</p></div></div><Link href="/jobs/my" className="pd-btn">My Requests</Link></div>
+  );
+  if (!job) return <div className="ws-page pt-6"><div className="pd-quiet-empty">Loading…</div></div>;
+
+  const stage = stageFor(job, apps);
+  const live = apps.filter((a) => !["WITHDRAWN"].includes(a.status));
+  const req = Array.isArray(job.workerPreferences?.requirements) ? (job.workerPreferences!.requirements as string[]) : [];
+  const completion = job.completionRecord ?? null;
+  const completionNote = str(completion?.handover) || str(completion?.outcome) || str(completion?.notes) || str(completion?.activities);
+  const service = JOB_CATEGORIES.find((c) => c.value === job.category)?.label ?? job.category;
+
+  const next: ReactNode = (() => {
+    switch (stage) {
+      case "Open": return <><h3 className="m-0 text-base font-bold">Waiting for responses</h3><p className="m-0 mt-1 text-sm text-[#555a68]">Your support request is live.</p></>;
+      case "Responses received": return <><h3 className="m-0 text-base font-bold">Review the Provider response below</h3><p className="m-0 mt-1 text-sm text-[#555a68]">You can message the Provider or agree and select their proposal. Selection does not yet confirm a worker.</p></>;
+      case "Offer sent": return <><p className="m-0 text-sm">Waiting for the Provider to accept and choose the worker who will attend.</p>{job.respondBy && <p className="m-0 mt-1 text-sm text-[#555a68]">Respond by {date(job.respondBy)}</p>}</>;
+      case "Worker offer sent": return <><p className="m-0 text-sm">Waiting for the support worker to respond.</p>{job.respondBy && <p className="m-0 mt-1 text-sm text-[#555a68]">Respond by {date(job.respondBy)}</p>}</>;
+      case "Completion reported": return <><h3 className="m-0 text-base font-bold">Review completion</h3><p className="m-0 mt-1 text-sm text-[#555a68]">Confirm the report or record an issue.</p>
+        <div className="pd-buttons mt-3"><button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/confirm`, {}), "Completion reviewed. Support record retained.")}>Confirm completion</button>
+          <button type="button" className="pd-btn" onClick={() => { setNote(""); setDialog("question"); }}>Raise an issue</button></div></>;
+      case "Completed": return <><h3 className="m-0 text-base font-bold">Support completed</h3><p className="m-0 mt-1 text-sm text-[#555a68]">Your arrangement and activity history remain available.</p>
+        <div className="mt-3">{reviewed ? <span className="pd-badge pd-badge-green">Private feedback saved</span> : <button type="button" className="pd-btn" onClick={() => { setNote(""); setRating("5"); setDialog("feedback"); }}>Leave private feedback</button>}</div></>;
+      default: return <p className="m-0 text-sm">{STATUS_HELP[stage]}</p>;
+    }
+  })();
+
+  return (
+    <div className="ws-page pt-6">
+      <p className="m-0 mb-3 text-xs text-[#9095a0]">Participant / Request detail</p>
+      <div className="pd-page-head">
+        <div><h1>{job.title}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">{job.id.slice(0, 8).toUpperCase()} · {job.suburb}</p></div>
+        <Link href="/jobs/my" className="pd-btn">Back to requests</Link>
+      </div>
+      {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
+      {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <div className="mb-2 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} /><span className={`pd-badge ${stage === "Completed" ? "pd-badge-green" : "pd-badge-routine"}`}>{stage}</span></div>
+      <p className="m-0 mb-3 text-sm text-[#555a68]">{STATUS_HELP[stage] ?? "Review the current arrangement."}</p>
+      <div className="mb-5 flex flex-wrap gap-1.5">{STAGES.map((s, i) => (
+        <span key={s} className={`rounded-full border px-2.5 py-1 text-xs ${s === stage ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < STAGES.indexOf(stage) ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>
+      ))}</div>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div>
+          <Panel title="Next action"><div className="p-5">{next}</div></Panel>
+          <Panel title="Request details"><div className="px-5 py-2">
+            <Row k="Person" v={str(job.responsePreferences?.whoNeedsSupport) || job.forParticipant?.name || job.postedBy.name} />
+            <Row k="Service" v={service} />
+            <Row k="Preferred start" v={date(job.scheduledStartAt)} />
+            <Row k="Latest acceptable arrival" v={str(job.responsePreferences?.latestAcceptableArrivalAt) ? date(str(job.responsePreferences?.latestAcceptableArrivalAt)) : "Exact start required"} />
+            <Row k="Finish" v={date(job.scheduledEndAt)} />
+            <Row k="Tasks" v={job.description || "—"} />
+            <Row k="Essential requirements" v={req.join(", ") || "Review task suitability"} />
+            <Row k="Safety summary" v={job.riskSafetyNotes || "No additional safety information recorded"} />
+            <Row k="Private location" v={job.addressLine || "—"} />
+            <Row k="Funding" v={FUNDING[job.fundingType ?? ""] ?? "—"} />
+            <Row k="Proposed rate" v={job.budgetPerHour ? `${money(job.budgetPerHour)}/hr` : "—"} />
+          </div></Panel>
+
+          {live.length > 0 && (
+            <Panel title="Responses & connections">
+              {live.map((a) => {
+                const isSelected = job.selectedApplicant?.id === a.applicantUserId;
+                const name = a.applicant.providerProfile?.businessName || a.applicant.name;
+                const isProvider = a.applicantRole === "PROVIDER";
+                return (
+                  <div key={a.id} className="border-b border-[#eef0f4] p-5 last:border-0">
+                    <span className="pd-badge pd-badge-green">{isSelected ? (isProvider ? "Selected Provider" : "Selected worker") : "Connected"}</span>
+                    <h3 className="m-0 mt-2 text-base font-bold text-[#17181d]">{name}</h3>
+                    {a.introduction && <p className="m-0 mt-1 text-sm text-[#555a68]">{a.introduction}</p>}
+                    <Row k="Proposed arrival" v={str(a.applicationData?.earliestArrivalAt) ? date(str(a.applicationData?.earliestArrivalAt)) : date(job.scheduledStartAt)} />
+                    <Row k="Proposed rate" v={a.proposedRate ? `${money(a.proposedRate)}/hr` : job.budgetPerHour ? `${money(job.budgetPerHour)}/hr` : "—"} />
+                    <p className="m-0 mt-2 text-xs text-[#69707e]">{str(a.applicationData?.terms) || "Discuss agreed prerequisites before confirmation."}</p>
+                    {stage === "Responses received" && (
+                      <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy}
+                        onClick={() => run(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {}), isProvider ? "Offer sent to the Provider." : "Offer sent to the support worker.")}>
+                        {isProvider ? "Agree & select Provider" : "Agree & select worker"}</button>
+                    )}
+                  </div>
+                );
+              })}
+            </Panel>
+          )}
+
+          {completion && (
+            <Panel title="Completion report"><div className="p-5">
+              <p className="m-0 text-sm text-[#17181d]">{completionNote || "Completion reported."}</p>
+              <p className="m-0 mt-1 text-xs text-[#69707e]">Reported {date(str(completion.submittedAt))}</p>
+            </div></Panel>
+          )}
+
+          {live.length > 0 && (
+            <Panel title="Request messages">
+              <div className="max-h-[360px] space-y-2 overflow-y-auto p-5">
+                {messages.length === 0 ? <p className="m-0 text-sm text-[#69707e]">No messages yet. This conversation stays linked to the request.</p> : messages.map((m) => (
+                  <div key={m.id} className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.senderId === user?.id ? "ml-auto bg-[#fff0f5]" : "bg-[#f5f6f9]"}`}>
+                    {m.body}<small className="mt-1 block text-[11px] text-[#69707e]">{m.senderName} · {date(m.createdAt)}</small>
+                  </div>
+                ))}
+              </div>
+              <form className="flex gap-2 border-t border-[#eef0f4] p-4" onSubmit={(e) => {
+                e.preventDefault(); const body = draftMessage.trim(); if (!body) return;
+                void run(async () => { await api.post(`/jobs/${id}/messages`, { body }); setDraftMessage(""); }, "Message sent.");
+              }}>
+                <input className="h-10 flex-1 rounded-lg border border-[#e4e6ed] px-3 text-sm" aria-label="Request message" placeholder="Write a message about this request" required maxLength={1200} value={draftMessage} onChange={(e) => setDraftMessage(e.target.value)} />
+                <button className="pd-btn pd-btn-primary" disabled={busy}>Send</button>
+              </form>
+            </Panel>
+          )}
+
+          {["Open", "Responses received"].includes(stage) && (
+            <Panel title="Approach a professional"><div className="p-5"><button type="button" className="pd-btn pd-btn-primary" onClick={openDirect}>Send direct offer</button></div></Panel>
+          )}
+        </div>
+
+        <div>
+          <Panel title="Activity timeline">
+            <div className="space-y-3 p-5">{[...events].reverse().map((e, i) => (
+              <div key={i} className="border-l-2 border-[#f3c1d3] pl-3 text-sm text-[#17181d]">{ACTIVITY[e.type] ?? e.type}{e.name ? ` · ${e.name}` : ""}<small className="block text-xs text-[#69707e]">{date(e.at)}</small></div>
+            ))}{events.length === 0 && <p className="m-0 text-sm text-[#69707e]">No activity yet.</p>}</div>
+          </Panel>
+          <Panel title="Important distinctions"><div className="space-y-2 p-5 text-sm text-[#555a68]">
+            <p className="m-0"><strong className="text-[#17181d]">Connected:</strong> you can discuss the request.</p>
+            <p className="m-0"><strong className="text-[#17181d]">Selected:</strong> the Provider proposal is preferred.</p>
+            <p className="m-0"><strong className="text-[#17181d]">Confirmed:</strong> required agreement, checks and either employee rostering authority or the independent worker’s acceptance are recorded.</p>
+            <p className="m-0"><strong className="text-[#17181d]">Completed:</strong> delivery was reported and reviewed.</p>
+          </div></Panel>
+          {!["Completed", "Cancelled"].includes(stage) && (
+            <Panel title="Changes & cancellation"><div className="p-5">
+              <p className="m-0 mb-3 text-sm text-[#555a68]">Do not silently change an agreed worker or schedule. Discuss a change, or cancel with a recorded reason.</p>
+              <button type="button" className="pd-btn pd-btn-sm" style={{ color: "#da2950", borderColor: "#da2950" }} onClick={() => { setNote(""); setDialog("cancel"); }}>Cancel arrangement</button>
+            </div></Panel>
+          )}
+        </div>
+      </div>
+
+      {(dialog === "question" || dialog === "cancel") && (
+        <Dialog title={dialog === "question" ? "Question the completion report" : "Cancel this arrangement"} onClose={() => setDialog(null)}>
+          <label className="pd-form-field">{dialog === "question" ? "What needs review?" : "Cancellation reason"} *<textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !note.trim()} onClick={() => dialog === "question"
+            ? run(() => api.patch(`/jobs/${id}/question-completion`, { note: note.trim() }), "Issue recorded. Completion remains awaiting review.")
+            : run(() => api.patch(`/jobs/${id}/cancel`, { reasonCategory: "OTHER", reason: note.trim().slice(0, 500) }), "Arrangement cancelled. Its history remains available.")}>
+            {dialog === "question" ? "Save issue" : "Save cancellation"}</button>
+        </Dialog>
+      )}
+      {dialog === "feedback" && (
+        <Dialog title="Private feedback" onClose={() => setDialog(null)}>
+          <label className="pd-form-field">Rating<select value={rating} onChange={(e) => setRating(e.target.value)}>{["5", "4", "3", "2", "1"].map((r) => <option key={r}>{r}</option>)}</select></label>
+          <label className="pd-form-field">Optional private feedback<textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <p className="pd-info-banner">Stored privately. Nothing is automatically published.</p>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => api.post(`/jobs/${id}/reviews`, { rating: Number(rating), privateConcern: note.trim() || undefined }), "Private feedback saved.")}>Save feedback</button>
+        </Dialog>
+      )}
+      {dialog === "direct" && (
+        <Dialog title="Send direct offer" onClose={() => setDialog(null)}>
+          <label className="pd-form-field">Professional
+            <select value={target} onChange={(e) => setTarget(e.target.value)}>
+              <option value="">{candidates === null ? "Loading…" : candidates.length ? "Choose a professional" : "No suitable professionals found"}</option>
+              {(candidates ?? []).map((c) => <option key={c.userId} value={c.userId}>{(c.kind === "PROVIDER" ? c.businessName || c.user.name : c.user.name)} · {c.kind === "PROVIDER" ? "Provider" : "Support Worker"}</option>)}
+            </select>
+          </label>
+          <label className="pd-checkline"><input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />I have reviewed suitability, agreed terms and necessary safety information and want to send this offer.</label>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !target || !approved} onClick={() => run(() => api.post(`/jobs/${id}/direct-offer`, { userId: target }), "Direct offer sent.")}>Send direct offer</button>
+        </Dialog>
+      )}
+    </div>
+  );
+}

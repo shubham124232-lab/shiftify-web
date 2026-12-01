@@ -38,6 +38,14 @@ function urgencyFor(start: string): "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTIN
   return "ROUTINE";
 }
 const label = (list: [string, string][], v: string) => list.find(([k]) => k === v)?.[1] ?? v;
+const toLocal = (iso?: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : "");
+
+interface SavedJob {
+  id: string; status: string; title: string; category: string; description: string | null; riskSafetyNotes?: string | null;
+  fundingType?: string | null; budgetPerHour?: number | string | null; participantPostedAs?: string | null; isRecurring?: boolean;
+  scheduledStartAt: string; scheduledEndAt: string | null; suburb: string; state: string; addressLine?: string | null;
+  workerPreferences?: Record<string, unknown> | null; responsePreferences?: Record<string, unknown> | null;
+}
 const when = (v: string) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
 
 export function ParticipantPostWizard() {
@@ -52,6 +60,36 @@ export function ParticipantPostWizard() {
     start: "", end: "", recurrence: "ONE_OFF", latestArrival: "", suburb: "", state: "", privateAddress: "", authority: false,
   });
   const up = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setError(null); };
+  // Participant demo: "Continue draft" reopens this wizard with the saved answers; "Book again / Repost" copies a past
+  // request with start, finish, latest arrival, authority and private location cleared.
+  const [draftId, setDraftId] = useState<string | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const source = q.get("draft") ?? q.get("repost");
+    if (!source) return;
+    const isDraft = q.has("draft");
+    api.get<{ job: SavedJob }>(`/jobs/${source}`).then(({ job }) => {
+      if (isDraft && job.status !== "DRAFT") return;
+      if (isDraft) setDraftId(job.id);
+      const prefs = job.responsePreferences ?? {};
+      const reqs = Array.isArray(job.workerPreferences?.requirements) ? (job.workerPreferences!.requirements as string[]) : [];
+      setD((x) => ({
+        ...x,
+        person: typeof prefs.whoNeedsSupport === "string" ? prefs.whoNeedsSupport : x.person,
+        acting: job.participantPostedAs === "AUTHORISED_REPRESENTATIVE" ? "AUTHORISED_REPRESENTATIVE" : "SELF",
+        title: job.title, service: SERVICES.some(([k]) => k === job.category) ? job.category : "OTHER",
+        tasks: job.description ?? "", safety: job.riskSafetyNotes ?? "",
+        funding: FUNDING.some(([k]) => k === job.fundingType) ? job.fundingType! : x.funding,
+        rate: job.budgetPerHour != null ? String(Number(job.budgetPerHour)) : "", requirements: reqs,
+        recurrence: job.isRecurring ? "WEEKLY" : "ONE_OFF", suburb: job.suburb, state: job.state,
+        ...(isDraft ? {
+          start: toLocal(job.scheduledStartAt), end: toLocal(job.scheduledEndAt),
+          latestArrival: toLocal(typeof prefs.latestAcceptableArrivalAt === "string" ? prefs.latestAcceptableArrivalAt : null),
+          privateAddress: job.addressLine ?? "",
+        } : { start: "", end: "", latestArrival: "", privateAddress: "", authority: false }),
+      }));
+    }).catch(() => {});
+  }, []);
 
   // Prefill from the participant's own profile.
   useEffect(() => {
@@ -99,8 +137,7 @@ export function ParticipantPostWizard() {
     const start = new Date(d.start);
     const end = new Date(d.end);
     try {
-      const r = await api.post<{ job: { id: string } }>("/jobs", {
-        ...(requestId.current ? { clientRequestId: requestId.current } : {}),
+      const body = {
         title: d.title.trim(),
         description: d.tasks.trim() || undefined,
         category: d.service,
@@ -123,9 +160,17 @@ export function ParticipantPostWizard() {
           whoNeedsSupport: d.person.trim(),
           ...(d.latestArrival ? { latestAcceptableArrivalAt: new Date(d.latestArrival).toISOString() } : {}),
         },
-        asDraft,
-      });
-      router.push(asDraft ? "/participant/drafts" : `/jobs/${r.job.id}`);
+      };
+      let jobId: string;
+      if (draftId) {
+        await api.patch(`/jobs/${draftId}`, body);
+        if (!asDraft) await api.patch(`/jobs/${draftId}/publish`, { authorityConfirmed: true });
+        jobId = draftId;
+      } else {
+        const r = await api.post<{ job: { id: string } }>("/jobs", { ...(requestId.current ? { clientRequestId: requestId.current } : {}), ...body, asDraft });
+        jobId = r.job.id;
+      }
+      router.push(asDraft ? "/participant/drafts" : `/jobs/${jobId}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save this request.");
       setBusy(false);

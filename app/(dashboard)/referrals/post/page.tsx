@@ -181,7 +181,7 @@ export default function PostReferralPage() {
     setBusy(true); setMsg(null);
     try {
       const r = await api.post<{ job: { id: string } }>("/pm/referral", payload(asDraft));
-      router.push(asDraft ? "/referrals" : `/jobs/${r.job.id}`);
+      router.push(asDraft ? "/referrals" : `/pm/referrals/${r.job.id}`);
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not save the referral" }); setBusy(false); }
   }
 

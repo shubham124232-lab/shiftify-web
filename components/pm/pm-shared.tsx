@@ -35,7 +35,7 @@ export interface PmResponse {
 export interface PmReferral {
   id: string; title: string; status: string; urgency: string; category: string; suburb: string; state: string; scheduledStartAt: string;
   visibilityTarget: string | null; createdAt: string; isRecurring: boolean; applicationDeadlineAt: string | null; forParticipantUserId: string;
-  participantShort: string | null; responses: number; newResponses: number; display: string; paused: boolean;
+  participantShort: string | null; responses: number; newResponses: number; display: string; paused: boolean; closedReasonCategory?: string | null;
 }
 
 export const STAGE_LABEL: Record<string, string> = {

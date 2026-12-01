@@ -129,16 +129,16 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
       area("dashboard", "My Dashboard", "/dashboard/plan-manager", ["/dashboard/plan-manager"]),
       area("shiftboard", "Live Shiftboard", "/live-dashboard", ["/live-dashboard"]),
       area("cases", "Participant Cases", "/pm/cases", ["/pm/cases"]),
-      area("referrals", "Referrals", "/referrals", ["/referrals", "/pm/responses", "/pm/gaps"], [
+      area("referrals", "Referrals", "/referrals", ["/referrals", "/pm/referrals", "/pm/responses", "/pm/gaps"], [
         { label: "Active referrals", href: "/referrals" },
         { label: "Service gaps", href: "/pm/gaps" },
-        { label: "Provider responses", href: "/pm/responses" },
+        { label: "Responses", href: "/pm/responses" },
         { label: "Post referral", href: "/referrals/post" },
       ]),
-      area("connections", "Connections", "/pm/handoffs", ["/pm/handoffs", "/connections"], [
-        // Plan Manager demo: the checklist is completed on each connection. "Participant links" is not in the demo;
-        // its page still works at /connections but has no tab.
+      area("connections", "Connections", "/pm/handoffs", ["/pm/handoffs", "/pm/checklist", "/connections"], [
+        // Plan Manager demo tabs. "Participant links" is not in the demo; its page still works at /connections but has no tab.
         { label: "Connections", href: "/pm/handoffs" },
+        { label: "Post-connection checklist", href: "/pm/checklist" },
       ]),
       area("network", "Professional Network", "/workers/available", ["/workers/available", "/saved-professionals", "/load-board", "/jobs/alerts"], [
         { label: "Find professionals", href: "/workers/available" },

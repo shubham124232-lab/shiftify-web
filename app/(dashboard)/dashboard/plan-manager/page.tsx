@@ -94,7 +94,7 @@ export default function PlanManagerDashboard() {
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
                     <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
                     <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
-                  <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
+                  <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
               ))}</div>
         )}
@@ -112,7 +112,7 @@ export default function PlanManagerDashboard() {
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
                     <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
                     <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
-                  <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
+                  <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
               ))}
                 {inProgress.map((h) => (
@@ -136,7 +136,7 @@ export default function PlanManagerDashboard() {
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
                     <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
                     <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
-                  <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
+                  <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
               ))}</div>
             )}
@@ -173,7 +173,7 @@ export default function PlanManagerDashboard() {
               <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{upcoming.slice(0, 4).map((f) => (
                 <li key={f.jobId} className="flex items-center justify-between gap-3 px-5 py-3">
                   <div><strong className="block text-sm text-[#17181d]">{f.title}</strong><span className="text-xs text-[#69707e]">{new Date(f.followUpAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
-                  <Link href={`/referrals?record=${f.jobId}`} className="pd-btn pd-btn-sm">Open</Link>
+                  <Link href={`/pm/referrals/${f.jobId}`} className="pd-btn pd-btn-sm">Open</Link>
                 </li>
               ))}</ul>
             )}

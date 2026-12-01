@@ -165,7 +165,7 @@ export default function PmCasePage() {
                     <div className="pd-row-meta"><span>{c.preferredName || data.participant.name} · {r.suburb} · {fmt(r.scheduledStartAt)}</span></div>
                     <div className="pd-row-meta"><span>{r._count.applications} response{r._count.applications === 1 ? "" : "s"} · {r.category}</span></div>
                   </div>
-                  <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className={`pd-btn pd-btn-sm${r.status === "DRAFT" ? " pd-btn-primary" : ""}`}>{r.status === "DRAFT" ? "Continue draft" : "Manage"}</Link></div>
+                  <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className={`pd-btn pd-btn-sm${r.status === "DRAFT" ? " pd-btn-primary" : ""}`}>{r.status === "DRAFT" ? "Continue draft" : "Manage"}</Link></div>
                 </article>
               ))}</div>
             )}

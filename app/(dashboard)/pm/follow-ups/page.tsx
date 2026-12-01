@@ -46,7 +46,7 @@ export default function PmFollowUpsPage() {
                 <article key={d.toISOString()} className="pd-request-row">
                   <div><div className="pd-row-title"><strong>{fmt(d, { weekday: "long", day: "numeric", month: "short" })}</strong></div>
                     <div className="pd-row-meta">{list.length === 0 ? <span>No follow-ups</span> : list.map((f) => (
-                      <Link key={f.jobId} href={`/referrals?record=${f.jobId}`}>{f.title} · {new Date(f.followUpAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</Link>
+                      <Link key={f.jobId} href={`/pm/referrals/${f.jobId}`}>{f.title} · {new Date(f.followUpAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</Link>
                     ))}</div></div>
                 </article>
               );

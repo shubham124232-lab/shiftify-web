@@ -225,8 +225,15 @@ export default function ProviderDashboardPage() {
         <ModalShell title="Why this suggestion" onClose={() => setWhyJob(null)}>
           <div className="pd-modal-body">
             <h3 className="m-0 text-base font-semibold">{whyJob.title}</h3>
-            <p className="pd-card-body">Matches your {categoryLabel(whyJob.category).toLowerCase()} service</p>
-            <p className="pd-card-body">Suggestions use the services on your live listings. This is not a probability of successful support. Verify requirements before responding.</p>
+            <ul className="pd-card-body" style={{ paddingLeft: 18, margin: 0 }}>
+              {/* Only the service match is checked today; the other lines say what suggestions consider, not a claim about this request. */}
+              <li>Service: matches your {categoryLabel(whyJob.category).toLowerCase()} service line.</li>
+              <li>Area: suggestions consider your service area ({whyJob.suburb}).</li>
+              <li>Capacity: suggestions consider your open capacity listings.</li>
+              <li>History: suggestions consider requests similar to ones you have posted or answered.</li>
+              <li>Ranking: ordered by timing and fit. Paid promotion does not change this list.</li>
+            </ul>
+            <p className="pd-card-body">This is not a probability of successful support. Verify requirements before responding.</p>
           </div>
           <div className="pd-modal-foot">
             <Button variant="outline" onClick={() => setWhyJob(null)}>Close</Button>

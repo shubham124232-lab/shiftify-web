@@ -123,9 +123,10 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     checks: { label: "Worker Documents", href: "/worker-checks" },
     footer: "Authorised referrals and connections. Service agreements and payments stay with the parties.",
     menu: [
-      { href: "/profile", label: "Organisation profile" },
-      { href: "/documents", label: "Documents & templates" },
-      { href: "/subscription", label: "Subscription & billing" },
+      { href: "/profile", label: "My profile" },
+      { href: "/pm/templates", label: "Documents and templates" },
+      { href: "/subscription", label: "Membership and billing" },
+      { href: "/pm/team", label: "Organisation and team" },
       { href: "/settings", label: "Settings" },
       { href: "/provider/help", label: "Help & Tickets" },
     ],
@@ -140,23 +141,25 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
         { label: "Post referral", href: "/referrals/post" },
       ]),
       area("connections", "Connections", "/pm/handoffs", ["/pm/handoffs", "/connections"], [
+        // Plan Manager demo: the checklist is completed on each connection. "Participant links" is not in the demo;
+        // its page still works at /connections but has no tab.
         { label: "Connections", href: "/pm/handoffs" },
-        { label: "Participant links", href: "/connections" },
       ]),
       area("network", "Professional Network", "/workers/available", ["/workers/available", "/saved-professionals", "/load-board", "/jobs/alerts"], [
-        { label: "Find providers & workers", href: "/workers/available" },
+        { label: "Find professionals", href: "/workers/available" },
         { label: "Saved network", href: "/saved-professionals" },
-        { label: "Browse requests", href: "/load-board" },
+        { label: "Shared requests", href: "/load-board" },
         { label: "Saved searches", href: "/jobs/alerts" },
       ]),
-      area("calendar", "Follow-up Calendar", "/calendar", ["/calendar"]),
+      area("calendar", "Follow-up Calendar", "/pm/follow-ups", ["/pm/follow-ups", "/calendar"]),
       area("messages", "Messages", "/messages", ["/messages"]),
-      area("organisation", "Organisation", "/profile", ["/profile", "/documents", "/reports"], [
+      area("organisation", "Organisation", "/profile", ["/profile", "/pm/team", "/pm/templates", "/pm/report", "/documents", "/reports"], [
         { label: "Organisation profile", href: "/profile" },
-        { label: "Documents & templates", href: "/documents" },
-        { label: "Reports", href: "/reports" },
+        { label: "Team & access", href: "/pm/team" },
+        { label: "Documents & templates", href: "/pm/templates" },
+        { label: "Reports", href: "/pm/report" },
       ], true),
-      area("billing", "Subscription & billing", "/subscription", ["/subscription", "/payment"], [], true),
+      area("billing", "Membership", "/subscription", ["/subscription", "/payment"], [], true),
       area("settings", "Help & Settings", "/settings", ["/settings", "/notifications", "/help-safety", "/provider/help"], [
         { label: "Settings", href: "/settings" },
         { label: "Notifications", href: "/notifications" },

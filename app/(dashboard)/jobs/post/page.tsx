@@ -66,7 +66,8 @@ function ProviderPostExtras({ children, onContinue }: { children?: React.ReactNo
     ])
       .then(([r, cap]) => setAllowance(cap.capacity ? null : r.allowance))
       .catch(() => setAllowance(null));
-    api.get<{ jobs: (DraftJob & { status: string })[] }>("/jobs/my")
+    // Ask only for drafts: the full list is slow on large accounts and left this panel on "Loading…".
+    api.get<{ jobs: (DraftJob & { status: string })[] }>("/jobs/my?status=DRAFT")
       .then((r) => setDrafts((r.jobs ?? []).filter((j) => j.status === "DRAFT")))
       .catch(() => setDrafts([]));
   }, []);

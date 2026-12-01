@@ -108,7 +108,12 @@ export default function PmHandoffsPage() {
               <label className="pd-checkline"><input type="checkbox" checked={!!ready.documentsReviewed} onChange={(e) => setReady({ ...ready, documentsReviewed: e.target.checked })} />Administration documents reviewed</label>
               <label className="pd-form-field">External agreement
                 <select value={ready.agreement ?? ""} onChange={(e) => setReady({ ...ready, agreement: e.target.value || null })}>
-                  <option value="">Not arranged yet</option><option value="ARRANGED">External agreement arranged</option><option value="DISCOVERY_EXCEPTION">Valid discovery exception</option>
+                  <option value="">Not requested</option>
+                  {[["REQUESTED", "Requested"], ["SENT_TO_PARTICIPANT", "Sent to participant"], ["AWAITING_SIGNATURE", "Awaiting signature"], ["ARRANGED", "External agreement arranged"], ["DISCOVERY_EXCEPTION", "Valid discovery exception"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select></label>
+              <label className="pd-form-field">Billing readiness
+                <select value={ready.billingStatus ?? ""} onChange={(e) => setReady({ ...ready, billingStatus: e.target.value || null })}>
+                  <option value="">Not confirmed</option><option value="CONTACT_REQUESTED">Contact requested</option><option value="CONFIRMED">Confirmed directly</option>
                 </select></label>
               <div className="grid gap-x-4 sm:grid-cols-2">
                 <label className="pd-form-field">Billing route<input value={ready.billingRoute ?? ""} onChange={(e) => setReady({ ...ready, billingRoute: e.target.value })} placeholder="e.g. Plan-managed invoices to us" /></label>

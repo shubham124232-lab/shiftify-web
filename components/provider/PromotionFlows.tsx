@@ -143,7 +143,7 @@ export function PlatinumSponsorshipFlow({ businessName, onClose, onDone }: { bus
       </div>
       <div className="pd-modal-body space-y-4">
         <div><h3 className="m-0 text-xl font-bold text-slate-900">{titles[step]}</h3>
-          <p className="m-0 mt-1 text-sm text-slate-500">{step === 0 ? "Active paid subscription and verified Provider profile required." : step === 1 ? "Three labelled sponsored positions per defined market inventory." : "Prices use the approved multi-month discount; no further annual discount."}</p></div>
+          <p className="m-0 mt-1 text-sm text-slate-500">{step === 0 ? "An active paid plan and verified profile are required." : step === 1 ? "Three labelled sponsored positions per defined market inventory." : "Prices use the approved multi-month discount; no further annual discount."}</p></div>
 
         {step === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">

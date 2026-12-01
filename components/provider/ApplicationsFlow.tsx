@@ -549,15 +549,20 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             {live.slice(0, 4).map((a) => (
               <div key={a.id} className="rounded-2xl border border-slate-200 p-5">
                 <p className="m-0 text-base font-extrabold text-slate-900">{a.applicant.name}</p>
+                {/* Provider demo: each requirement shows Matched or Missing, plus the applicant's earliest arrival. */}
                 <dl className="m-0 mt-3 divide-y divide-slate-100 text-sm">
-                  {[
-                    ["Availability", a.availabilityType ? a.availabilityType.replace(/_/g, " ").toLowerCase() : "Not provided"],
-                    ["Rate", rateOf(a) ?? "Not provided"],
-                    ["Documents", documentsOf(a)],
-                    ["Services", servicesOf(a).map((s) => s.replace(/_/g, " ")).join(", ") || "Not provided"],
-                  ].map(([k, v]) => (
-                    <div key={k} className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">{k}</dt><dd className="m-0 font-semibold text-slate-900">{v}</dd></div>
+                  {([
+                    [categoryLabel(job.category), servicesOf(a).includes(job.category)],
+                    ["Documents submitted", (a.applicant.documents?.length ?? 0) > 0],
+                    ["Availability confirmed", !!a.availabilityType],
+                    ["Rate provided", !!rateOf(a)],
+                  ] as [string, boolean][]).map(([k, ok]) => (
+                    <div key={k} className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">{k}</dt>
+                      <dd className={cn("m-0 font-semibold", ok ? "text-emerald-700" : "text-red-600")}>{ok ? "Matched" : "Missing"}</dd></div>
                   ))}
+                  <div className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">Earliest arrival</dt>
+                    <dd className="m-0 font-semibold text-slate-900">{typeof a.applicationData?.earliestArrivalAt === "string" ? new Date(a.applicationData.earliestArrivalAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : "Not provided"}</dd></div>
+                  <div className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">Rate</dt><dd className="m-0 font-semibold text-slate-900">{rateOf(a) ?? "Not provided"}</dd></div>
                 </dl>
                 <Button size="sm" className="mt-3" onClick={() => openOffer(a)}>Send offer</Button>
               </div>

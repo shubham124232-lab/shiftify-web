@@ -19,12 +19,14 @@ export default function PlanManagerDashboard() {
   const [sub, setSub] = useState<{ status?: string; plan?: { name?: string }; expiresAt?: string | null; cancelledAt?: string | null } | null | undefined>(undefined);
   const [tier, setTier] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [followUps, setFollowUps] = useState<{ jobId: string; title: string; followUpAt: string }[] | null>(null);
 
   useEffect(() => {
     const fail = (e: unknown) => setError(e instanceof Error ? e.message : "Some dashboard data could not load");
     api.get<{ cases: PmCaseRow[] }>("/pm/cases").then((r) => setCases(r.cases ?? [])).catch((e) => { fail(e); setCases([]); });
     api.get<{ referrals: PmReferral[] }>("/pm/workspace/referrals").then((r) => setRefs(r.referrals ?? [])).catch((e) => { fail(e); setRefs([]); });
     api.get<{ responses: PmResponse[] }>("/pm/workspace/responses").then((r) => setResps(r.responses ?? [])).catch(() => setResps([]));
+    api.get<{ followUps: { jobId: string; title: string; followUpAt: string }[] }>("/pm/workspace/follow-ups").then((r) => setFollowUps(r.followUps ?? [])).catch(() => setFollowUps([]));
     api.get<{ subscription: typeof sub }>("/subscriptions/me").then((r) => setSub(r.subscription ?? null)).catch(() => setSub(null));
   }, []);
 
@@ -46,7 +48,7 @@ export default function PlanManagerDashboard() {
     { n: cases === null ? null : activeCases, label: "Active cases", note: "Approved participant access", icon: FolderOpen, href: "/pm/cases" },
     { n: refs === null ? null : open.length, label: "Open referrals", note: "Provider options in progress", icon: ClipboardList, href: "/referrals" },
     { n: resps === null ? null : newResponses, label: "New responses", note: "Ready for review", icon: Inbox, href: "/pm/responses" },
-    { n: resps === null ? null : readiness.length, label: "Checklist to finish", note: "Post-connection follow-ups", icon: ShieldCheck, href: "/pm/handoffs" },
+    { n: resps === null ? null : readiness.length, label: "Pending readiness", note: "Post-connection checklist", icon: ShieldCheck, href: "/pm/handoffs" },
   ];
 
   return (
@@ -96,6 +98,22 @@ export default function PlanManagerDashboard() {
             {attention.length === 0 ? <div className="pd-quiet-empty">Nothing needs attention right now.</div> : (
               <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{attention.map((a) => (
                 <li key={a.key + a.text} className="px-5 py-3"><Link href={a.href} className="block"><strong className="block text-sm text-[#17181d]">{a.text}</strong><span className="text-xs text-[#69707e]">{a.sub}</span></Link></li>
+              ))}</ul>
+            )}
+          </section>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Recent responses</h2><Link href="/pm/responses" className="text-sm font-semibold text-[#c91355]">Responses</Link></div>
+            {resps === null ? <div className="pd-quiet-empty">Loading…</div> : resps.length === 0 ? <div className="pd-quiet-empty">No responses yet.</div> : (
+              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{[...resps].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 2).map((r) => (
+                <li key={r.id} className="px-5 py-3"><Link href={`/pm/responses?referral=${r.referral.id}`} className="block"><strong className="block text-sm text-[#17181d]">{r.professional.name}</strong><span className="text-xs text-[#69707e]">{r.referral.title}</span></Link></li>
+              ))}</ul>
+            )}
+          </section>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Upcoming follow-ups</h2><Link href="/pm/follow-ups" className="text-sm font-semibold text-[#c91355]">Calendar</Link></div>
+            {followUps === null ? <div className="pd-quiet-empty">Loading…</div> : followUps.filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000)).length === 0 ? <div className="pd-quiet-empty">No follow-ups scheduled.</div> : (
+              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{followUps.filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000)).slice(0, 4).map((f) => (
+                <li key={f.jobId} className="px-5 py-3"><Link href={`/referrals?record=${f.jobId}`} className="block"><strong className="block text-sm text-[#17181d]">{f.title}</strong><span className="text-xs text-[#69707e]">{new Date(f.followUpAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span></Link></li>
               ))}</ul>
             )}
           </section>

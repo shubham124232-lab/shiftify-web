@@ -8,17 +8,17 @@ import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TierBadge } from "@/components/provider/timing";
-import { CaseFields, Notice, PERMISSION_STATUS, STAGE_LABEL, permLabel, type CaseForm, type PmResponse } from "@/components/pm/pm-shared";
+import { CASE_FILE_TYPES, CaseFields, Notice, PERMISSION_STATUS, STAGE_LABEL, permLabel, type CaseDetails, type CaseForm, type PmResponse } from "@/components/pm/pm-shared";
 
 interface CaseData {
   case: { id: string; preferredName: string | null; area: string | null; fundingRoute: string | null; authorisingRole: string | null; authorisingPerson: string | null;
     sourcingAuthority: boolean; requestedPermissions: string[]; approvedPermissions: string[]; permissionStatus: string; approvedAt: string | null;
-    notes: { id: string; text: string; at: string }[]; files: { id: string; name: string; at: string }[]; archivedAt: string | null };
+    notes: { id: string; text: string; at: string }[]; files: { id: string; name: string; type?: string; at: string }[]; archivedAt: string | null; details?: CaseDetails | null };
   participant: { id: string; name: string; suburb: string | null };
   referrals: { id: string; title: string; status: string; urgency: string; scheduledStartAt: string; visibilityTarget: string | null; _count: { applications: number } }[];
 }
 
-const TABS = ["Overview", "Referrals", "Connections", "Private notes", "File records", "Permissions"] as const;
+const TABS = ["Overview", "Referrals", "Connections", "Notes", "Files", "Permissions"] as const;
 
 export default function PmCasePage() {
   const { participantId } = useParams<{ participantId: string }>();
@@ -28,6 +28,7 @@ export default function PmCasePage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [note, setNote] = useState("");
   const [file, setFile] = useState("");
+  const [fileType, setFileType] = useState(CASE_FILE_TYPES[0]);
   const [form, setForm] = useState<CaseForm | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -36,7 +37,7 @@ export default function PmCasePage() {
       const d = await api.get<CaseData>(`/pm/cases/${participantId}`);
       setData(d);
       setForm({ preferredName: d.case.preferredName ?? "", area: d.case.area ?? "", fundingRoute: d.case.fundingRoute ?? "Plan-managed", authorisingRole: d.case.authorisingRole ?? "Participant",
-        authorisingPerson: d.case.authorisingPerson ?? "", sourcingAuthority: d.case.sourcingAuthority, permissions: d.case.requestedPermissions });
+        authorisingPerson: d.case.authorisingPerson ?? "", sourcingAuthority: d.case.sourcingAuthority, permissions: d.case.requestedPermissions, details: d.case.details ?? {} });
       if (d.case.permissionStatus === "APPROVED") {
         const h = await api.get<{ handoffs: PmResponse[] }>("/pm/workspace/handoffs");
         setHandoffs((h.handoffs ?? []).filter((x) => x.referral.forParticipantUserId === participantId));
@@ -75,12 +76,16 @@ export default function PmCasePage() {
         {tab === "Overview" && (
           <section className="pd-panel pd-panel-pad">
             <dl className="m-0 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-              {[["Preferred name", approved ? c.preferredName : "Hidden until approved"], ["Area", c.area], ["Funding route", approved ? c.fundingRoute : "Hidden until approved"],
-                ["Authorising role", c.authorisingRole], ["Authorising person", c.authorisingPerson || "The participant"], ["Sourcing authority", c.sourcingAuthority ? "Explicitly recorded" : "Not recorded"],
-                ["Approved", c.approvedAt ? new Date(c.approvedAt).toLocaleDateString("en-AU") : "—"], ["Open referrals", String(data.referrals.filter((r) => r.status === "OPEN").length)]].map(([k, v]) => (
+              {[["Preferred name", approved ? c.preferredName : "Hidden until approved"], ["Suburb", c.area], ["Postcode", c.details?.postcode], ["Age group", c.details?.ageGroup],
+                ["Funding route", approved ? c.fundingRoute : "Hidden until approved"], ["Authority provided by", c.authorisingRole], ["Authorising person", c.authorisingPerson || "The participant"],
+                ["Coordinator / support contact", [c.details?.coordinatorName, c.details?.coordinatorEmail].filter(Boolean).join(" · ")], ["Private billing contact", c.details?.billingContact],
+                ["Service sourcing needs", c.details?.serviceNeeds], ["Participant preferences", c.details?.preferences], ["Approved support summary", c.details?.supportSummary],
+                ["Sourcing authority", c.sourcingAuthority ? "Explicitly recorded" : "Not recorded"], ["Approved", c.approvedAt ? new Date(c.approvedAt).toLocaleDateString("en-AU") : "—"],
+                ["Open referrals", String(data.referrals.filter((r) => r.status === "OPEN").length)]].map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-[#69707e]">{k}</dt><dd className="m-0 font-semibold text-[#17181d]">{v || "—"}</dd></div>
               ))}
             </dl>
+            {approved && <button type="button" className="pd-btn mt-5" onClick={() => setTab("Permissions")}>Update case</button>}
             <p className="m-0 mt-5 text-xs text-[#69707e]">Plan Managers relay participant or coordinator-approved information and don&apos;t create clinical assessments.</p>
           </section>
         )}
@@ -115,7 +120,7 @@ export default function PmCasePage() {
           </section>
         ) : locked)}
 
-        {tab === "Private notes" && (approved ? (
+        {tab === "Notes" && (approved ? (
           <section className="pd-panel pd-panel-pad">
             <label className="pd-form-field">Add a private note<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Administration notes only — no clinical assessments." /></label>
             <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !note.trim()} onClick={() => run(async () => { await api.post(`/pm/cases/${participantId}/notes`, { text: note }); setNote(""); }, "Note saved.")}>Save note</button>
@@ -125,13 +130,18 @@ export default function PmCasePage() {
           </section>
         ) : locked)}
 
-        {tab === "File records" && (approved ? (
+        {tab === "Files" && (approved ? (
           <section className="pd-panel pd-panel-pad">
-            <label className="pd-form-field">Record a file name<input value={file} onChange={(e) => setFile(e.target.value)} placeholder="e.g. Service agreement — signed.pdf" /></label>
-            <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !file.trim()} onClick={() => run(async () => { await api.post(`/pm/cases/${participantId}/files`, { name: file }); setFile(""); }, "File record added.")}>Add file record</button>
+            <div className="grid gap-x-4 sm:grid-cols-2">
+              <label className="pd-form-field">Record a file name<input value={file} onChange={(e) => setFile(e.target.value)} placeholder="e.g. Service agreement — signed.pdf" /></label>
+              <label className="pd-form-field">Type
+                <select value={fileType} onChange={(e) => setFileType(e.target.value)}>{CASE_FILE_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+              </label>
+            </div>
+            <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !file.trim()} onClick={() => run(async () => { await api.post(`/pm/cases/${participantId}/files`, { name: file, type: fileType }); setFile(""); }, "File record added.")}>Add file record</button>
             <p className="m-0 mt-2 text-xs text-[#69707e]">Protected documents keep the file name only until secure storage is connected.</p>
             <ul className="m-0 mt-4 list-none divide-y divide-[#eef0f4] p-0">
-              {c.files.map((f) => <li key={f.id} className="flex justify-between py-3 text-sm"><span className="text-[#17181d]">{f.name}</span><small className="text-[#69707e]">{new Date(f.at).toLocaleDateString("en-AU")}</small></li>)}
+              {c.files.map((f) => <li key={f.id} className="flex justify-between py-3 text-sm"><span className="text-[#17181d]">{f.name}{f.type ? <span className="pd-badge ml-2">{f.type}</span> : null}</span><small className="text-[#69707e]">{new Date(f.at).toLocaleDateString("en-AU")}</small></li>)}
             </ul>
           </section>
         ) : locked)}

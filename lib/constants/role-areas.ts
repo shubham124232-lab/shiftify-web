@@ -108,9 +108,10 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
         { label: "Membership", href: "/subscription" },
         { label: "Refer & Earn", href: "/refer-and-earn" },
       ], true),
-      area("settings", "Help & Settings", "/settings", ["/settings", "/notifications", "/help-safety", "/blocked-users", "/provider/help"], [
+      area("settings", "Help & Settings", "/settings", ["/settings", "/notifications", "/worker/sms-preferences", "/help-safety", "/blocked-users", "/provider/help"], [
         { label: "Settings", href: "/settings" },
         { label: "Alerts", href: "/notifications" },
+        { label: "SMS preferences", href: "/worker/sms-preferences" },
         { label: "Help & Tickets", href: "/provider/help" },
         { label: "Safety", href: "/help-safety" },
       ], true),

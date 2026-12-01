@@ -40,12 +40,16 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
     available: false, shareProfile: false,
   });
   const [message, setMessage] = useState("");
+  // Support Worker demo: Last Min and Urgent requests ask for the earliest time the worker can arrive.
+  const asksArrival = job.urgency === "RAPID" || job.urgency === "URGENT";
+  const [arrival, setArrival] = useState("");
+  const arrivalOk = !asksArrival || (!!arrival && new Date(arrival).getTime() > Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [limitBlocked, setLimitBlocked] = useState(false);
 
-  const allConfirmed = CONFIRMATIONS.every(c => confirmed[c.key]);
+  const allConfirmed = CONFIRMATIONS.every(c => confirmed[c.key]) && arrivalOk;
   const startStr = new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" });
   const endStr = job.scheduledEndAt ? new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : null;
 
@@ -59,7 +63,7 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
         availabilityType: "YES_EXACT",
         rateResponse: "ACCEPT",
         introduction: message.trim() || undefined,
-        applicationData: { connectAcknowledgement: true },
+        applicationData: { connectAcknowledgement: true, ...(asksArrival ? { earliestArrivalAt: new Date(arrival).toISOString() } : {}) },
       });
       setDone(true);
     } catch (err: unknown) {
@@ -133,6 +137,15 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
               </label>
             ))}
           </div>
+
+          {asksArrival && (
+            <label className="block text-sm">
+              <span className="block text-xs font-semibold text-slate-700 mb-1">Earliest feasible arrival *</span>
+              <input type="datetime-local" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                value={arrival} onChange={e => setArrival(e.target.value)} />
+              {arrival && !arrivalOk && <span className="mt-1 block text-xs text-red-600">Choose a time in the future.</span>}
+            </label>
+          )}
 
           {/* Client guides (18 Nov 2026): the optional note sits under "Add more details". */}
           <details className="rounded-lg border border-slate-200 px-3 py-2" open={message.length > 0}>

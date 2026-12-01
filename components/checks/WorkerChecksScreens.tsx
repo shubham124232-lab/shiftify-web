@@ -89,7 +89,7 @@ export function WorkerDocumentsChecks() {
                   <CheckLine c={c} />
                   {c.reason && <p className="m-0 mt-1 text-xs text-[#b96608]">{c.reason}</p>}
                   <div className="mt-3">
-                    {["SUBMITTED", "UNDER_REVIEW"].includes(c.status)
+                    {c.status === "CHECKED" && !c.needsNewEvidence ? null : ["SUBMITTED", "UNDER_REVIEW"].includes(c.status)
                       ? <button type="button" className="pd-btn pd-btn-sm" onClick={() => setOpen(c)}>View submission</button>
                       : <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => { setOpen(c); setConsent(false); setDoc(""); }}>{c.status === "NOT_SUBMITTED" ? "Submit" : "Submit new evidence"}</button>}
                   </div>

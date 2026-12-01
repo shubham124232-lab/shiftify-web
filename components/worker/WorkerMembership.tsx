@@ -2,7 +2,7 @@
 
 // Support Worker demo "Membership": three plan cards (Free account, Shiftify Basic, Shift Pass), Billing and renewal
 // (Billing history, Update payment method, Cancel renewal popups), the referral or sales code, and "Why stay connected?".
-// Choose Basic asks monthly or annual, then every purchase shows "Review access purchase" before it happens.
+// Choose Basic asks monthly or annual, then every purchase shows "Review Shiftify access" before it happens.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -13,6 +13,7 @@ import { WorkerAccessStrip } from "@/components/worker/WorkerAccess";
 import { BillingHistoryCard } from "@/components/subscription/BillingHistoryCard";
 
 interface Plan { id: string; key: string; name: string; amountAud: number | string; isAddOn?: boolean }
+interface Quote { discountAud: number; amountDueAud: number; offer: { code: string } | null }
 interface Sub { id: string; currentPeriodEnd: string | null; cancelledAt: string | null; plan: Plan }
 type Purchase = { kind: "basic" | "annual" | "pass"; plan?: Plan };
 
@@ -34,6 +35,9 @@ export function WorkerMembership() {
   const [dialog, setDialog] = useState<null | "billing" | "history" | "payment" | "cancel">(null);
   const [purchase, setPurchase] = useState<Purchase | null>(null);
   const [code, setCode] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -59,8 +63,19 @@ export function WorkerMembership() {
   function confirmPurchase() {
     if (!purchase) return;
     if (purchase.kind === "pass") return run(() => api.post("/subscriptions/shift-pass", {}), "Shift Pass purchased. It is applied to your next public Connect.");
-    return run(() => api.post("/subscriptions/activate", { planId: purchase.plan!.id }), "Shiftify Basic is now active.");
+    return run(() => api.post("/subscriptions/activate", { planId: purchase.plan!.id, ...(quote?.offer ? { code: quote.offer.code } : {}) }), "Shiftify Basic is now active.");
   }
+  function getQuote(planId: string, entered?: string) {
+    setQuoteError(null);
+    api.post<{ quote: Quote }>("/subscriptions/quote", { planId, ...(entered ? { code: entered } : {}) })
+      .then((r) => setQuote(r.quote))
+      .catch((e) => { setQuote(null); setQuoteError(e instanceof Error ? e.message : "Could not apply the code"); });
+  }
+  // A new review starts unticked; a monthly Basic review shows any offer already on the account or typed on this page.
+  useEffect(() => {
+    setAgreed(false); setQuote(null); setQuoteError(null);
+    if (purchase?.kind === "basic" && purchase.plan) getQuote(purchase.plan.id, code.trim() || undefined);
+  }, [purchase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const card = (eyebrow: string, title: string, price: ReactNode, items: string[], action: ReactNode, featured = false) => (
     <section className={`rounded-xl border bg-white p-5 ${featured ? "border-[#c91355]" : "border-[#e4e6ed]"}`}>
@@ -129,14 +144,29 @@ export function WorkerMembership() {
           </div>
         </Dialog>
       )}
-      {purchase && (
-        <Dialog title="Review access purchase" onClose={() => setPurchase(null)}>
-          <p className="m-0 text-sm">{purchase.kind === "pass" ? "One Shift Pass" : purchase.kind === "annual" ? "Basic annual membership" : "Basic monthly membership"}</p>
-          <h2 className="m-0 my-2 text-xl font-extrabold">{purchase.kind === "pass" ? "$9.99 once" : `${money(purchase.plan?.amountAud ?? 0)} ${purchase.kind === "annual" ? "/ year" : "/ month"}`}</h2>
-          <p className="pd-info-banner">Includes GST. Access does not guarantee work.</p>
-          <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={confirmPurchase}>{busy ? "Processing…" : "Confirm purchase"}</button>
-        </Dialog>
-      )}
+      {purchase && (() => {
+        const price = Number(purchase.kind === "pass" ? 9.99 : purchase.plan?.amountAud ?? 0);
+        const discount = quote?.discountAud ?? 0;
+        return (
+          <Dialog title="Review Shiftify access" onClose={() => setPurchase(null)}>
+            <p className="m-0 mb-3 text-sm">{purchase.kind === "pass" ? "One Shift Pass" : purchase.kind === "annual" ? "Basic annual membership" : "Basic monthly membership"}</p>
+            <div className="flex justify-between border-b border-[#eef0f4] py-2 text-sm"><span>Normal price</span><strong>{money(price)}</strong></div>
+            {discount > 0 && <div className="flex justify-between border-b border-[#eef0f4] py-2 text-sm"><span>50% first-month discount</span><strong>−{money(discount)}</strong></div>}
+            <div className="flex justify-between border-b border-[#eef0f4] py-2 text-sm"><span>Amount due</span><strong>{money(quote ? quote.amountDueAud : price)}</strong></div>
+            <p className="text-sm">{purchase.kind === "pass" ? "One eligible public Connect action. No recurring subscription." : purchase.kind === "annual" ? `Renews annually at ${money(price)}. Introductory code discounts apply to monthly plans only.` : discount > 0 ? `Renews at ${money(price)} per month after the first month. Cancel future renewal in Membership.` : `Renews at ${money(price)} per month. Cancel future renewal in Membership.`}</p>
+            {purchase.kind === "basic" && purchase.plan && (
+              <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); getQuote(purchase.plan!.id, code.trim() || undefined); }}>
+                <label className="pd-form-field flex-1">Referral or sales code optional<input value={code} onChange={(e) => { setCode(e.target.value); setQuote(null); }} /></label>
+                <button type="submit" className="pd-btn pd-btn-sm mb-4">Apply code</button>
+              </form>
+            )}
+            {quoteError && <p role="alert" className="mb-3 text-sm text-red-700">{quoteError}</p>}
+            <p className="pd-info-banner">One introductory offer per new paying customer. Discounts cannot stack. Annual plans and Shift Pass are excluded. Shiftify access does not guarantee work.</p>
+            <label className="pd-checkline my-3"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />I agree to the displayed price and renewal terms.</label>
+            <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !agreed} onClick={confirmPurchase}>{busy ? "Processing…" : "Confirm access purchase"}</button>
+          </Dialog>
+        );
+      })()}
       {dialog === "cancel" && base && (
         <Dialog title="Cancel renewal?" onClose={() => setDialog(null)}>
           <p className="pd-info-banner">Current paid access continues until {date(base.currentPeriodEnd)}. Existing support stays accessible.</p>

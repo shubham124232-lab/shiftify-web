@@ -3,6 +3,7 @@
 // Plan Manager demo response pieces: response cards (View profile, Shortlist, Compare, Message, Propose to participant,
 // Decline), "Compare professional options", "Propose a professional option", the professional profile popup and
 // "Invite <professional>" (choose an active referral and send an invitation message).
+import { TermHelp } from "@/components/shared/TermHelp";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
@@ -87,7 +88,7 @@ export function InvitePopup({ professional, referralId = "", onClose, onSent }: 
       <label className="pd-form-field">Choose active referral *
         <select value={form.referral} onChange={(e) => setForm({ ...form, referral: e.target.value })}>
           <option value="">Choose referral</option>{refs.map((r) => <option key={r.id} value={r.id}>{r.title}{r.participantShort ? ` · ${r.participantShort}` : ""}</option>)}
-        </select></label>
+        </select><TermHelp text={refs.map((r) => r.title).join(" ")} /></label>
       <label className="pd-form-field">Invitation message *<textarea rows={4} maxLength={500} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></label>
       <Note>Only the public sourcing summary is included. Detailed information requires separate sharing permission and consent. No per-connection fee.</Note>
     </PmModal>

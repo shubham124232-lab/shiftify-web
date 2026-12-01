@@ -3,7 +3,6 @@
 // Support Worker "SMS preferences" (Support Worker demo). Turning this on lists the worker as a Shift Blast recipient
 // for their services and travel area. No SMS service is connected yet, so nothing is sent.
 import { useEffect, useState } from "react";
-import { MessageSquare } from "lucide-react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 
@@ -34,29 +33,24 @@ export default function WorkerSmsPreferencesPage() {
     finally { setBusy(false); }
   }
 
-  const changed = on !== null && want !== on;
   return (
     <>
-      <PageHeader title="SMS preferences" description="Choose whether suitable requests can reach you by SMS." />
+      <PageHeader title="SMS preferences" description="Choose whether eligible Providers and Support Coordinators can reach you through Shift Blast." />
       <div className="ws-page">
         {msg && <p className={`mb-4 rounded-md border px-4 py-3 text-sm ${msg.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>{msg.text}</p>}
-        <section className="pd-panel pd-panel-pad">
-          <MessageSquare className="h-5 w-5 text-[#c91355]" strokeWidth={1.7} />
-          <h2 className="m-0 mt-2 text-base font-extrabold text-[#17181d]">Receive shift-specific SMS</h2>
-          {on === null ? <p className="m-0 mt-2 text-sm text-[#69707e]">Loading…</p> : (
-            <>
-              <div className="mt-3 flex gap-2">
-                {[false, true].map((v) => (
-                  <button key={String(v)} type="button" onClick={() => { setWant(v); setConsent(false); }}
-                    className={`rounded-lg border px-4 py-2 text-[13px] font-semibold ${want === v ? "border-[#f3c1d3] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] bg-white"}`}>{v ? "On" : "Off"}</button>
-                ))}
-              </div>
-              {on && since && <p className="m-0 mt-2 text-xs text-[#69707e]">On since {new Date(since).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })}.</p>}
-              {want && !on && (
-                <label className="pd-checkline mt-3"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{CONSENT}</label>
-              )}
-              <button type="button" className="pd-btn pd-btn-primary mt-4" disabled={busy || !changed || (want && !consent)} onClick={save}>{busy ? "Saving…" : "Save preference"}</button>
-            </>
+        <section className="pd-panel">
+          <div className="pd-panel-head"><h2>Shift Blast notifications</h2></div>
+          {on === null ? <div className="pd-quiet-empty">Loading…</div> : (
+            <div className="p-6">
+              <label className="pd-form-field" style={{ maxWidth: 320 }}>Receive shift-specific SMS
+                <select value={want ? "On" : "Off"} onChange={(e) => { setWant(e.target.value === "On"); setConsent(false); }}><option>Off</option><option>On</option></select>
+              </label>
+              {on && since && <p className="m-0 mb-3 text-xs text-[#69707e]">On since {new Date(since).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })}.</p>}
+              <p className="pd-info-banner">Optional. SMS does not confirm a shift or reserve work. Review the request and respond in Shiftify. Standard matching notifications remain separate. No Worker add-on purchase is needed.</p>
+              <label className="pd-checkline mt-3"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{CONSENT}</label>
+              <button type="button" className="pd-btn pd-btn-primary mt-4" disabled={busy || (want && !on && !consent)} onClick={save}>{busy ? "Saving…" : "Save SMS preference"}</button>
+              <p className="m-0 mt-4 text-sm text-[#69707e]">Only suitable requests within your matching preferences should be sent. Participant identity and exact addresses stay out of SMS.</p>
+            </div>
           )}
         </section>
       </div>

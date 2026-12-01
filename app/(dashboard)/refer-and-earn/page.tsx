@@ -75,14 +75,25 @@ export default function CoordinatorReferAndEarnPage() {
               <p className="mt-2 text-xs text-slate-500">The reward is one free month of {PLAN}, up to $49.99. Add-ons are billed separately. No cash payout, and an upgrade doesn&apos;t increase the reward.</p>
               <p className="mt-2 text-xs text-slate-500">A registration counts after contact verification and profile completion. No subscription purchase is required to count.</p>
             </Panel>
+            <div className={W ? "md:order-first" : undefined}>
             <Panel title={W ? "Your referral link" : "Your referral code"}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className={`rounded-lg border ${BORDER} bg-slate-50 px-3 py-3 font-mono text-lg font-bold tracking-[3px] text-[#17181d]`}>{data.code}</span>
                 <OutlineButton onClick={() => void copy("code")}>{copied === "code" ? "Copied ✓" : "Copy code"}</OutlineButton>
               </div>
-              <PrimaryButton onClick={() => void copy("link")} className="mt-4">{copied === "link" ? "Link copied ✓" : "Copy referral link"}</PrimaryButton>
+              {W ? (
+                <>
+                  <label className="mt-4 block text-[13px] font-medium text-[#17181d]">Referral link
+                    <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className={`mt-1.5 w-full rounded-lg border ${BORDER} bg-slate-50 px-3 py-2 text-sm`} />
+                  </label>
+                  <PrimaryButton onClick={() => void copy("link")} className="mt-4">{copied === "link" ? "Link copied ✓" : "Copy link"}</PrimaryButton>
+                </>
+              ) : (
+                <PrimaryButton onClick={() => void copy("link")} className="mt-4">{copied === "link" ? "Link copied ✓" : "Copy referral link"}</PrimaryButton>
+              )}
               <p className="mt-3 text-sm text-slate-600">Your new referred customer receives 50% off their first eligible monthly subscription. Later renewals are at full price.</p>
             </Panel>
+            </div>
           </div>
           <Panel title={W ? "Your referrals" : "Referral activity"} bodyClassName="px-5">
             {!data.referrals.length ? <Empty>No referrals yet. Share your code or link to get started.</Empty> : (

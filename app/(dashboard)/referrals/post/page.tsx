@@ -9,6 +9,9 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TierBadge } from "@/components/provider/timing";
+import { TermHelp } from "@/components/shared/TermHelp";
+import { QuickSchedule } from "@/components/shared/QuickSchedule";
+import { stateFromPostcode } from "@/lib/au-postcode";
 import { Notice, type CaseDetails, type PmCaseRow } from "@/components/pm/pm-shared";
 
 const SERVICES: Record<string, { category: string; tasks: string[] }> = {
@@ -34,12 +37,11 @@ const FUNDING: [string, string][] = [["PLAN_MANAGED", "Plan-managed"], ["MIXED",
 const INVOICE = ["Invoice directly to plan manager", "Confirm billing route with provider", "Participant handles service details; provider invoices plan manager"];
 const AGREEMENT = ["Required before service starts", "Discuss after shortlist", "Not required for discovery only"];
 const RATE = ["Quote first", "Discuss directly", "Review proposed hourly rate", "Review session or package quote"];
-// Visibility: "Preferred network only" and "Invited professionals only" need server support that doesn't exist yet.
-const VISIBILITY: { label: string; value: string | null }[] = [
+// "Preferred network only" invites the active saved network on publish; both invite-only options stay off the boards.
+const VISIBILITY: { label: string; value: string }[] = [
   { label: "Eligible providers", value: "PROVIDERS_ONLY" }, { label: "Providers and workers", value: "ALL" },
-  { label: "Preferred network only", value: null }, { label: "Invited professionals only", value: null }, { label: "Workers only", value: "WORKERS_ONLY" },
+  { label: "Preferred network only", value: "PREFERRED_NETWORK" }, { label: "Invited professionals only", value: "INVITED_ONLY" }, { label: "Workers only", value: "WORKERS_ONLY" },
 ];
-const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const STEPS = ["What", "When", "Where", "Review"];
 
@@ -71,7 +73,21 @@ interface EditJob {
   internalNote: string | null; forParticipantUserId: string;
 }
 
+interface CaseAuthority { authorisingRole: string | null; authorisingPerson: string | null }
+const authorityText = (c: CaseAuthority) => [c.authorisingRole || "Participant", c.authorisingPerson].filter(Boolean).join(" · ");
+
 const fmt = (v: string) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+
+/** Demo "Add more details": the optional fields of a step, closed until asked for (open when one is already filled). */
+function MoreDetails({ filled, children }: { filled: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(filled);
+  return (
+    <details className="mb-3 rounded-lg border border-[#e4e6ed] px-3 py-2" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-sm font-semibold text-[#17181d]">Add more details</summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  );
+}
 
 // Defined outside the page so its fields keep focus while typing.
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -85,6 +101,7 @@ export default function PostReferralPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [ageGroup, setAgeGroup] = useState<string>("");
+  const [authority, setAuthority] = useState("");
   const [f, setF] = useState({
     participantUserId: "", caseReference: "", authorityConfirmed: false,
     title: "", purpose: PURPOSES[0], service: "Personal care", tasks: [] as string[], otherTask: "", description: "", currentProvider: "",
@@ -116,6 +133,7 @@ export default function PostReferralPage() {
       const wp = job.workerPreferences ?? {};
       const str = (k: string, d = "") => (typeof wp[k] === "string" ? (wp[k] as string) : d);
       const note = readNote(job.internalNote);
+      api.get<{ case: CaseAuthority }>(`/pm/cases/${job.forParticipantUserId}`).then((d) => setAuthority(authorityText(d.case))).catch(() => undefined);
       const [description, publicSummary = ""] = job.description === "Draft referral" ? ["", ""] : job.description.split("\n\nCapability summary: ");
       const service = str("service") in SERVICES ? str("service") : "Personal care";
       const tasks: string[] = []; let otherTask = "";
@@ -136,7 +154,7 @@ export default function PostReferralPage() {
         funding: job.fundingType === "MIXED" ? "MIXED" : "PLAN_MANAGED", start: localInput(job.scheduledStartAt), end: localInput(job.scheduledEndAt),
         deadline: localInput(job.applicationDeadlineAt), days: job.recurrencePattern?.days ?? [], repeatUntil: job.recurrencePattern?.endDate?.slice(0, 10) ?? "",
         suburb: job.suburb, postcode: job.postcode ?? "", state: job.state || x.state,
-        visibility: VISIBILITY.find((v) => v.value === job.visibilityTarget?.replace(/^PAUSED:/, ""))?.label ?? x.visibility,
+        visibility: VISIBILITY.find((v) => v.value === (str("reach") || job.visibilityTarget?.replace(/^PAUSED:/, "")))?.label ?? x.visibility,
       }));
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not open this referral" }); }
   }
@@ -149,9 +167,11 @@ export default function PostReferralPage() {
     const c = list.find((x) => x.participant.id === id);
     set({ participantUserId: id, authorityConfirmed: false, contextReviewed: false, accurate: false, shareConsent: false, ...(c?.participant.suburb ? { suburb: c.participant.suburb } : {}) });
     setAgeGroup("");
+    setAuthority("");
     if (!id) return;
     try {
-      const d = await api.get<{ case: { fundingRoute: string | null; details?: CaseDetails | null } }>(`/pm/cases/${id}`);
+      const d = await api.get<{ case: CaseAuthority & { fundingRoute: string | null; details?: CaseDetails | null } }>(`/pm/cases/${id}`);
+      setAuthority(authorityText(d.case));
       const det = d.case.details ?? {};
       setAgeGroup(det.ageGroup ?? "");
       setF((x) => ({
@@ -192,8 +212,6 @@ export default function PostReferralPage() {
     if (i === 2) {
       if (f.suburb.trim().length < 2 || !/^\d{4}$/.test(f.postcode)) return "Enter a suburb and four-digit postcode.";
       if (f.service === "Transport" && !f.transport.trim()) return "Record the transport requirement.";
-      const vis = VISIBILITY.find((v) => v.label === f.visibility);
-      if (!vis?.value) return "That visibility option isn't available yet. Choose another.";
       if ((f.visibility === "Workers only" && f.seeking === "Provider only") || (f.visibility === "Eligible providers" && f.seeking === "Worker only")) return "Professional type and visibility must agree.";
     }
     if (i === 3 && (!f.accurate || !f.shareConsent)) return "Confirm both declarations before publishing.";
@@ -216,7 +234,7 @@ export default function PostReferralPage() {
     return {
       participantUserId: f.participantUserId, title: f.title.trim(),
       description: [f.description.trim(), f.publicSummary.trim() && `Capability summary: ${f.publicSummary.trim()}`].filter(Boolean).join("\n\n") || "Draft referral",
-      category: SERVICES[f.service].category, suburb: f.suburb.trim(), state: f.state, postcode: f.postcode,
+      category: SERVICES[f.service].category, suburb: f.suburb.trim(), state: stateFromPostcode(f.postcode, f.state), postcode: f.postcode,
       scheduledStartAt: f.start ? new Date(f.start).toISOString() : "", scheduledEndAt: f.end ? new Date(f.end).toISOString() : "",
       responseDeadline: f.deadline ? new Date(f.deadline).toISOString() : undefined,
       isRecurring: recurring, recurrenceDays: f.recurrence === "Daily" ? DAYS : f.days, recurrenceEnd: recurring && f.repeatUntil ? f.repeatUntil : undefined,
@@ -291,7 +309,7 @@ export default function PostReferralPage() {
                   <label className="pd-form-field">Referral title *<input value={f.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} /><small className="font-normal text-[#69707e]">Do not include participant identity, exact address or clinical details.</small></label>
                   <div className="grid gap-x-4 sm:grid-cols-2">
                     <label className="pd-form-field">Purpose *<select value={f.purpose} onChange={(e) => set({ purpose: e.target.value })}>{PURPOSES.map((p) => <option key={p}>{p}</option>)}</select></label>
-                    <label className="pd-form-field">Service category *<select value={f.service} onChange={(e) => set({ service: e.target.value, tasks: [] })}>{Object.keys(SERVICES).map((s) => <option key={s}>{s}</option>)}</select></label>
+                    <label className="pd-form-field">Service category *<select value={f.service} onChange={(e) => set({ service: e.target.value, tasks: [] })}>{Object.keys(SERVICES).map((s) => <option key={s}>{s}</option>)}</select><TermHelp text={`Service category ${Object.keys(SERVICES).join(" ")}`} /></label>
                   </div>
                   <div className="mb-3 grid gap-1 sm:grid-cols-2">{tasks.map((t) => (
                     <label key={t} className="flex items-center gap-2 text-sm text-[#17181d]"><input type="checkbox" checked={f.tasks.includes(t)} onChange={(e) => set({ tasks: e.target.checked ? [...f.tasks, t] : f.tasks.filter((x) => x !== t) })} />{t}</label>
@@ -301,12 +319,8 @@ export default function PostReferralPage() {
                   {f.purpose === "Provider replacement / transfer" && <label className="pd-form-field">Private transition / current provider status *<textarea rows={2} value={f.currentProvider} onChange={(e) => set({ currentProvider: e.target.value })} /></label>}
                 </Section>
                 <Section title="Participant context">
-                  <label className="pd-form-field">Public capability / suitability summary<textarea rows={2} value={f.publicSummary} onChange={(e) => set({ publicSummary: e.target.value })} /><small className="font-normal text-[#69707e]">Describe essential experience and capability without diagnoses or personal identifiers.</small></label>
                   <label className="pd-form-field">Private participant or coordinator supplied context<textarea rows={2} value={f.context} onChange={(e) => set({ context: e.target.value })} /><small className="font-normal text-[#69707e]">Identify the source of current support instructions and the appropriate support contact. The Plan Manager is not asked to clinically assess the participant.</small></label>
-                  <div className="grid gap-x-4 sm:grid-cols-2">
-                    <label className="pd-form-field">Authorised support contact<input value={f.supportContact} onChange={(e) => set({ supportContact: e.target.value })} /></label>
-                    <label className="pd-form-field">Communication and continuity preferences<input value={f.preferences} onChange={(e) => set({ preferences: e.target.value })} /></label>
-                  </div>
+                  <label className="pd-form-field">Authorised support contact<input value={f.supportContact} onChange={(e) => set({ supportContact: e.target.value })} /></label>
                   {check(f.contextReviewed, (v) => set({ contextReviewed: v }), "I have reviewed the supplied context and will refer specialist or safety questions to the authorised support contact.")}
                   <p className="m-0 text-xs text-[#69707e]">Immediate health or safety concerns require the appropriate emergency or support response. A sourcing referral is not emergency care.</p>
                 </Section>
@@ -316,22 +330,26 @@ export default function PostReferralPage() {
                   <div className="mb-3 grid gap-1 sm:grid-cols-2">{CAPABILITIES.map((c) => (
                     <label key={c} className="flex items-center gap-2 text-sm text-[#17181d]"><input type="checkbox" checked={f.capabilities.includes(c)} onChange={(e) => set({ capabilities: e.target.checked ? [...f.capabilities, c] : f.capabilities.filter((x) => x !== c) })} />{c}</label>
                   ))}</div>
-                  <div className="grid gap-x-4 sm:grid-cols-2">
-                    <label className="pd-form-field">Language / cultural requirement<input value={f.language} onChange={(e) => set({ language: e.target.value })} /></label>
-                    <label className="pd-form-field">Continuity preference<select value={f.continuity} onChange={(e) => set({ continuity: e.target.value })}>{CONTINUITY.map((c) => <option key={c}>{c}</option>)}</select></label>
-                  </div>
                 </Section>
                 <Section title="Administrative readiness">
                   <div className="grid gap-x-4 sm:grid-cols-2">
-                    <label className="pd-form-field">Funding route *<select value={f.funding} onChange={(e) => set({ funding: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+                    <label className="pd-form-field">Funding route *<select value={f.funding} onChange={(e) => set({ funding: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><TermHelp text={`Funding route ${FUNDING.map(([, l]) => l).join(" ")}`} /></label>
                     <label className="pd-form-field">External invoice route *<select value={f.invoiceRoute} onChange={(e) => set({ invoiceRoute: e.target.value })}>{INVOICE.map((x) => <option key={x}>{x}</option>)}</select></label>
                     <label className="pd-form-field">Service agreement requirement *<select value={f.agreement} onChange={(e) => set({ agreement: e.target.value })}>{AGREEMENT.map((x) => <option key={x}>{x}</option>)}</select></label>
                     <label className="pd-form-field">Rate arrangement *<select value={f.rateArrangement} onChange={(e) => set({ rateArrangement: e.target.value })}>{RATE.map((x) => <option key={x}>{x}</option>)}</select></label>
                   </div>
-                  <label className="pd-form-field">Private administrative note<textarea rows={2} value={f.privateAdmin} onChange={(e) => set({ privateAdmin: e.target.value })} /></label>
                   {check(f.adminReviewed, (v) => set({ adminReviewed: v }), "I have reviewed the administrative route. This does not approve funding, approve an invoice or authorise payment.")}
                   <p className="m-0 text-xs text-[#69707e]">Shiftify records agreement and billing-contact readiness only. It does not create support invoices, process claims, approve funding or transfer support payments.</p>
                 </Section>
+                <MoreDetails filled={!!(f.language || f.preferences || f.privateAdmin || f.publicSummary)}>
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    <label className="pd-form-field">Language / cultural requirement<input value={f.language} onChange={(e) => set({ language: e.target.value })} /></label>
+                    <label className="pd-form-field">Communication and continuity preferences<input value={f.preferences} onChange={(e) => set({ preferences: e.target.value })} /></label>
+                    <label className="pd-form-field">Continuity preference<select value={f.continuity} onChange={(e) => set({ continuity: e.target.value })}>{CONTINUITY.map((c) => <option key={c}>{c}</option>)}</select></label>
+                  </div>
+                  <label className="pd-form-field">Private administrative note<textarea rows={2} value={f.privateAdmin} onChange={(e) => set({ privateAdmin: e.target.value })} /></label>
+                  <label className="pd-form-field">Public capability / suitability summary<textarea rows={2} value={f.publicSummary} onChange={(e) => set({ publicSummary: e.target.value })} /><small className="font-normal text-[#69707e]">Describe essential experience and capability without diagnoses or personal identifiers.</small></label>
+                </MoreDetails>
               </>
             ))}
 
@@ -343,19 +361,18 @@ export default function PostReferralPage() {
                   </select>
                   <small className="font-normal text-[#69707e]">Referrals with an undecided schedule need a server change, so a proposed start and end are required for now.</small>
                 </label>
+                <QuickSchedule start={f.start} end={f.end} onPick={set} />
                 <div className="grid gap-x-4 sm:grid-cols-2">
                   <label className="pd-form-field">Proposed support start *<input type="datetime-local" value={f.start} onChange={(e) => set({ start: e.target.value })} /></label>
                   <label className="pd-form-field">Proposed support end *<input type="datetime-local" value={f.end} onChange={(e) => set({ end: e.target.value })} /></label>
                   <label className="pd-form-field">Response deadline *<input type="datetime-local" value={f.deadline} onChange={(e) => set({ deadline: e.target.value })} /></label>
                   <label className="pd-form-field">Repeat pattern<select value={f.recurrence} onChange={(e) => set({ recurrence: e.target.value })}>{["One-time", "Weekly", "Daily"].map((x) => <option key={x}>{x}</option>)}</select></label>
                 </div>
-                {f.recurrence === "Weekly" && (
-                  <div className="mb-3 flex flex-wrap gap-2">{DAYS.map((d) => (
-                    <label key={d} className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold ${f.days.includes(d) ? "border-[#c91355] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] bg-white text-[#555a68]"}`}>
-                      <input type="checkbox" className="sr-only" checked={f.days.includes(d)} onChange={(e) => set({ days: e.target.checked ? [...f.days, d] : f.days.filter((x) => x !== d) })} />{d}
-                    </label>
-                  ))}</div>
-                )}
+                <div className="mb-3 flex flex-wrap gap-2">{DAYS.map((d) => (
+                  <label key={d} className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold ${f.days.includes(d) ? "border-[#c91355] bg-[#fff0f5] text-[#c91355]" : "border-[#e4e6ed] bg-white text-[#555a68]"}`}>
+                    <input type="checkbox" className="sr-only" checked={f.days.includes(d)} onChange={(e) => set({ days: e.target.checked ? [...f.days, d] : f.days.filter((x) => x !== d) })} />{d}
+                  </label>
+                ))}</div>
                 {f.recurrence !== "One-time" && <label className="pd-form-field">Repeat until *<input type="date" value={f.repeatUntil} onChange={(e) => set({ repeatUntil: e.target.value })} /></label>}
                 <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-[#69707e]">
                   {f.start && <>Timing category: <TierBadge urgency={band(f.start)} /></>}
@@ -370,17 +387,14 @@ export default function PostReferralPage() {
                   <div className="grid gap-x-4 sm:grid-cols-2">
                     <label className="pd-form-field">Suburb *<input value={f.suburb} onChange={(e) => set({ suburb: e.target.value })} /></label>
                     <label className="pd-form-field">Postcode *<input inputMode="numeric" maxLength={4} value={f.postcode} onChange={(e) => set({ postcode: e.target.value.replace(/\D/g, "") })} /></label>
-                    <label className="pd-form-field">State *<select value={f.state} onChange={(e) => set({ state: e.target.value })}>{STATES.map((s) => <option key={s}>{s}</option>)}</select></label>
                     <label className="pd-form-field">Delivery setting<select value={f.delivery} onChange={(e) => set({ delivery: e.target.value })}>{DELIVERY.map((x) => <option key={x}>{x}</option>)}</select></label>
                   </div>
-                  <label className="pd-form-field">Private meeting / access details<textarea rows={2} value={f.privateLocation} onChange={(e) => set({ privateLocation: e.target.value })} /><small className="font-normal text-[#69707e]">Optional at discovery. Exact location is shared only when necessary and authorised, never on the public board.</small></label>
                   {f.service === "Transport" && <label className="pd-form-field">Transport and accessibility requirement *<input value={f.transport} onChange={(e) => set({ transport: e.target.value })} /></label>}
-                  <label className="pd-form-field">Professional search reach<select value={f.radius} onChange={(e) => set({ radius: e.target.value })}>{RADIUS.map((x) => <option key={x}>{x}</option>)}</select></label>
                 </Section>
                 <Section title="Visibility">
                   <div className="grid gap-x-4 sm:grid-cols-2">
                     <label className="pd-form-field">Who can see and respond? *
-                      <select value={f.visibility} onChange={(e) => set({ visibility: e.target.value })}>{VISIBILITY.map((v) => <option key={v.label} value={v.label} disabled={!v.value}>{v.label}{v.value ? "" : " (not available yet)"}</option>)}</select>
+                      <select value={f.visibility} onChange={(e) => set({ visibility: e.target.value })}>{VISIBILITY.map((v) => <option key={v.label}>{v.label}</option>)}</select>
                     </label>
                     <label className="pd-form-field">Participant display<select value={f.identity} onChange={(e) => set({ identity: e.target.value })}>{["Initials only", "Anonymous participant"].map((x) => <option key={x}>{x}</option>)}</select></label>
                   </div>
@@ -392,6 +406,10 @@ export default function PostReferralPage() {
                     <p className="m-0 text-[#555a68]">{f.service}{f.publicSummary ? ` · ${f.publicSummary}` : ""}</p>
                   </div>
                 </Section>
+                <MoreDetails filled={!!f.privateLocation}>
+                  <label className="pd-form-field">Private meeting / access details<textarea rows={2} value={f.privateLocation} onChange={(e) => set({ privateLocation: e.target.value })} /><small className="font-normal text-[#69707e]">Optional at discovery. Exact location is shared only when necessary and authorised, never on the public board.</small></label>
+                  <label className="pd-form-field">Professional search reach<select value={f.radius} onChange={(e) => set({ radius: e.target.value })}>{RADIUS.map((x) => <option key={x}>{x}</option>)}</select></label>
+                </MoreDetails>
               </>
             )}
 
@@ -407,7 +425,7 @@ export default function PostReferralPage() {
                 </div>
                 <div className="mb-4 rounded-lg border border-[#f3c1d3] bg-[#fff8fb] p-4">
                   <p className="m-0 mb-2 text-xs font-semibold uppercase text-[#c91355]">Private case information</p>
-                  <dl className="m-0">{[row("Participant", chosen?.participant.name ?? ""), row("Private context", f.context), row("Private administration", f.privateAdmin)]}</dl>
+                  <dl className="m-0">{[row("Participant", chosen?.participant.name ?? ""), row("Authority", authority), row("Private context", f.context), row("Private administration", f.privateAdmin)]}</dl>
                 </div>
                 {check(f.accurate, (v) => set({ accurate: v }), "I confirm the referral reflects the participant-provided needs and the information is accurate to the best of my knowledge.")}
                 {check(f.shareConsent, (v) => set({ shareConsent: v }), "I have permission to share the public summary and necessary referral information, while keeping private records separate.")}
@@ -415,12 +433,13 @@ export default function PostReferralPage() {
             )}
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f4] pt-4">
+              {step > 0
+                ? <button type="button" className="pd-btn" disabled={busy} onClick={() => { setMsg(null); setStep(step - 1); }}>Back</button>
+                : <Link href="/referrals" className="pd-btn">Cancel</Link>}
               <div className="pd-buttons">
                 {!edit?.live && <button type="button" className="pd-btn" disabled={busy} onClick={() => submit(true)}>Save draft</button>}
-                <Link href="/referrals" className="pd-btn">Cancel</Link>
-                {step > 0 && <button type="button" className="pd-btn" disabled={busy} onClick={() => { setMsg(null); setStep(step - 1); }}>Back</button>}
+                <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? (edit?.live ? "Publish changes" : "Publish referral request") : "Continue"}</button>
               </div>
-              <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? (edit?.live ? "Save changes" : "Publish referral") : "Continue"}</button>
             </div>
           </section>
         </div>

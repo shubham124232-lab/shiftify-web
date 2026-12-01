@@ -1,6 +1,8 @@
 "use client";
 
 // Support Worker demo "Public profile preview": what eligible viewers see, with Publish profile, Edit and Pause visibility.
+import { selectMarketplaceMissing, useAuthStore } from "@/lib/store/auth.store";
+import { WorkerChecksButton } from "@/components/shared/WorkerChecksButton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -20,6 +22,9 @@ export default function WorkerProfilePreviewPage() {
   const [busy, setBusy] = useState(false);
   const load = () => api.get<{ user: { name: string; workerProfile?: Profile | null } }>("/users/me").then(({ user }) => { setName(user.name); setP(user.workerProfile ?? {}); }).catch(() => setP({}));
   useEffect(() => { void load(); }, []);
+  // The marketplace list names each required document still to upload. It is only complete once basic setup is.
+  const missing = useAuthStore(selectMarketplaceMissing);
+  const docs = missing.some((m) => m.includes("Documents page")) ? "Documents incomplete" : missing.some((m) => m.includes("Basic worker setup")) ? "Finish your profile setup" : "Required documents submitted";
 
   async function update(body: Record<string, unknown>, done: string) {
     setBusy(true); setMsg(null);
@@ -35,6 +40,13 @@ export default function WorkerProfilePreviewPage() {
       <PageHeader title="Public profile preview" description="Only your chosen information appears to eligible viewers." />
       <div className="ws-page">
         {msg && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{msg}</p>}
+        {p && (
+          <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#e4e6ed] bg-white px-4 py-3 text-sm">
+            <strong>{name}</strong><span className={`pd-badge ${docs === "Required documents submitted" ? "pd-badge-green" : "pd-badge-urgent"}`}>{docs}</span>
+            <small className="flex-1 text-[#69707e]">Shiftify does not verify documents.</small>
+            <WorkerChecksButton name={name} documents={docs} label="View worker checks" />
+          </div>
+        )}
         <section className="pd-panel">
           <div className="pd-panel-head"><h2>Worker profile</h2></div>
           {!p ? <div className="pd-quiet-empty">Loading…</div> : (

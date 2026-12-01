@@ -6,6 +6,7 @@
 // - EngagerWorkerChecks: "Worker Checks" for people engaging a worker (worker select, summary, check details,
 //   Record engagement review popup, Engagement review history). Read-only when canReview is false.
 // - WorkerChecksBanner: the worker dashboard line "Complete your worker checks" / "Required checks complete".
+import { PmModal } from "@/components/pm/pm-shared";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -141,6 +142,7 @@ export function EngagerWorkerChecks({ canReview = true }: { canReview?: boolean 
   const [wid, setWid] = useState("");
   const [d, setD] = useState<(WorkerChecks & { reviews: Review[] }) | null>(null);
   const [popup, setPopup] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const [party, setParty] = useState("");
   const [ack, setAck] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -174,6 +176,7 @@ export function EngagerWorkerChecks({ canReview = true }: { canReview?: boolean 
                 <>
                   <span className={d.ready ? "pd-badge pd-badge-green" : "pd-badge pd-badge-urgent"}>{d.ready ? "Required checks complete" : "Checks need attention"}</span>
                   {!d.ready && d.missing.length > 0 && <p className="m-0 mt-2 text-sm text-[#555a68]">Missing: {d.missing.join(", ")}</p>}
+                  <button type="button" className="pd-btn pd-btn-sm ml-2" onClick={() => setViewing(true)}>View worker checks</button>
                   {canReview ? <button type="button" className="pd-btn pd-btn-primary mt-3 block" disabled={!d.ready} onClick={() => setPopup(true)}>Record engagement review</button>
                     : <p className="m-0 mt-3 text-xs text-[#69707e]">For referral information only.</p>}
                 </>
@@ -201,6 +204,18 @@ export function EngagerWorkerChecks({ canReview = true }: { canReview?: boolean 
           </>
         )}
       </div>
+      {viewing && d && (
+        <PmModal title={`Worker checks — ${d.worker.name}`} onClose={() => setViewing(false)}
+          footer={<>
+            {canReview && <button type="button" className="pd-btn pd-btn-primary" disabled={!d.ready} onClick={() => { setViewing(false); setPopup(true); }}>Record engagement review</button>}
+            <button type="button" className="pd-btn" onClick={() => setViewing(false)}>Close</button>
+          </>}>
+          {d.checks.map((c) => (
+            <div key={c.key} className="flex items-start justify-between gap-3 border-b border-[#eef0f4] py-2.5"><div><strong className="text-sm">{c.label}</strong><CheckLine c={c} /></div><span className={tone(c.status)}>{c.statusLabel}</span></div>
+          ))}
+          <p className="m-0 mt-3 text-sm text-[#555a68]">Current checks do not establish suitability for every engagement.</p>
+        </PmModal>
+      )}
       {popup && (
         <Portal><div className="pd-modal-backdrop" onClick={() => setPopup(false)}><div role="dialog" aria-modal="true" aria-label="Record engagement review" className="pd-modal" onClick={(e) => e.stopPropagation()}>
           <div className="pd-modal-head"><div><h2>Record engagement review</h2></div><button type="button" onClick={() => setPopup(false)} aria-label="Close" className="rounded-md p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>

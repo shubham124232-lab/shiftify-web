@@ -9,7 +9,8 @@ import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TierBadge } from "@/components/provider/timing";
-import { CASE_FILE_TYPES, CaseFields, Notice, PM_PERMISSIONS, PmModal, STAGE_LABEL, caseBody, caseFormError, emptyCaseForm,
+import { ConnectionRow } from "@/components/pm/PmReferralBits";
+import { CASE_FILE_TYPES, CaseFields, Notice, PM_PERMISSIONS, PmModal, caseBody, caseFormError, emptyCaseForm,
   type CaseDetails, type CaseForm, type PmResponse } from "@/components/pm/pm-shared";
 import { caseStatus } from "@/components/pm/PmCaseFlows";
 
@@ -175,20 +176,7 @@ export default function PmCasePage() {
         {tab === "Connections" && (
           <section className="pd-panel"><div className="pd-panel-head"><h2>Provider connections</h2></div>
             {handoffs.length === 0 ? <div className="pd-quiet-empty">Nothing to show yet.</div> : (
-              <div style={{ padding: "8px 0" }}>{handoffs.map((h) => {
-                const stage = STAGE_LABEL[h.handoff.stage] ?? h.handoff.stage;
-                return (
-                  <article key={h.id} className="pd-request-row">
-                    <div>
-                      <span className={stage === "Connected" ? "pd-badge pd-badge-green" : "pd-badge pd-badge-urgent"}>{stage}</span>
-                      <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{h.professional.name}</h3>
-                      <div className="pd-row-meta"><span>{c.preferredName || data.participant.name} · {h.referral.title}</span></div>
-                      <div className="pd-row-meta"><span>Agreement: {h.handoff.readiness?.agreement || "Not requested"} · Billing route: {h.handoff.readiness?.billingRoute || "Not recorded"}</span></div>
-                    </div>
-                    <div className="pd-row-end"><Link href={`/pm/handoffs?app=${h.id}`} className="pd-btn pd-btn-sm">Open connection</Link></div>
-                  </article>
-                );
-              })}</div>
+              <div style={{ padding: "8px 0" }}>{handoffs.map((h) => <ConnectionRow key={h.id} h={h} participant={c.preferredName || data.participant.name} />)}</div>
             )}
           </section>
         )}

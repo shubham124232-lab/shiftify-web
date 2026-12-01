@@ -461,6 +461,16 @@ export function AppSidebar() {
             {nav.account.map((item) => <NavLink key={item.href + item.label} item={item} onClick={close} />)}
           </ul>
         </details>
+        {/* Support Worker demo: direct Help & Tickets and Refer & Earn entries below the menu. */}
+        {role === "SUPPORT_WORKER" && (
+          <>
+            <p className="pd-side-label mt-4">Help</p>
+            <ul className="m-0 list-none p-0">
+              <NavLink item={{ href: "/provider/help", label: "Help & Tickets", icon: Sun, glyph: "⊕" }} onClick={close} />
+              <NavLink item={{ href: "/refer-and-earn", label: "Refer & Earn", icon: Sun, glyph: "↗" }} onClick={close} />
+            </ul>
+          </>
+        )}
         <p className="m-0 mt-5 border-t border-[#e4e6ed] px-3 pt-4 text-[11px] leading-relaxed text-slate-500">{ws.footer}</p>
       </nav>
     );

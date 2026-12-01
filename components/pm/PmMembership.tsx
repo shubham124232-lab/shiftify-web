@@ -57,7 +57,7 @@ export function PmMembership() {
             <span>{active ? `Basic membership · ${renewal ? "Active" : "Renewal cancelled"}` : "Basic membership · Inactive"}</span>
           </div>
         )}
-        <div className="mb-5 grid gap-4 lg:grid-cols-2">
+        {!loaded ? <div className="pd-quiet-empty">Loading…</div> : <div className="mb-5 grid gap-4 lg:grid-cols-2">
           <section className="rounded-xl border border-[#c91355] bg-white p-5">
             <span className="text-xs font-bold uppercase tracking-wide text-[#c91355]">Plan Manager membership</span>
             <h2 className="m-0 mt-1 text-lg font-extrabold text-[#17181d]">Basic</h2>
@@ -78,7 +78,7 @@ export function PmMembership() {
               <p className="pd-info-banner my-3">Participant consent and professional suitability still apply. Membership provides relevant shared activity, not unrestricted access to participant records or a contact database.</p>
             </div>
           </section>
-        </div>
+        </div>}
         <section className="pd-panel"><div className="pd-panel-head"><h2>Shiftify membership receipts</h2></div>
           <div className="px-6 pb-6"><BillingHistoryCard /><p className="m-0 mt-2 text-xs text-[#69707e]">Platform membership only. Support-service invoicing and payments stay outside Shiftify.</p></div>
         </section>

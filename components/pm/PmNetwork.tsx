@@ -7,11 +7,13 @@ import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TierBadge } from "@/components/provider/timing";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { TermHelp } from "@/components/shared/TermHelp";
 import { Notice, PmModal } from "@/components/pm/pm-shared";
 import { InvitePopup, ProfilePopup } from "@/components/pm/PmResponses";
 import { BasicRequired } from "@/components/pm/PmCaseFlows";
 import { inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
-import { fmtDate } from "@/components/pm/PmReferralBits";
+import { ApproachPanel, fmtDate } from "@/components/pm/PmReferralBits";
+import { WorkerChecksButton } from "@/components/shared/WorkerChecksButton";
 import { ApiError } from "@/lib/api";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -21,13 +23,14 @@ const money = (v: unknown) => (v == null || v === "" ? "Rate to be agreed" : `$$
 
 interface Pro {
   id: string; name: string; type: "Provider" | "Independent Support Worker"; suburb: string; intro: string; services: string[];
-  languages: string; rate: unknown; docs: string; registered: boolean; savedId?: string; tags: string[]; note: string; active: boolean;
+  languages: string; continuity?: string; intake?: string; rate: unknown; docs: string; registered: boolean; savedId?: string; tags: string[]; note: string; active: boolean;
   distanceKm?: number | null; centre?: { lat: number; lng: number } | null;
 }
 interface SearchHit {
   kind: "PROVIDER" | "SUPPORT_WORKER"; userId: string; user: { id: string; name: string }; suburb?: string | null; state?: string | null; listingHeadline?: string | null; bio?: string | null;
   hourlyRate?: unknown; servicesOffered?: unknown; businessName?: string | null; businessDescription?: string | null; ndisRegistered?: boolean; coreServices?: unknown; serviceAreas?: unknown; documentStatus?: string;
   distanceKm?: number | null; suburbCentre?: { lat: number; lng: number } | null;
+  languages?: unknown; continuityModel?: string | null; intakeProcess?: string | null;
 }
 interface SavedRow {
   id: string; note: string | null; tags: string[]; networkActive?: boolean; listType: string;
@@ -38,9 +41,9 @@ interface SavedRow {
 
 const fromHit = (h: SearchHit): Pro => h.kind === "PROVIDER"
   ? { id: h.userId, name: h.businessName || h.user.name, type: "Provider", suburb: arr(h.serviceAreas)[0] ?? "", intro: h.businessDescription ?? "", services: arr(h.coreServices),
-      languages: "", rate: null, docs: h.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete", registered: !!h.ndisRegistered, tags: [], note: "", active: true }
+      languages: arr(h.languages).join(", "), continuity: h.continuityModel ?? "", intake: h.intakeProcess ?? "", rate: null, docs: h.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete", registered: !!h.ndisRegistered, tags: [], note: "", active: true }
   : { id: h.userId, name: h.user.name, type: "Independent Support Worker", suburb: [h.suburb, h.state].filter(Boolean).join(" "), intro: h.listingHeadline || h.bio || "", services: arr(h.servicesOffered),
-      languages: "", rate: h.hourlyRate, docs: h.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete", registered: false, tags: [], note: "", active: true,
+      languages: arr(h.languages).join(", "), rate: h.hourlyRate, docs: h.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete", registered: false, tags: [], note: "", active: true,
       distanceKm: h.distanceKm ?? null, centre: h.suburbCentre ?? null };
 const fromSaved = (s: SavedRow): Pro => {
   const provider = s.professional.roles.some((r) => r.role === "PROVIDER");
@@ -67,7 +70,7 @@ function SaveSearchPopup({ service, suburb, onClose, onSaved }: { service: strin
     <PmModal title="Save professional search" onClose={onClose} footer={<button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={save}>Save search</button>}>
       {err && <p className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
       <label className="pd-form-field">Search name *<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label className="pd-form-field">Service<select value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })}><option value="All">All services</option>{JOB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
+      <label className="pd-form-field">Service<select value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })}><option value="All">All services</option>{JOB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select><TermHelp text={JOB_CATEGORIES.map((c) => c.label).join(" ")} /></label>
       <label className="pd-form-field">Area<input value={f.suburb === "All" ? "" : f.suburb} placeholder="All areas" onChange={(e) => setF({ ...f, suburb: e.target.value || "All" })} /></label>
       <label className="pd-checkline"><input type="checkbox" checked={f.alerts} onChange={(e) => setF({ ...f, alerts: e.target.checked })} />Email and in-app matching alerts</label>
     </PmModal>
@@ -182,7 +185,7 @@ export function PmFind({ network = false }: { network?: boolean }) {
                   {network && <span className="pd-badge pd-badge-rapid">{s?.networkActive === false ? "Network inactive" : "Saved network"}</span>}
                 </div>
                 {p.intro && <p className="m-0 mt-3 text-sm text-[#555a68]">{p.intro}</p>}
-                <p className="m-0 mt-2 text-xs text-[#69707e]">{[p.languages, p.services.slice(0, 4).map(catLabel).join(", ")].filter(Boolean).join(" · ")}<br />{money(p.rate)}{p.distanceKm != null ? <><br />{p.distanceKm} km from {origin?.suburb || "your"} suburb centre</> : null}</p>
+                <p className="m-0 mt-2 text-xs text-[#69707e]">{[p.languages, p.continuity, p.services.slice(0, 4).map(catLabel).join(", ")].filter(Boolean).join(" · ")}<br />{[p.intake, money(p.rate)].filter(Boolean).join(" · ")}{p.distanceKm != null ? <><br />{p.distanceKm} km from {origin?.suburb || "your"} suburb centre</> : null}</p>
                 {network && <p className="m-0 mt-2 text-xs text-[#69707e]">Tags: {(s?.tags ?? []).join(", ") || "None"}<br />Private note: {s?.note || "None"}</p>}
                 <div className="pd-buttons mt-4">
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog({ profile: p })}>Profile</button>
@@ -191,10 +194,17 @@ export function PmFind({ network = false }: { network?: boolean }) {
                   {network && <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setNotes({ tags: (s?.tags ?? []).join(", "), note: s?.note ?? "", active: s?.networkActive !== false }); setDialog({ notes: p }); }}>Edit network notes</button>}
                   <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setDialog({ invite: p })}>Invite to referral</button>
                 </div>
+                {p.type !== "Provider" && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <WorkerChecksButton name={p.name} documents={p.docs} />
+                    <small className="text-[#69707e]">For referral information only</small>
+                  </div>
+                )}
               </article>
             );
           })}</div>
         )}
+        {!network && <div className="mt-5"><ApproachPanel onDone={(text) => setMsg({ ok: true, text })} /></div>}
       </div>
       {dialog === "search" && <SaveSearchPopup service={service} suburb={suburb} onClose={() => setDialog(null)} onSaved={() => { window.location.href = "/jobs/alerts"; }} />}
       {dialog && typeof dialog === "object" && "profile" in dialog && <ProfilePopup userId={dialog.profile.id} onClose={() => setDialog(null)} onInvite={() => setDialog({ invite: dialog.profile })} />}

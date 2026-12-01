@@ -67,7 +67,7 @@ export default function NotificationsRoute() {
   const { activeRole, user } = useAuth();
   if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <ParticipantNotificationsPage description="Relevant invitations, confirmations and document reminders." />;
   // Plan Manager demo "Notifications": New badge, Open, Mark all read.
-  if (activeRole === "PLAN_MANAGER") return <ParticipantNotificationsPage description="Referrals, connections and administrative follow-up." />;
+  if (activeRole === "PLAN_MANAGER") return <ParticipantNotificationsPage description="Referrals, connections and administrative follow-up." markRead />;
   return activeRole === "PARTICIPANT" ? <ParticipantNotificationsPage /> : <NotificationsPage />;
 }
 

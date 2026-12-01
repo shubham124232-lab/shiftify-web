@@ -1,6 +1,7 @@
 "use client";
 
 // Support Worker demo account pages: Settings (Preferences) and Help & Safety (Report a concern, Limit contact).
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -56,6 +57,26 @@ export function WorkerSettingsPage() {
             </form>
           )}
         </section>
+      </div>
+    </>
+  );
+}
+
+const HUB: [string, [string, string][]][] = [
+  ["Profile & account", [["My profile", "/profile"], ["Documents & Checks", "/documents"], ["Membership & billing", "/subscription"]]],
+  ["Notifications & help", [["Notifications", "/notifications"], ["Saved searches & alerts", "/jobs/alerts"], ["Help & Tickets", "/provider/help"]]],
+];
+
+export function WorkerAccountHub() {
+  return (
+    <>
+      <PageHeader title="Account settings" description="Manage your account, preferences and support." />
+      <div className="ws-page grid gap-5 lg:grid-cols-2">
+        {HUB.map(([title, links]) => (
+          <section key={title} className="pd-panel"><div className="pd-panel-head"><h2>{title}</h2></div>
+            <div className="pd-buttons p-5">{links.map(([label, href]) => <Link key={href} href={href} className="pd-btn">{label}</Link>)}</div>
+          </section>
+        ))}
       </div>
     </>
   );

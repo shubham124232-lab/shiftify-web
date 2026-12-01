@@ -1,9 +1,10 @@
 "use client";
 
 // Independent Support Worker dashboard (Support Worker demo): Available Now switch and Find shifts in the heading, the
-// slim access strip, four tiles, Needs your action, Upcoming support, My Schedule, Find your next shift with timing
-// lanes, Offers to answer, the nearby teaser and "Grow your opportunities". A Provider-managed Team Member keeps
+// slim access strip, four tiles, Needs your action, Upcoming support, My Schedule, "Grow your opportunities", Find
+// your next shift with timing lanes, Nearby shifts, Offers to answer and the referral strip. A Provider-managed Team Member keeps
 // their own personal dashboard. Document expiry notices stay off (client decision, 30 Nov 2026).
+import { WorkerNearbyCard, WorkerReferralStrip } from "@/components/worker/WorkerDashboardExtras";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Mail, Link2, CalendarDays, MessageCircle } from "lucide-react";
@@ -154,6 +155,12 @@ export default function WorkerDashboardPage() {
         </div>
       </div>
 
+      <details className="pd-panel pd-panel-pad">
+        <summary className="cursor-pointer text-sm font-semibold text-[#17181d]">Grow your opportunities · Profile visibility, saved searches &amp; membership</summary>
+        <div className="pd-buttons mt-4"><Link href="/worker/profile-preview" className="pd-btn">Profile visibility</Link><Link href="/jobs/alerts" className="pd-btn">Saved searches &amp; alerts</Link><Link href="/subscription" className="pd-btn">Compare membership</Link></div>
+        <p className="m-0 mt-3 text-sm text-[#69707e]">Keep your profile and availability current so eligible users can find and invite you. Basic provides unlimited eligible Connect actions; My Schedule and Available Now are included in Basic.</p>
+      </details>
+
       <section className="pd-panel">
         <div className="pd-panel-head"><h2>Find your next shift</h2><Link href="/jobs" className="text-sm font-semibold text-[#c91355]">Browse all</Link></div>
         <div className="p-5 pb-0"><TimingCards value={tier} onChange={setTier} count={(k) => matched.filter((j) => !k || j.urgency === k).length} /></div>
@@ -167,20 +174,11 @@ export default function WorkerDashboardPage() {
         )}
       </section>
 
+      <WorkerNearbyCard />
+
       <OffersToAnswer />
 
-      <section className="pd-panel pd-panel-pad">
-        <span className="text-xs font-bold uppercase tracking-wide text-[#c91355]">Opportunities near you</span>
-        <h2 className="m-0 mt-1 text-lg font-extrabold text-[#17181d]">See where your next shift could be.</h2>
-        <p className="m-0 mt-1 text-sm text-[#69707e]">Explore request timing, posted rates and distance from your chosen suburb.</p>
-        <div className="pd-buttons mt-3"><Link href="/worker/nearby" className="pd-btn pd-btn-primary">Explore nearby shifts</Link><Link href="/jobs/alerts" className="pd-btn">Saved searches &amp; alerts</Link></div>
-      </section>
-
-      <details className="pd-panel pd-panel-pad">
-        <summary className="cursor-pointer text-sm font-semibold text-[#17181d]">Grow your opportunities · Profile visibility, saved searches &amp; membership</summary>
-        <div className="pd-buttons mt-4"><Link href="/worker/profile-preview" className="pd-btn">Profile visibility</Link><Link href="/jobs/alerts" className="pd-btn">Saved searches &amp; alerts</Link><Link href="/subscription" className="pd-btn">Compare membership</Link></div>
-        <p className="m-0 mt-3 text-sm text-[#69707e]">Keep your profile and availability current so eligible users can find and invite you. Basic provides unlimited eligible Connect actions; My Schedule and Available Now are included in Basic.</p>
-      </details>
+      <WorkerReferralStrip />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { presignUpload, putFileToR2 } from "@/lib/api/profile";
 
 const STEPS = ["Essentials", "Introduction", "Services & tasks", "Experience", "Work & business", "Transport", "Rates", "Boundaries", "Visibility"];
 type WP = Record<string, unknown>;
@@ -72,6 +73,17 @@ export function WorkerProfileSteps() {
     }
   }
 
+  async function uploadPhoto(file: File) {
+    setBusy(true); setMsg(null);
+    try {
+      const presign = await presignUpload("avatars", file.name, file.type);
+      await putFileToR2(presign.uploadUrl, file);
+      await api.patch("/users/me", { avatarUrl: presign.publicUrl });
+      setMsg({ ok: true, text: "Profile photo saved." });
+    } catch { setMsg({ ok: false, text: "Photo upload failed. Please try again." }); }
+    finally { setBusy(false); }
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null);
     try {
@@ -95,7 +107,7 @@ export function WorkerProfileSteps() {
 
   const body = [
     <>{input("name", "Display name")}{input("suburb", "Base suburb / postcode")}{sel("work", "Work arrangement", OPT.work)}{sel("right", "Right to work", OPT.right)}{input("dob", "Date of birth", "date")}</>,
-    <>{area("intro", "About me")}{sel("years", "Experience", OPT.years)}{input("approach", "Approach / interests")}<p className="m-0 text-xs text-[#69707e] sm:col-span-2">Profile photo: use the photo control on your account to upload or change it.</p></>,
+    <><label className="pd-form-field sm:col-span-2">Profile photo<input type="file" accept="image/*" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPhoto(file); }} /></label>{area("intro", "About me")}{sel("years", "Experience", OPT.years)}{input("approach", "Approach / interests")}</>,
     <><div className="grid gap-1 sm:col-span-2 sm:grid-cols-2">{JOB_CATEGORIES.map((c) => (
       <label key={c.value} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={services.includes(c.value)} onChange={(e) => setServices((x) => e.target.checked ? [...x, c.value] : x.filter((v) => v !== c.value))} />{c.label}</label>
     ))}</div>{input("tasks", "Specific tasks and competencies")}<p className="pd-info-banner m-0 sm:col-span-2">Select only tasks you genuinely provide. High-intensity, transport, nursing and delegated tasks need relevant competencies, documents and instructions.</p></>,

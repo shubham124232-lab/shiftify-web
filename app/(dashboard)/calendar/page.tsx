@@ -2,6 +2,7 @@
 
 // Support Coordinator "Calendar" — weekly view of confirmed support (Sydney time).
 
+import { WORKER_EXTRAS } from "@/lib/feature-flags";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -99,7 +100,7 @@ function WorkspaceCalendar({ role }: { role: string }) {
         </section>
         <p className="m-0 text-xs text-[#69707e]">Times are shown in Sydney time. Open an event to see the full record.</p>
         {/* Support Worker demo: "Support list" of upcoming support and offers awaiting acceptance under the week. */}
-        {role === "SUPPORT_WORKER" && (
+        {role === "SUPPORT_WORKER" && WORKER_EXTRAS.calendarSupportList && (
           <section className="pd-panel mt-5">
             <div className="pd-panel-head"><h2>Support list</h2></div>
             {(() => {

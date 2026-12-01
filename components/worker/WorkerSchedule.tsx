@@ -2,6 +2,7 @@
 
 // Support Worker demo Availability: "My Schedule" (Available Now summary and schedules with Edit, Pause, Duplicate,
 // Archive), "Create / Edit schedule" and "Available Now". Both are included in Basic.
+import { TermHelp } from "@/components/shared/TermHelp";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -230,7 +231,7 @@ export function WorkerAvailableNow() {
                   <label className="pd-form-field">Available from<input type="datetime-local" required value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
                   <label className="pd-form-field">Available until<input type="datetime-local" required value={f.until} onChange={(e) => setF({ ...f, until: e.target.value })} /></label>
                   <label className="pd-form-field">Area<input required value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} /></label>
-                  <label className="pd-form-field">Services today<select value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })}>{(p.servicesOffered?.length ? p.servicesOffered : JOB_CATEGORIES.map((c) => c.value)).map((s) => <option key={s} value={s}>{svc(s)}</option>)}</select></label>
+                  <label className="pd-form-field">Services today<select value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })}>{(p.servicesOffered?.length ? p.servicesOffered : JOB_CATEGORIES.map((c) => c.value)).map((s) => <option key={s} value={s}>{svc(s)}</option>)}</select><TermHelp text={`Services today ${(p.servicesOffered?.length ? p.servicesOffered : JOB_CATEGORIES.map((c) => c.value)).map(svc).join(" ")}`} /></label>
                   <label className="pd-form-field">Request types<select value={f.types} onChange={(e) => setF({ ...f, types: e.target.value })}>{REQUEST_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
                   <label className="pd-form-field">Matching alerts<select value={f.alerts} onChange={(e) => setF({ ...f, alerts: e.target.value })}><option>On</option><option>Off</option></select></label>
                 </div>

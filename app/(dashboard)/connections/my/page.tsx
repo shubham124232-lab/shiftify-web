@@ -1,5 +1,7 @@
 "use client";
 
+import { WORKER_EXTRAS } from "@/lib/feature-flags";
+import { useAuth } from "@/hooks/useAuth";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -38,6 +40,8 @@ function jobOf(row: Invite | AppRow) {
 }
 
 export default function MyConnectionsPage() {
+  const { user } = useAuth();
+  const isWorker = user?.activeRole === "SUPPORT_WORKER" && user.accountType !== "MANAGED" && !WORKER_EXTRAS.legacyRequestPage;
   const [tabs, setTabs] = useState<ConnectionTabs | null>(null);
   const [active, setActive] = useState<StageKey | "all">("all");
   const [confirmWithdraw, setConfirmWithdraw] = useState<string | null>(null);
@@ -87,7 +91,8 @@ export default function MyConnectionsPage() {
         <section className="pd-panel">
           <div className="pd-panel-head"><h2>Connections</h2></div>
           {loading ? <div className="pd-quiet-empty">Loading…</div> : rows.length === 0 ? (
-            <div className="pd-empty"><h3>Nothing here yet</h3><p>Connect with a request from My Matches, or accept an invitation, to start a conversation.</p></div>
+            isWorker ? <div className="pd-quiet-empty">No connections in this view. Browse requests to find suitable work.</div>
+              : <div className="pd-empty"><h3>Nothing here yet</h3><p>Connect with a request from My Matches, or accept an invitation, to start a conversation.</p></div>
           ) : (
             <div style={{ padding: "8px 0" }}>
               {rows.map((row) => {
@@ -105,7 +110,7 @@ export default function MyConnectionsPage() {
                         {job.budgetPerHour != null && <span>${Number(job.budgetPerHour).toFixed(2)}/hr</span>}
                       </div>
                     </div>
-                    <div className="pd-row-end"><div className="pd-buttons">
+                    <div className="pd-row-end">{isWorker ? <Link href={`/jobs/${job.id}?view=connection`} className="pd-btn pd-btn-sm pd-btn-primary">Open</Link> : <div className="pd-buttons">
                       <Link href={`/jobs/${job.id}#job-messages`} className="pd-btn pd-btn-sm">Message</Link>
                       <Link href={`/jobs/${job.id}`} className="pd-btn pd-btn-sm">Full request</Link>
                       {canWithdraw && (confirmWithdraw === row.id ? (
@@ -115,7 +120,7 @@ export default function MyConnectionsPage() {
                           <button type="button" className="pd-btn pd-btn-sm" onClick={() => setConfirmWithdraw(null)}>Keep</button>
                         </>
                       ) : <button type="button" className="pd-btn pd-btn-sm" onClick={() => setConfirmWithdraw(row.id)}>Withdraw interest</button>)}
-                    </div></div>
+                    </div>}</div>
                   </article>
                 );
               })}

@@ -3,6 +3,7 @@
 // Participant "Find Support" (Participant demo): five topic cards with an explanation for the chosen topic, the
 // funding guide, then workers and Providers with "Who would you like to see?" and "Support needed" filters.
 // Saving a profile never reserves a worker or confirms suitability.
+import { WorkerChecksButton } from "@/components/shared/WorkerChecksButton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -133,6 +134,7 @@ export default function ParticipantFindSupportPage() {
                       <div className="pd-buttons mt-3">
                         <button type="button" className="pd-btn pd-btn-sm" onClick={() => save(p.userId)}>{saved.includes(p.userId) ? "Saved ✓" : "Save profile"}</button>
                         <Link href="/jobs/post" className="pd-btn pd-btn-sm pd-btn-primary">Start support request</Link>
+                        {p.kind !== "PROVIDER" && <WorkerChecksButton name={name} documents={p.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete"} />}
                       </div>
                     </article>
                   );

@@ -80,7 +80,7 @@ export function WorkerMessages() {
                 </form>
                 {msg && <p className="m-0 mt-2 text-sm text-[#555a68]">{msg}</p>}
                 <div className="pd-buttons mt-4">
-                  <Link href={`/jobs/${t.id}`} className="pd-btn">Meet-and-greet</Link>
+                  <Link href={`/jobs/${t.id}?meet=1`} className="pd-btn">Meet-and-greet</Link>
                   <button type="button" className="pd-btn" disabled={busy} onClick={sendAvailability}>Send availability</button>
                   <Link href="/help-safety" className="pd-btn">Report / block</Link>
                 </div>

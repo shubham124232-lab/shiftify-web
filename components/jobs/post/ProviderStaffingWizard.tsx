@@ -8,6 +8,7 @@
 // PR-R04 Rate and engagement, PR-R05 Safety, consent and review (+ PR-C01 confirmation) — and the
 // documented differences for Urgent (PR-U01), Short Notice (PR-L01) and Routine (PR-O01).
 
+import { stateFromPostcode } from "@/lib/au-postcode";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
@@ -149,14 +150,6 @@ const SUPPORT_SETTINGS: { v: string; l: string; mode: string; delivery: "IN_PERS
   { v: "REMOTE", l: "Remote support", mode: "OTHER", delivery: "REMOTE" },
 ];
 // Public location is one box ("Parramatta 2150"): split a trailing 4-digit postcode off, and infer the state from it.
-function stateFromPostcode(pc: string, fallback: string): string {
-  if (!/^\d{4}$/.test(pc)) return fallback;
-  const n = Number(pc);
-  if ((n >= 2600 && n <= 2618) || (n >= 2900 && n <= 2920)) return "ACT";
-  const d = pc[0];
-  return d === "2" ? "NSW" : d === "3" || d === "8" ? "VIC" : d === "4" || d === "9" ? "QLD" : d === "5" ? "SA" : d === "6" ? "WA" : d === "7" ? "TAS" : d === "0" ? "NT" : fallback;
-}
-
 const COVER_REASONS = [
   { v: "SICK_LEAVE", l: "Sick leave" }, { v: "ANNUAL_LEAVE", l: "Annual leave" }, { v: "WORKER_CANCELLED", l: "Worker cancelled" },
   { v: "ROSTER_GAP", l: "Roster gap" }, { v: "ADDITIONAL_DEMAND", l: "Additional participant demand" }, { v: "OTHER", l: "Other" },

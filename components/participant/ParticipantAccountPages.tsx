@@ -1,6 +1,7 @@
 "use client";
 
 // Participant demo account pages: Profile & preferences, Settings, Documents & notes, Help & safety, Notifications.
+import { TermHelp } from "@/components/shared/TermHelp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -51,7 +52,7 @@ export function ParticipantProfilePage() {
               <label className="pd-form-field">Preferred name *<input required value={f.preferredName} onChange={(e) => setF({ ...f, preferredName: e.target.value })} /></label>
               <label className="pd-form-field">Suburb *<input required value={f.suburb} onChange={(e) => setF({ ...f, suburb: e.target.value })} /></label>
               <label className="pd-form-field">Acting as *<select value={f.participantType} onChange={(e) => setF({ ...f, participantType: e.target.value })}><option value="SELF">Self</option><option value="AUTHORISED_REPRESENTATIVE">Authorised representative</option></select></label>
-              <label className="pd-form-field">Usual funding *<select value={f.fundingManagementType} onChange={(e) => setF({ ...f, fundingManagementType: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+              <label className="pd-form-field">Usual funding *<select value={f.fundingManagementType} onChange={(e) => setF({ ...f, fundingManagementType: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><TermHelp text={`Usual funding ${FUNDING.map(([, l]) => l).join(" ")}`} /></label>
             </div>
             <p className="m-0 mb-4 text-sm text-[#69707e]">Each request confirms its own funding and authority.</p>
             <button className="pd-btn pd-btn-primary" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
@@ -190,23 +191,32 @@ export function ParticipantHelpPage() {
 
 // ── Notifications ────────────────────────────────────────────────────────────
 interface Notification { id: string; title: string; body: string; createdAt: string; readAt?: string | null; data?: { jobId?: string } | null }
-export function ParticipantNotificationsPage({ description = "Updates that may need your attention." }: { description?: string }) {
+export function ParticipantNotificationsPage({ description = "Updates that may need your attention.", markRead = false }: { description?: string; markRead?: boolean }) {
   const [items, setItems] = useState<Notification[] | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  function markAllRead() {
+    setReadError(null);
+    api.patch("/notifications/read-all", {})
+      .then(() => setItems((list) => (list ?? []).map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() }))))
+      .catch((e) => setReadError(e instanceof Error ? e.message : "Could not mark notifications as read"));
+  }
   useEffect(() => {
     api.get<{ notifications: Notification[] }>("/notifications").then((r) => setItems(r.notifications ?? [])).catch(() => setItems([]));
   }, []);
   return (
     <>
-      <PageHeader title="Notifications" description={description} />
+      <PageHeader title="Notifications" description={description}
+        actions={markRead ? <button type="button" className="pd-btn" onClick={markAllRead}>Mark all read</button> : undefined} />
       <div className="ws-page">
+        {readError && <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{readError}</p>}
         <section className="pd-panel">
-          <div className="pd-panel-head"><h2>Updates</h2></div>
+          <div className="pd-panel-head"><h2>{markRead ? "Notifications" : "Updates"}</h2></div>
           {items === null ? <div className="pd-quiet-empty">Loading…</div> : items.length === 0 ? (
             <div className="pd-empty"><h3>No new updates</h3><p>Responses and completion reports will be shown here.</p></div>
           ) : (
             <div style={{ padding: "8px 0" }}>{items.map((n) => (
               <article key={n.id} className="pd-request-row">
-                <div><strong className="text-[15px] text-[#17181d]">{n.title}</strong><p className="m-0 text-sm text-[#555a68]">{n.body}</p></div>
+                <div>{markRead && !n.readAt && <span className="pd-badge pd-badge-rapid mr-2">New</span>}<strong className="text-[15px] text-[#17181d]">{n.title}</strong><p className="m-0 text-sm text-[#555a68]">{n.body}</p></div>
                 {n.data?.jobId && <div className="pd-row-end"><Link href={`/jobs/${n.data.jobId}`} className="pd-btn pd-btn-sm">Open</Link></div>}
               </article>
             ))}</div>

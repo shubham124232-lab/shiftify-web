@@ -2,6 +2,7 @@
 
 // Participant demo "Add a support person": the participant's own record of who helps them and what they chose to
 // allow. These records are not linked to an account and give nobody sign-in access.
+import { PmModal } from "@/components/pm/pm-shared";
 import { useEffect, useState } from "react";
 import { UserCheck } from "lucide-react";
 import { api } from "@/lib/api";
@@ -43,24 +44,24 @@ export function SupportPersonRecords({ adding, onAddingChange }: { adding: boole
     <div className="p-6 pt-4">
       {msg && <p className={`mb-4 rounded-md border px-4 py-3 text-sm ${msg.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>{msg.text}</p>}
       {adding && (
-        <div className="mb-4 rounded-xl border border-[#e4e6ed] p-4">
-          <div className="grid gap-x-4 sm:grid-cols-2">
-            <label className="pd-form-field">Name *<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-            <label className="pd-form-field">Role *
-              <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-            </label>
-          </div>
-          <p className="m-0 mb-2 text-sm font-semibold text-[#17181d]">Permissions</p>
+        <PmModal title="Add a support person" onClose={() => onAddingChange(false)}
+          footer={<>
+            <button type="button" className="pd-btn pd-btn-primary" disabled={busy !== null || !form.name.trim()} onClick={add}>{busy === "add" ? "Saving…" : "Save permission record"}</button>
+            <button type="button" className="pd-btn" onClick={() => onAddingChange(false)}>Close</button>
+          </>}>
+          {msg && !msg.ok && <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{msg.text}</p>}
+          <label className="pd-form-field">Name *<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="pd-form-field">Role *
+            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          </label>
+          <h3 className="m-0 mb-2 text-sm font-bold text-[#17181d]">What may this person help with?</h3>
           <div className="mb-3 grid gap-1 sm:grid-cols-2">{PERMISSIONS.map(([v, l]) => (
             <label key={v} className="flex items-center gap-2 text-sm text-[#17181d]">
               <input type="checkbox" checked={form.permissions.includes(v)} onChange={(e) => setForm({ ...form, permissions: e.target.checked ? [...form.permissions, v] : form.permissions.filter((x) => x !== v) })} />{l}
             </label>
           ))}</div>
-          <div className="pd-buttons">
-            <button type="button" className="pd-btn pd-btn-primary" disabled={busy !== null || !form.name.trim()} onClick={add}>{busy === "add" ? "Saving…" : "Save support person"}</button>
-            <button type="button" className="pd-btn" onClick={() => onAddingChange(false)}>Cancel</button>
-          </div>
-        </div>
+          <p className="pd-info-banner">This is your own record. It does not give another account access.</p>
+        </PmModal>
       )}
       {people === null ? <div className="pd-quiet-empty">Loading…</div> : people.length === 0 ? (
         !adding && <div className="pd-empty"><UserCheck /><h3>No support people recorded</h3><p>Add the people who help you and choose what they may help with.</p></div>

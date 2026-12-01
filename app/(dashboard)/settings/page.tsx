@@ -4,7 +4,7 @@
 // The display time zone has no account field yet, so it is remembered in this browser.
 
 import { PmSettings } from "@/components/pm/PmAccountPages";
-import { PM_EXTRAS } from "@/lib/feature-flags";
+import { PM_EXTRAS, WORKER_EXTRAS } from "@/lib/feature-flags";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@/components/coordinator/workspace-ui";
 import { useAuth } from "@/hooks/useAuth";
 import { ParticipantSettingsPage } from "@/components/participant/ParticipantAccountPages";
-import { WorkerSettingsPage } from "@/components/worker/WorkerAccountPages";
+import { WorkerAccountHub, WorkerSettingsPage } from "@/components/worker/WorkerAccountPages";
 
 interface Prefs { emailEnabled: boolean; pushEnabled: boolean; marketingTips: boolean }
 
@@ -27,8 +27,8 @@ const TZ_KEY = "shiftify_sc_timezone";
 export default function SettingsRoute() {
   const { activeRole } = useAuth();
   const { user } = useAuth();
-  // Independent and Provider-managed workers share the demo's Settings & help preferences.
-  if (activeRole === "SUPPORT_WORKER") return <WorkerSettingsPage />;
+  // Independent Support Worker demo "Account settings" hub. Provider-managed workers keep their alert preferences.
+  if (activeRole === "SUPPORT_WORKER") return user?.accountType === "MANAGED" || WORKER_EXTRAS.alertPreferencesForm ? <WorkerSettingsPage /> : <WorkerAccountHub />;
   // Plan Manager demo "Settings".
   if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyAccountPages) return <PmSettings />;
   return activeRole === "PARTICIPANT" ? <ParticipantSettingsPage /> : <CoordinatorSettingsPage />;

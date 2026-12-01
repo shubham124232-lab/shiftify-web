@@ -102,6 +102,11 @@ export default function RaiseTicketPage() {
                 <label className="pd-form-field">What happened? *
                   <textarea style={{ minHeight: 128 }} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000}
                     placeholder="Include the page, action and error message. Avoid unnecessary participant or health details." /></label>
+                {activeRole === "SUPPORT_WORKER" && (
+                  <label className="pd-form-field">Optional screenshot
+                    <input type="file" accept="image/*" onChange={(e) => setAttachment(e.target.files?.[0] ?? null)} />
+                    <small className="font-normal text-[#69707e]">Only the file name is recorded until secure storage is connected.</small></label>
+                )}
                 </>
               )}
               <button type="button" className="pd-btn pd-btn-primary" disabled={busy || subject.trim().length < 3 || description.trim().length < 10} onClick={submit}>{busy ? "Submitting…" : "Submit ticket"}</button>

@@ -283,6 +283,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
             ? run(() => api.patch(`/jobs/${id}/question-completion`, { note: note.trim() }), "Issue recorded. Completion remains awaiting review.")
             : run(() => api.patch(`/jobs/${id}/cancel`, { reasonCategory: "OTHER", reason: note.trim().slice(0, 500) }), "Arrangement cancelled. Its history remains available.")}>
             {dialog === "question" ? "Save issue" : "Save cancellation"}</button>
+          {dialog === "cancel" && <button type="button" className="pd-btn ml-2" onClick={() => setDialog(null)}>Close</button>}
         </Dialog>
       )}
       {dialog === "feedback" && (

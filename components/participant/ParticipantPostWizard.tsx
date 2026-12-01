@@ -9,6 +9,9 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TierBadge } from "@/components/provider/timing";
+import { PmModal } from "@/components/pm/pm-shared";
+import { QuickSchedule } from "@/components/shared/QuickSchedule";
+import { TermHelp } from "@/components/shared/TermHelp";
 
 const SERVICES: [string, string][] = [
   ["COMMUNITY_ACCESS", "Community Access"], ["PERSONAL_CARE", "Personal Care"], ["DOMESTIC_ASSISTANCE", "Daily Living"],
@@ -48,7 +51,18 @@ interface SavedJob {
 }
 const when = (v: string) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
 
-export function ParticipantPostWizard() {
+function StateDetails({ empty, children }: { empty: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(empty);
+  return (
+    <details className="mb-3 rounded-lg border border-[#e4e6ed] px-3 py-2" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-sm font-semibold text-[#17181d]">Add more details</summary>
+      {children}
+    </details>
+  );
+}
+
+/** With onClose the wizard is the demo popup; `query` carries the draft or repost id of the link that opened it. */
+export function ParticipantPostWizard({ query, onClose }: { query?: string; onClose?: () => void } = {}) {
   const router = useRouter();
   const { user } = useAuth();
   const [step, setStep] = useState(0);
@@ -64,7 +78,7 @@ export function ParticipantPostWizard() {
   // request with start, finish, latest arrival, authority and private location cleared.
   const [draftId, setDraftId] = useState<string | null>(null);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
+    const q = new URLSearchParams(query ?? window.location.search);
     const source = q.get("draft") ?? q.get("repost");
     if (!source) return;
     const isDraft = q.has("draft");
@@ -89,7 +103,7 @@ export function ParticipantPostWizard() {
         } : { start: "", end: "", latestArrival: "", privateAddress: "", authority: false }),
       }));
     }).catch(() => {});
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Prefill from the participant's own profile.
   useEffect(() => {
@@ -170,7 +184,11 @@ export function ParticipantPostWizard() {
         const r = await api.post<{ job: { id: string } }>("/jobs", { ...(requestId.current ? { clientRequestId: requestId.current } : {}), ...body, asDraft });
         jobId = r.job.id;
       }
-      router.push(asDraft ? "/participant/drafts" : `/jobs/${jobId}`);
+      const target = asDraft ? "/participant/drafts" : `/jobs/${jobId}`;
+      // From the popup on the drafts page itself, reload so the saved draft shows.
+      if (onClose && window.location.pathname === target) { window.location.reload(); return; }
+      onClose?.();
+      router.push(target);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save this request.");
       setBusy(false);
@@ -178,11 +196,8 @@ export function ParticipantPostWizard() {
   }
 
   const field = "pd-form-field";
-  return (
+  const content = (
     <>
-      <PageHeader title="Post support request" description="Free for participants. The exact location stays private until support is confirmed." />
-      <div className="ws-page">
-        <section className="pd-panel pd-panel-pad" style={{ maxWidth: 860 }}>
           <ol className="m-0 mb-5 grid list-none grid-cols-4 gap-2 p-0">
             {STEPS.map((s, i) => (
               <li key={s} className={`border-b-2 pb-2 text-xs ${i === step ? "border-[#c91355] font-semibold text-[#c91355]" : i < step ? "border-[#f3c1d3] text-[#69707e]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{i + 1}. {s}</li>
@@ -200,11 +215,13 @@ export function ParticipantPostWizard() {
                 <label className={field}>Request title *<input value={d.title} maxLength={200} onChange={(e) => up({ title: e.target.value })} /></label>
                 <label className={field}>Service *
                   <select value={d.service} onChange={(e) => up({ service: e.target.value })}>{SERVICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                  <TermHelp text={`Service ${SERVICES.map(([, l]) => l).join(" ")}`} />
                 </label>
                 <label className={field}>Essential tasks *<textarea rows={3} maxLength={5000} value={d.tasks} onChange={(e) => up({ tasks: e.target.value })} /></label>
                 <label className={field}>Essential safety summary *<textarea rows={3} maxLength={2000} value={d.safety} onChange={(e) => up({ safety: e.target.value })} /></label>
                 <label className={field}>Funding *
                   <select value={d.funding} onChange={(e) => up({ funding: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                  <TermHelp text={`Funding ${FUNDING.map(([, l]) => l).join(" ")}`} />
                 </label>
                 <label className={field}>Proposed hourly rate AUD *<input type="number" min={1} max={9999} step="0.01" value={d.rate} onChange={(e) => up({ rate: e.target.value })} /></label>
               </div>
@@ -221,6 +238,7 @@ export function ParticipantPostWizard() {
 
           {step === 1 && (
             <>
+              <QuickSchedule start={d.start} end={d.end} onPick={(v) => up({ ...v, latestArrival: "" })} />
               <div className="grid gap-x-4 sm:grid-cols-3">
                 <label className={field}>Preferred start *<input type="datetime-local" value={d.start} onChange={(e) => up({ start: e.target.value })} /></label>
                 <label className={field}>Finish *<input type="datetime-local" value={d.end} onChange={(e) => up({ end: e.target.value })} /></label>
@@ -241,11 +259,13 @@ export function ParticipantPostWizard() {
             <>
               <div className="grid gap-x-4 sm:grid-cols-3">
                 <label className={field}>Public suburb *<input value={d.suburb} onChange={(e) => up({ suburb: e.target.value })} /></label>
-                <label className={field}>State *
-                  <select value={d.state} onChange={(e) => up({ state: e.target.value })}><option value="">Select…</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
-                </label>
                 <label className={field}>Private location *<input value={d.privateAddress} maxLength={200} onChange={(e) => up({ privateAddress: e.target.value })} /></label>
               </div>
+              <StateDetails empty={!d.state}>
+                <label className={`${field} mt-2`} style={{ maxWidth: 240 }}>State *
+                  <select value={d.state} onChange={(e) => up({ state: e.target.value })}><option value="">Select…</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
+                </label>
+              </StateDetails>
               <p className="m-0 text-sm text-[#69707e]">The exact location is private until authorised confirmation.</p>
             </>
           )}
@@ -265,14 +285,32 @@ export function ParticipantPostWizard() {
               <p className="m-0 mt-2 text-sm text-[#69707e]">Review private location and funding with the parties. Shiftify does not invoice for or pay for support.</p>
             </>
           )}
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f4] pt-4">
-            <div className="pd-buttons">
-              <button type="button" className="pd-btn" disabled={busy} onClick={() => submit(true)}>Save draft</button>
-              {step > 0 && <button type="button" className="pd-btn" disabled={busy} onClick={() => { setError(null); setStep(step - 1); }}>Back</button>}
-            </div>
-            <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? "Post request — Free" : "Continue"}</button>
-          </div>
+    </>
+  );
+  const buttons = (
+    <>
+      <div className="pd-buttons">
+        <button type="button" className="pd-btn" disabled={busy} onClick={() => submit(true)}>Save draft</button>
+        {step > 0 && <button type="button" className="pd-btn" disabled={busy} onClick={() => { setError(null); setStep(step - 1); }}>Back</button>}
+      </div>
+      <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? "Post request — Free" : "Continue"}</button>
+    </>
+  );
+  if (onClose) {
+    return (
+      <PmModal wide title="Post support request" subtitle="Free for participants. The exact location stays private until support is confirmed." onClose={onClose}
+        footer={<div className="flex w-full flex-wrap items-center justify-between gap-3">{buttons}</div>}>
+        {content}
+      </PmModal>
+    );
+  }
+  return (
+    <>
+      <PageHeader title="Post support request" description="Free for participants. The exact location stays private until support is confirmed." />
+      <div className="ws-page">
+        <section className="pd-panel pd-panel-pad" style={{ maxWidth: 860 }}>
+          {content}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f4] pt-4">{buttons}</div>
         </section>
       </div>
     </>

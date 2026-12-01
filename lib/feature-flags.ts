@@ -43,6 +43,8 @@ export const WORKER_EXTRAS: {
   legacyRequestPage: boolean;
   legacyInvitations: boolean;
   managedExtraMenu: boolean;
+  alertPreferencesForm: boolean;
+  calendarSupportList: boolean;
 } = {
   /** The earlier "Find Work" page with the filter sidebar (gender, rate, distance, time of day and so on). */
   legacyFindWork: false,
@@ -52,6 +54,10 @@ export const WORKER_EXTRAS: {
   legacyInvitations: false,
   /** Availability and Help & Safety in the Provider-managed worker's menu (the demo shows neither). */
   managedExtraMenu: false,
+  /** The earlier "Settings & help" alert preferences form, in place of the demo's "Account settings" hub. */
+  alertPreferencesForm: false,
+  /** "Support list" under the Support Worker calendar week. */
+  calendarSupportList: false,
 };
 
 // Plan Manager extras the Plan Manager demo does not show. Same rule: kept, switched off.

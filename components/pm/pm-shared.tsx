@@ -4,6 +4,7 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Portal } from "@/components/ui/portal";
+import { TermHelp } from "@/components/shared/TermHelp";
 
 export const PM_PERMISSIONS: { key: string; label: string }[] = [
   { key: "VIEW", label: "View approved case and administration details" },
@@ -139,7 +140,7 @@ export function CaseFields({ form, set, mode }: { form: CaseForm; set: (f: CaseF
     <label className="pd-form-field">{label}{required ? " *" : ""}<input type={type} required={required} value={form[k] as string} onChange={(e) => up(k, e.target.value as never)} /></label>
   );
   const pick = (k: keyof CaseForm, label: string, options: string[]) => (
-    <label className="pd-form-field">{label}<select value={form[k] as string} onChange={(e) => up(k, e.target.value as never)}>{options.map((o) => <option key={o}>{o}</option>)}</select></label>
+    <label className="pd-form-field">{label}<select value={form[k] as string} onChange={(e) => up(k, e.target.value as never)}>{options.map((o) => <option key={o}>{o}</option>)}</select><TermHelp text={`${label} ${options.join(" ")}`} /></label>
   );
   const area = (k: keyof CaseForm, label: string, hint?: string) => (
     <label className="pd-form-field">{label}<textarea rows={2} value={form[k] as string} onChange={(e) => up(k, e.target.value as never)} />{hint && <small className="font-normal text-[#69707e]">{hint}</small>}</label>

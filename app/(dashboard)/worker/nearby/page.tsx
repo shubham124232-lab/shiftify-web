@@ -2,6 +2,7 @@
 
 // Support Worker demo "Nearby shifts": filters (Search from suburb, Radius, Timing, Service), a public suburb map and
 // requests nearest first. Suburb centres only — never a support address or GPS location.
+import { TermHelp } from "@/components/shared/TermHelp";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -60,7 +61,7 @@ export default function WorkerNearbyPage() {
           <label className="pd-form-field">Search from suburb<input value={base} onChange={(e) => setBase(e.target.value)} /></label>
           <label className="pd-form-field">Radius<select value={radius} onChange={(e) => setRadius(e.target.value)}>{["5", "10", "15", "25", "50"].map((r) => <option key={r} value={r}>{r} km</option>)}</select></label>
           <label className="pd-form-field">Timing<select value={timing} onChange={(e) => setTiming(e.target.value)}>{TIMINGS.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</select></label>
-          <label className="pd-form-field">Service<select value={service} onChange={(e) => setService(e.target.value)}><option value="">All services</option>{services.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
+          <label className="pd-form-field">Service<select value={service} onChange={(e) => setService(e.target.value)}><option value="">All services</option>{services.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select><TermHelp text={`Service ${services.map((c) => c.label).join(" ")}`} /></label>
           <div className="pd-buttons self-end pb-4"><button className="pd-btn pd-btn-primary">Update map</button><Link href={`/jobs/alerts?${new URLSearchParams({ new: "1", base, radius, timing, service })}`} className="pd-btn">Save search</Link></div>
         </form>
         {msg && <p className="mb-3 text-sm text-emerald-700">{msg}</p>}

@@ -64,7 +64,7 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     footer: "Shiftify connects people. Support invoicing and payment happen directly between the parties.",
     menu: [
       { href: "/profile", label: "My profile" },
-      { href: "/documents", label: "Documents" },
+      { href: "/documents", label: "Documents & Checks" },
       { href: "/subscription", label: "Membership and billing" },
       { href: "/settings", label: "Settings" },
       { href: "/provider/help", label: "Help and Tickets" },
@@ -95,7 +95,7 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
       area("messages", "Messages", "/messages", ["/messages"]),
       area("profile", "Profile & Documents", "/profile", ["/profile", "/documents", "/worker-checks", "/worker/profile-preview"], [
         { label: "My profile", href: "/profile" },
-        { label: "Documents", href: "/documents" },
+        { label: "Documents & Checks", href: "/documents" },
         { label: "Public preview", href: "/worker/profile-preview" },
       ], true),
       area("membership", "Membership & Rewards", "/subscription", ["/subscription", "/payment", "/refer-and-earn"], [

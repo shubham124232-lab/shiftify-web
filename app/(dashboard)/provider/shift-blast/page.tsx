@@ -50,6 +50,7 @@ export default function ProviderShiftBlastPage() {
   const [planName, setPlanName] = useState<string | null>(null);
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [locked, setLocked] = useState(false);
+  const [activity, setActivity] = useState(false);
   const eligible = RECIPIENTS.filter((w) => w.km <= radius);
 
   useEffect(() => {
@@ -89,7 +90,7 @@ export default function ProviderShiftBlastPage() {
           <p>Reach suitable Support Workers directly, alongside ordinary matching.</p>
         </div>
         <div className="pd-buttons">
-          <a href="#sms-activity" className="pd-btn"><Clock />View SMS activity</a>
+          <button type="button" className="pd-btn" onClick={() => setActivity(true)}><Clock />View SMS activity</button>
         </div>
       </div>
 
@@ -163,6 +164,25 @@ export default function ProviderShiftBlastPage() {
           </div>
         ))}
       </section>
+
+      {activity && (
+        <ModalShell title="Shift Blast · SMS activity" onClose={() => setActivity(false)}>
+          <div className="pd-modal-body">
+            <h3 className="m-0 mb-3 text-base font-semibold text-slate-900">SMS activity</h3>
+            {history.length === 0 ? (
+              <div className="pd-empty"><LayoutGrid /><h3>No Shift Blasts yet</h3><p>Prepare a request to explore recipient selection and SMS preview.</p></div>
+            ) : history.map((b) => (
+              <div key={b.at} className="pd-task-row">
+                <div><strong>{b.title}</strong><p>Preview only · {b.audience} · within {b.radius} km · {fmtDay(b.at)} {fmtTime(b.at)}</p></div>
+                <span className="pd-badge">Not sent</span>
+              </div>
+            ))}
+          </div>
+          <div className="pd-modal-foot">
+            <button type="button" className="pd-btn" onClick={() => setActivity(false)}>Close</button>
+          </div>
+        </ModalShell>
+      )}
 
       {locked && (
         <ModalShell title="Subscription required" onClose={() => setLocked(false)}>

@@ -9,6 +9,7 @@ export const PROVIDER_EXTRAS: {
   offersToAnswer: boolean;
   externalDirectOffer: boolean;
   multiplePropertyPhotos: boolean;
+  notificationPreferences: boolean;
 } = {
   /** Block, Report and Hide conversation. */
   blockAndReport: false,
@@ -24,6 +25,8 @@ export const PROVIDER_EXTRAS: {
   externalDirectOffer: false,
   /** Up to 6 photos on a housing vacancy instead of one. */
   multiplePropertyPhotos: false,
+  /** "Notification preferences" panel on the Provider notifications page. */
+  notificationPreferences: false,
 };
 
 // Participant extras the Participant demo does not show. Same rule: kept, switched off.

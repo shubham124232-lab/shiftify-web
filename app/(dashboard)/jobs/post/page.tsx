@@ -122,6 +122,8 @@ function ProviderPostShift() {
   const [resume, setResume] = useState<DraftJob | null>(null);
   const [viewId, setViewId] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // "Post a Shift" on a Participant case (?case=<id>) opens the staffing popup straight away, as in the demo.
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("case")) setTier("ROUTINE"); }, []);
   return (
     <>
       <div className="pd-workspace">

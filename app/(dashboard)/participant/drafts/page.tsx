@@ -1,6 +1,6 @@
 "use client";
 
-// Participant "Draft requests" (client demo): saved drafts are not published. Continue or publish when ready.
+// Participant "Draft requests" (client demo): saved drafts are not published. Continue a draft or remove it.
 import { useState } from "react";
 import Link from "next/link";
 import { FileText, Plus } from "lucide-react";
@@ -9,12 +9,14 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { categoryLabel } from "@/components/dashboard/my-requests-card";
 import { useParticipantJobs } from "@/components/participant/ParticipantRequestList";
 import { TierBadge } from "@/components/provider/timing";
+import { PARTICIPANT_EXTRAS } from "@/lib/feature-flags";
 
 export default function ParticipantDraftsPage() {
   const { jobs, error } = useParticipantJobs();
   const [published, setPublished] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const drafts = (jobs ?? []).filter((j) => j.status === "DRAFT" && !published.has(j.id));
 
   async function publish(id: string) {
@@ -24,6 +26,17 @@ export default function ParticipantDraftsPage() {
       setPublished((s) => new Set(s).add(id));
       setMsg({ ok: true, text: "Request published. Posting is free for participants." });
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not publish this draft" }); }
+    finally { setBusy(null); }
+  }
+
+  async function remove(id: string) {
+    setBusy(id); setMsg(null);
+    try {
+      await api.delete(`/jobs/${id}`);
+      setPublished((s) => new Set(s).add(id));
+      setConfirmRemove(null);
+      setMsg({ ok: true, text: "Draft removed." });
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not remove this draft" }); }
     finally { setBusy(null); }
   }
 
@@ -49,7 +62,11 @@ export default function ParticipantDraftsPage() {
                   </div>
                   <div className="pd-row-end"><div className="pd-buttons">
                     <Link href={`/jobs/${d.id}`} className="pd-btn pd-btn-md">Continue draft</Link>
-                    <button type="button" className="pd-btn pd-btn-md pd-btn-primary" disabled={busy === d.id} onClick={() => publish(d.id)}>{busy === d.id ? "Publishing…" : "Publish"}</button>
+                    {PARTICIPANT_EXTRAS.publishFromDraftList && <button type="button" className="pd-btn pd-btn-md pd-btn-primary" disabled={busy === d.id} onClick={() => publish(d.id)}>{busy === d.id ? "Publishing…" : "Publish"}</button>}
+                    {confirmRemove === d.id
+                      ? <><button type="button" className="pd-btn pd-btn-md" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy === d.id} onClick={() => remove(d.id)}>{busy === d.id ? "Removing…" : "Remove draft"}</button>
+                          <button type="button" className="pd-btn pd-btn-md" onClick={() => setConfirmRemove(null)}>Keep draft</button></>
+                      : <button type="button" className="pd-btn pd-btn-md" onClick={() => setConfirmRemove(d.id)}>Remove draft</button>}
                   </div></div>
                 </article>
               ))}

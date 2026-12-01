@@ -30,6 +30,7 @@ import { AcceptOfferPanel } from "@/components/booking/AcceptOfferPanel";
 import { RespondBy } from "@/components/booking/RespondBy";
 import { UndoBar } from "@/components/booking/UndoBar";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { JobActivity } from "@/components/jobs/JobActivity";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -2107,6 +2108,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             </CardContent>
           </Card>
         )}
+
+        {/* Participant demo: Activity timeline for the participant's own request. */}
+        {isOwner && activeRole === "PARTICIPANT" && <JobActivity jobId={job.id} />}
 
         {/* Messages */}
         <section id="job-messages" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">

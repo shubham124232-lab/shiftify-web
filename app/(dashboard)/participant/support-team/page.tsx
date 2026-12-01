@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useParticipantJobs, stageOf } from "@/components/participant/ParticipantRequestList";
 import { permLabel } from "@/components/pm/pm-shared";
+import { SupportPersonRecords } from "@/components/participant/SupportPersonRecords";
 
 interface PmCaseReq { id: string; planManager: { id: string; name: string }; permissionStatus: string; requestedPermissions: string[]; approvedPermissions: string[]; sourcingAuthority: boolean }
 
@@ -31,6 +32,7 @@ export default function ParticipantSupportTeamPage() {
   const [conns, setConns] = useState<CoordConnection[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [addingPerson, setAddingPerson] = useState(false);
 
   const [pmCases, setPmCases] = useState<PmCaseReq[] | null>(null);
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
@@ -131,8 +133,8 @@ export default function ParticipantSupportTeamPage() {
 
         <section className="pd-panel">
           <div className="pd-panel-head">
-            <h2>Support Coordinator representatives</h2>
-            <Link href="/coordinators/available" className="pd-btn pd-btn-sm">Add a support person</Link>
+            <h2>Support Coordinator &amp; representatives</h2>
+            <button type="button" className="pd-btn pd-btn-sm" onClick={() => setAddingPerson(true)}>Add a support person</button>
           </div>
           <p className="m-0 px-6 pt-4 text-sm text-[#69707e]">Choose which tasks a person may help with. A connection alone does not give permission for everything.</p>
           {conns === null ? <div className="pd-quiet-empty">Loading…</div> : active.length === 0 ? (
@@ -158,6 +160,7 @@ export default function ParticipantSupportTeamPage() {
               ))}
             </div>
           )}
+          <SupportPersonRecords adding={addingPerson} onAddingChange={setAddingPerson} />
         </section>
       </div>
     </>

@@ -29,7 +29,7 @@ export default function ParticipantDashboard() {
     <div className="ws-page pt-6 pd-dash">
       <p className="m-0 mb-3 text-xs text-[#9095a0]">Participant / My Dashboard</p>
       <div className="pd-page-head">
-        <div><h1>Welcome, {first}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">What would you like to do today?</p></div>
+        <div><h1>Welcome, {first}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">Manage your requests and upcoming support.</p></div>
       </div>
       <SetupBanner />
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

@@ -25,3 +25,11 @@ export const PROVIDER_EXTRAS: {
   /** Up to 6 photos on a housing vacancy instead of one. */
   multiplePropertyPhotos: false,
 };
+
+// Participant extras the Participant demo does not show. Same rule: kept, switched off.
+export const PARTICIPANT_EXTRAS: {
+  publishFromDraftList: boolean;
+} = {
+  /** "Publish" straight from the Draft requests list (the demo offers Continue draft and Remove draft). */
+  publishFromDraftList: false,
+};

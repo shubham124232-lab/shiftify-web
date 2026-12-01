@@ -20,19 +20,24 @@ export function useWorkerAccess() {
   return { basic: !!planKey, loading: planKey === undefined, planKey, allowance };
 }
 
-/** The demo's single status line: Basic, introductory balance, or the Basic / Shift Pass choice once used. */
+/** Support Worker demo slim access strip: Basic, the introductory balance, or the choice once all 10 are used. */
 export function WorkerAccessStrip() {
   const { basic, loading, allowance } = useWorkerAccess();
   if (loading) return null;
-  let text: ReactNode;
-  if (basic) text = <><strong>Basic active</strong> · Unlimited Connect <span className="text-[#69707e]">· Subscription access</span></>;
-  else if (allowance && allowance.remaining > 0) text = <><strong>{allowance.remaining} / {allowance.limit}</strong> free actions left <span className="text-[#69707e]">· Once only · No expiry</span></>;
-  else text = <><strong>{allowance?.limit ?? 10} / {allowance?.limit ?? 10}</strong> free actions used <span className="text-[#69707e]">· Choose Basic or a ${(allowance?.shiftPassPriceAud ?? 9.99).toFixed(2)} Shift Pass for your next Connect. Browsing, messages and existing support stay available.</span></>;
+  const limit = allowance?.limit ?? 10;
+  const left = allowance?.remaining ?? 0;
+  const exhausted = !basic && left <= 0;
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e4e6ed] bg-white px-4 py-3 text-sm text-[#17181d]">
-      <span>{text}</span>
-      <span className="pd-buttons"><Link href="/subscription" className="pd-btn pd-btn-sm">{basic ? "Manage" : "View access"}</Link></span>
+    <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm text-[#17181d] ${exhausted ? "border-[#f3c1d3] bg-[#fff8fb]" : "border-[#e4e6ed] bg-white"}`}>
+      <span>
+        <strong className="block">{basic ? "Basic active · Unlimited Connect" : exhausted ? `${limit} / ${limit} free actions used` : `${left} / ${limit} free actions left`}</strong>
+        <span className="text-[#69707e]">{basic ? "Subscription access" : exhausted ? (allowance?.unconsumedShiftPass ? "1 Shift Pass available" : "Choose access for your next public Connect") : "Once only · No expiry"}</span>
+      </span>
+      <span className="pd-buttons">
+        <Link href="/subscription" className="pd-btn pd-btn-sm">{basic ? "Manage" : exhausted ? "Choose Basic" : "View access"}</Link>
+        {exhausted ? <Link href="/subscription?pass=1" className="pd-btn pd-btn-sm">Shift Pass ${(allowance?.shiftPassPriceAud ?? 9.99).toFixed(2)}</Link>
+          : !basic && <Link href="/worker/action-guide" className="pd-btn pd-btn-sm">Details</Link>}
+      </span>
     </div>
   );
 }
-

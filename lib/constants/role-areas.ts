@@ -72,24 +72,27 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
     areas: [
       area("dashboard", "My Dashboard", "/dashboard/worker", ["/dashboard/worker"]),
       area("shiftboard", "Live Shiftboard", "/live-dashboard", ["/live-dashboard"]),
-      area("matches", "My Matches", "/jobs", ["/jobs/alerts", "/jobs"], [
+      area("matches", "My Matches", "/jobs", ["/jobs/alerts", "/jobs", "/worker/nearby", "/worker/action-guide"], [
         { label: "Matches", href: "/jobs" },
+        { label: "Nearby map", href: "/worker/nearby" },
         { label: "Saved searches", href: "/jobs/alerts" },
       ]),
       area("connections", "Connections", "/connections/my", ["/connections/my", "/job-invites", "/connect-invites"], [
         { label: "Connections", href: "/connections/my" },
         { label: "Invitations", href: "/job-invites" },
       ]),
-      area("support", "My Support", "/my-support", ["/my-support", "/worker/support-history"], [
+      area("support", "My Support", "/my-support", ["/my-support", "/worker/support-history", "/worker/reviews"], [
         { label: "Current support", href: "/my-support" },
-        { label: "History & feedback", href: "/worker/support-history" },
+        { label: "History", href: "/worker/support-history" },
+        { label: "Feedback", href: "/worker/reviews" },
       ]),
       area("availability", "Availability", "/availability", ["/availability"]),
       area("calendar", "Calendar", "/calendar", ["/calendar"]),
       area("messages", "Messages", "/messages", ["/messages"]),
-      area("profile", "Profile & Documents", "/profile", ["/profile", "/documents", "/worker-checks"], [
+      area("profile", "Profile & Documents", "/profile", ["/profile", "/documents", "/worker-checks", "/worker/profile-preview"], [
         { label: "My profile", href: "/profile" },
-        { label: "Documents & Checks", href: "/documents" },
+        { label: "Documents", href: "/documents" },
+        { label: "Public preview", href: "/worker/profile-preview" },
       ], true),
       area("membership", "Membership & Rewards", "/subscription", ["/subscription", "/payment", "/refer-and-earn"], [
         { label: "Membership", href: "/subscription" },

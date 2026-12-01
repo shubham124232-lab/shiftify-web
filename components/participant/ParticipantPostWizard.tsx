@@ -1,0 +1,235 @@
+"use client";
+
+// Participant demo "Post support request": one wizard with four steps, What, When, Where, Review.
+// The timing band (Last Min, Urgent, Short Notice, Routine) comes from the preferred start, never from a choice.
+// Posting is free for participants. The private location is released only after confirmation.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { TierBadge } from "@/components/provider/timing";
+
+const SERVICES: [string, string][] = [
+  ["COMMUNITY_ACCESS", "Community Access"], ["PERSONAL_CARE", "Personal Care"], ["DOMESTIC_ASSISTANCE", "Daily Living"],
+  ["TRANSPORT", "Transport"], ["OVERNIGHT_SUPPORT", "Overnight Support"], ["SIL_SUPPORT", "SIL support"],
+  ["RESPITE", "Short-stay or respite support"], ["OTHER", "Other support"],
+];
+const FUNDING: [string, string][] = [
+  ["SELF_MANAGED", "Self-managed"], ["PLAN_MANAGED", "Plan-managed"], ["NDIA_MANAGED", "NDIA-managed"], ["PRIVATE", "Private"], ["DISCUSS", "Unknown"],
+];
+const REQUIREMENTS = ["First Aid", "Transport", "Manual Handling", "CPR", "Overnight Support"];
+const STATES = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
+const STEPS = ["What", "When", "Where", "Review"];
+
+interface Draft {
+  person: string; acting: "SELF" | "AUTHORISED_REPRESENTATIVE"; title: string; service: string; tasks: string; safety: string;
+  funding: string; rate: string; requirements: string[];
+  start: string; end: string; recurrence: "ONE_OFF" | "WEEKLY"; latestArrival: string;
+  suburb: string; state: string; privateAddress: string; authority: boolean;
+}
+
+/** Same windows as the server's timing check: up to 2 hours, 6 hours, 48 hours, then Routine. */
+function urgencyFor(start: string): "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE" {
+  const minutes = (new Date(start).getTime() - Date.now()) / 60_000;
+  if (minutes <= 120) return "RAPID";
+  if (minutes <= 360) return "URGENT";
+  if (minutes <= 2880) return "LAST_MINUTE";
+  return "ROUTINE";
+}
+const label = (list: [string, string][], v: string) => list.find(([k]) => k === v)?.[1] ?? v;
+const when = (v: string) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+
+export function ParticipantPostWizard() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const requestId = useRef<string>(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "");
+  const [d, setD] = useState<Draft>({
+    person: "", acting: "SELF", title: "", service: "COMMUNITY_ACCESS", tasks: "", safety: "", funding: "SELF_MANAGED", rate: "", requirements: [],
+    start: "", end: "", recurrence: "ONE_OFF", latestArrival: "", suburb: "", state: "", privateAddress: "", authority: false,
+  });
+  const up = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setError(null); };
+
+  // Prefill from the participant's own profile.
+  useEffect(() => {
+    api.get<{ user: { name?: string; defaultSuburb?: string | null; defaultState?: string | null; participantProfile?: { suburb?: string | null; state?: string | null; fundingManagementType?: string | null } | null } }>("/users/me")
+      .then(({ user: u }) => setD((x) => ({
+        ...x,
+        person: x.person || u.name || "",
+        suburb: x.suburb || u.participantProfile?.suburb || u.defaultSuburb || "",
+        state: x.state || u.participantProfile?.state || u.defaultState || "",
+        funding: FUNDING.some(([k]) => k === u.participantProfile?.fundingManagementType) ? u.participantProfile!.fundingManagementType! : x.funding,
+      })))
+      .catch(() => {});
+  }, []);
+
+  const tier = useMemo(() => (d.start ? urgencyFor(d.start) : null), [d.start]);
+
+  function stepError(i: number): string | null {
+    if (i === 0) {
+      if (!d.person.trim() || d.title.trim().length < 3 || !d.tasks.trim() || !d.safety.trim()) return "Complete the required fields. The title needs at least 3 characters.";
+      if (!(Number(d.rate) > 0)) return "Enter a proposed hourly rate.";
+    }
+    if (i === 1) {
+      if (!d.start || !d.end) return "Choose a preferred start and a finish.";
+      if (new Date(d.start) <= new Date() || new Date(d.end) <= new Date(d.start)) return "Choose a future start and a finish after the start.";
+      if (d.latestArrival && new Date(d.latestArrival) < new Date(d.start)) return "Latest acceptable arrival can't be before the preferred start.";
+    }
+    if (i === 2) {
+      if (d.suburb.trim().length < 2 || !d.state) return "Enter the public suburb and state.";
+      if (!d.privateAddress.trim()) return "Enter the private location.";
+    }
+    if (i === 3 && !d.authority) return "Confirm your authority before continuing.";
+    return null;
+  }
+
+  function next() {
+    const e = stepError(step);
+    if (e) { setError(e); return; }
+    if (step < 3) setStep(step + 1); else void submit(false);
+  }
+
+  async function submit(asDraft: boolean) {
+    if (asDraft && d.title.trim().length < 3) { setError("Add a request title of at least 3 characters before saving a draft."); return; }
+    if (asDraft && (!d.start || !d.end || d.suburb.trim().length < 2 || !d.state)) { setError("A draft needs a title, start, finish, suburb and state."); return; }
+    setBusy(true); setError(null);
+    const start = new Date(d.start);
+    const end = new Date(d.end);
+    try {
+      const r = await api.post<{ job: { id: string } }>("/jobs", {
+        ...(requestId.current ? { clientRequestId: requestId.current } : {}),
+        title: d.title.trim(),
+        description: d.tasks.trim() || undefined,
+        category: d.service,
+        participantPostedAs: d.acting,
+        urgency: urgencyFor(d.start),
+        scheduledStartAt: start.toISOString(),
+        scheduledEndAt: end.toISOString(),
+        totalHours: Math.round(((end.getTime() - start.getTime()) / 3_600_000) * 100) / 100 || undefined,
+        isRecurring: d.recurrence === "WEEKLY",
+        durationType: d.recurrence === "WEEKLY" ? "RECURRING" : "ONE_TIME",
+        ...(d.recurrence === "WEEKLY" ? { recurrencePattern: { frequency: "WEEKLY", day: start.getDay() } } : {}),
+        suburb: d.suburb.trim(),
+        state: d.state,
+        addressLine: d.privateAddress.trim() || undefined,
+        riskSafetyNotes: d.safety.trim() || undefined,
+        fundingType: d.funding,
+        ...(Number(d.rate) > 0 ? { budgetType: "FIXED_HOURLY", budgetPerHour: Number(d.rate) } : {}),
+        workerPreferences: { requirements: d.requirements },
+        responsePreferences: {
+          whoNeedsSupport: d.person.trim(),
+          ...(d.latestArrival ? { latestAcceptableArrivalAt: new Date(d.latestArrival).toISOString() } : {}),
+        },
+        asDraft,
+      });
+      router.push(asDraft ? "/participant/drafts" : `/jobs/${r.job.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save this request.");
+      setBusy(false);
+    }
+  }
+
+  const field = "pd-form-field";
+  return (
+    <>
+      <PageHeader title="Post support request" description="Free for participants. The exact location stays private until support is confirmed." />
+      <div className="ws-page">
+        <section className="pd-panel pd-panel-pad" style={{ maxWidth: 860 }}>
+          <ol className="m-0 mb-5 grid list-none grid-cols-4 gap-2 p-0">
+            {STEPS.map((s, i) => (
+              <li key={s} className={`border-b-2 pb-2 text-xs ${i === step ? "border-[#c91355] font-semibold text-[#c91355]" : i < step ? "border-[#f3c1d3] text-[#69707e]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{i + 1}. {s}</li>
+            ))}
+          </ol>
+          {error && <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+          {step === 0 && (
+            <>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                <label className={field}>Who needs support? *<input value={d.person} onChange={(e) => up({ person: e.target.value })} /></label>
+                <label className={field}>Acting as *
+                  <select value={d.acting} onChange={(e) => up({ acting: e.target.value as Draft["acting"] })}><option value="SELF">Self</option><option value="AUTHORISED_REPRESENTATIVE">Authorised representative</option></select>
+                </label>
+                <label className={field}>Request title *<input value={d.title} maxLength={200} onChange={(e) => up({ title: e.target.value })} /></label>
+                <label className={field}>Service *
+                  <select value={d.service} onChange={(e) => up({ service: e.target.value })}>{SERVICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                </label>
+                <label className={field}>Essential tasks *<textarea rows={3} maxLength={5000} value={d.tasks} onChange={(e) => up({ tasks: e.target.value })} /></label>
+                <label className={field}>Essential safety summary *<textarea rows={3} maxLength={2000} value={d.safety} onChange={(e) => up({ safety: e.target.value })} /></label>
+                <label className={field}>Funding *
+                  <select value={d.funding} onChange={(e) => up({ funding: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                </label>
+                <label className={field}>Proposed hourly rate AUD *<input type="number" min={1} max={9999} step="0.01" value={d.rate} onChange={(e) => up({ rate: e.target.value })} /></label>
+              </div>
+              <fieldset className="m-0 border-0 p-0">
+                <legend className="mb-2 text-sm font-semibold text-[#17181d]">Essential worker requirements</legend>
+                <div className="flex flex-wrap gap-x-5 gap-y-2">{REQUIREMENTS.map((r) => (
+                  <label key={r} className="flex items-center gap-2 text-sm text-[#17181d]">
+                    <input type="checkbox" checked={d.requirements.includes(r)} onChange={(e) => up({ requirements: e.target.checked ? [...d.requirements, r] : d.requirements.filter((x) => x !== r) })} />{r}
+                  </label>
+                ))}</div>
+              </fieldset>
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <div className="grid gap-x-4 sm:grid-cols-3">
+                <label className={field}>Preferred start *<input type="datetime-local" value={d.start} onChange={(e) => up({ start: e.target.value })} /></label>
+                <label className={field}>Finish *<input type="datetime-local" value={d.end} onChange={(e) => up({ end: e.target.value })} /></label>
+                <label className={field}>Schedule pattern *
+                  <select value={d.recurrence} onChange={(e) => up({ recurrence: e.target.value as Draft["recurrence"] })}><option value="ONE_OFF">One-off</option><option value="WEEKLY">Weekly</option></select>
+                </label>
+              </div>
+              <details className="mb-3 rounded-lg border border-[#e4e6ed] px-3 py-2" open={!!d.latestArrival}>
+                <summary className="cursor-pointer text-sm font-semibold text-[#17181d]">Add more details</summary>
+                <label className={`${field} mt-2`}>Latest acceptable arrival<input type="datetime-local" value={d.latestArrival} onChange={(e) => up({ latestArrival: e.target.value })} /></label>
+              </details>
+              {tier && <p className="m-0 mb-2 flex items-center gap-2 text-sm text-[#17181d]">Timing: <TierBadge urgency={tier} /></p>}
+              <p className="m-0 text-sm text-[#69707e]">Timing follows the next start. Weekly support starts from the first occurrence.</p>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <div className="grid gap-x-4 sm:grid-cols-3">
+                <label className={field}>Public suburb *<input value={d.suburb} onChange={(e) => up({ suburb: e.target.value })} /></label>
+                <label className={field}>State *
+                  <select value={d.state} onChange={(e) => up({ state: e.target.value })}><option value="">Select…</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
+                </label>
+                <label className={field}>Private location *<input value={d.privateAddress} maxLength={200} onChange={(e) => up({ privateAddress: e.target.value })} /></label>
+              </div>
+              <p className="m-0 text-sm text-[#69707e]">The exact location is private until authorised confirmation.</p>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <div className="mb-3 flex flex-wrap gap-2">{tier && <TierBadge urgency={tier} />}<span className="pd-badge pd-badge-green">Free participant posting</span></div>
+              <dl className="m-0 mb-4">{[
+                ["Request", d.title], ["Service", label(SERVICES, d.service)], ["Start", when(d.start)], ["Finish", when(d.end)],
+                ["Schedule", d.recurrence === "WEEKLY" ? "Weekly" : "One-off"], ["Public area", `${d.suburb}${d.state ? `, ${d.state}` : ""}`],
+                ["Tasks", d.tasks], ["Safety", d.safety], ["Requirements", d.requirements.join(", ") || "None"],
+                ["Funding", label(FUNDING, d.funding)], ["Rate", d.rate ? `$${Number(d.rate).toFixed(2)}/hr` : "—"],
+              ].map(([k, v]) => (
+                <div key={k} className="flex gap-6 border-b border-[#eef0f4] py-2.5 text-sm"><dt className="w-36 shrink-0 text-[#69707e]">{k}</dt><dd className="m-0 whitespace-pre-wrap text-[#17181d]">{v}</dd></div>
+              ))}</dl>
+              <label className="pd-checkline"><input type="checkbox" checked={d.authority} onChange={(e) => up({ authority: e.target.checked })} />I am authorised to arrange this support and share necessary information.</label>
+              <p className="m-0 mt-2 text-sm text-[#69707e]">Review private location and funding with the parties. Shiftify does not invoice for or pay for support.</p>
+            </>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f4] pt-4">
+            <div className="pd-buttons">
+              <button type="button" className="pd-btn" disabled={busy} onClick={() => submit(true)}>Save draft</button>
+              {step > 0 && <button type="button" className="pd-btn" disabled={busy} onClick={() => { setError(null); setStep(step - 1); }}>Back</button>}
+            </div>
+            <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? "Post request — Free" : "Continue"}</button>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}

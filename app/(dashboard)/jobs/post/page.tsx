@@ -24,6 +24,7 @@ import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
 import { Zap, Clock, CalendarDays, Timer, LayoutGrid, ShieldCheck } from "lucide-react";
 import { saveGuestRole, loadGuestRole, type GuestPostingRole } from "@/lib/store/guestJobDraft";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { ParticipantPostWizard } from "@/components/participant/ParticipantPostWizard";
 
 const TIER_ORDER: PostingTier[] = ["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
 
@@ -209,6 +210,8 @@ export default function PostRequestTierPicker() {
 
   // Support Coordinator workspace: the approved nine-step wizard (timing category follows the start time).
   if (activeRole === "COORDINATOR") return <CoordinatorPostWizard />;
+  // Participant demo: one What / When / Where / Review wizard. Guests keep the timing-first journeys.
+  if (activeRole === "PARTICIPANT") return <ParticipantPostWizard />;
 
   const isProvider = activeRole === "PROVIDER";
   if (isProvider) return <ProviderPostShift />;

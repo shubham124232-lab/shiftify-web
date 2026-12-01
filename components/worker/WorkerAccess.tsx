@@ -23,7 +23,8 @@ export function useWorkerAccess() {
 /** Support Worker demo slim access strip: Basic, the introductory balance, or the choice once all 10 are used. */
 export function WorkerAccessStrip() {
   const { basic, loading, allowance } = useWorkerAccess();
-  if (loading) return null;
+  // Wait for the allowance too, so a free account never flashes "all used" while it loads.
+  if (loading || (!basic && !allowance)) return null;
   const limit = allowance?.limit ?? 10;
   const left = allowance?.remaining ?? 0;
   const exhausted = !basic && left <= 0;

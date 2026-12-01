@@ -190,14 +190,14 @@ export function ParticipantHelpPage() {
 
 // ── Notifications ────────────────────────────────────────────────────────────
 interface Notification { id: string; title: string; body: string; createdAt: string; readAt?: string | null; data?: { jobId?: string } | null }
-export function ParticipantNotificationsPage() {
+export function ParticipantNotificationsPage({ description = "Updates that may need your attention." }: { description?: string }) {
   const [items, setItems] = useState<Notification[] | null>(null);
   useEffect(() => {
     api.get<{ notifications: Notification[] }>("/notifications").then((r) => setItems(r.notifications ?? [])).catch(() => setItems([]));
   }, []);
   return (
     <>
-      <PageHeader title="Notifications" description="Updates that may need your attention." />
+      <PageHeader title="Notifications" description={description} />
       <div className="ws-page">
         <section className="pd-panel">
           <div className="pd-panel-head"><h2>Updates</h2></div>

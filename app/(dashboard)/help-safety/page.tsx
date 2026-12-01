@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CoordinatorHelpTickets } from "@/components/coordinator/pages/HelpTickets";
 import { useAuth } from "@/hooks/useAuth";
 import { ParticipantHelpPage } from "@/components/participant/ParticipantAccountPages";
+import { WorkerSafetyPage } from "@/components/worker/WorkerAccountPages";
 
 const SAFETY_TIPS = [
   "Membership charges cover Shiftify access only. Invoicing and payment for support are arranged directly between you and the other party — Shiftify takes 0% commission and does not verify delivery or process support payments.",
@@ -154,7 +155,8 @@ function HelpSafetyPage() {
 
 // Support Coordinators get the coordinator workspace layout; other roles keep this page.
 export default function Page() {
-  const { activeRole } = useAuth();
+  const { activeRole, user } = useAuth();
   if (activeRole === "PARTICIPANT") return <ParticipantHelpPage />;
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerSafetyPage />;
   return activeRole === "COORDINATOR" ? <CoordinatorHelpTickets /> : <HelpSafetyPage />;
 }

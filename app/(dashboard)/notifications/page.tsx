@@ -64,7 +64,8 @@ function providerTarget(n: Notif): string {
 }
 
 export default function NotificationsRoute() {
-  const { activeRole } = useAuth();
+  const { activeRole, user } = useAuth();
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <ParticipantNotificationsPage description="Relevant invitations, confirmations and document reminders." />;
   return activeRole === "PARTICIPANT" ? <ParticipantNotificationsPage /> : <NotificationsPage />;
 }
 

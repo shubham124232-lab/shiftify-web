@@ -10,6 +10,7 @@ import {
 } from "@/components/coordinator/workspace-ui";
 import { useAuth } from "@/hooks/useAuth";
 import { ParticipantSettingsPage } from "@/components/participant/ParticipantAccountPages";
+import { WorkerSettingsPage } from "@/components/worker/WorkerAccountPages";
 
 interface Prefs { emailEnabled: boolean; pushEnabled: boolean; marketingTips: boolean }
 
@@ -23,6 +24,8 @@ const TZ_KEY = "shiftify_sc_timezone";
 
 export default function SettingsRoute() {
   const { activeRole } = useAuth();
+  const { user } = useAuth();
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerSettingsPage />;
   return activeRole === "PARTICIPANT" ? <ParticipantSettingsPage /> : <CoordinatorSettingsPage />;
 }
 

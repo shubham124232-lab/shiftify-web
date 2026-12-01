@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { TermHelp } from "@/components/shared/TermHelp";
 import { ModalShell, stepLabel } from "@/components/jobs/post/shared";
 import { cn } from "@/lib/utils";
 
@@ -104,6 +105,18 @@ export function WizardForm({
   const last = step === steps.length - 1;
   const set = (key: string, v: unknown) => setValues((c) => ({ ...c, [key]: v }));
 
+  // The demo selects have no blank choice: an empty select starts on its first option (and the value follows it).
+  useEffect(() => {
+    const patch: Record<string, unknown> = {};
+    for (const f of cur.fields) {
+      if (f.type !== "select" || (f.when && !f.when(values)) || !f.options?.length) continue;
+      const v = values[f.key];
+      if (v === undefined || v === null || v === "") patch[f.key] = f.options[0].v;
+    }
+    if (Object.keys(patch).length) setValues((c) => ({ ...c, ...patch }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, values]);
+
   function next() {
     const missing = firstMissing(cur, values);
     if (missing) { setLocalError(`${missing.label} is required.`); return; }
@@ -132,6 +145,7 @@ export function WizardForm({
             ))}
           </div>
           {f.hint && <p className="pd-note">{f.hint}</p>}
+          <TermHelp text={`${f.label} ${(f.options ?? []).map((o) => o.l).join(" ")} ${f.hint ?? ""}`} />
         </div>,
       );
     }
@@ -161,7 +175,6 @@ export function WizardForm({
       <label className="block"><span className="block leading-[21px]">{label}</span>
         {f.type === "select" ? (
           <select value={v ?? ""} onChange={(e) => set(f.key, e.target.value)}>
-            <option value="">Select…</option>
             {(f.options ?? []).map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
           </select>
         ) : f.type === "textarea" ? (
@@ -171,6 +184,7 @@ export function WizardForm({
             onChange={(e) => set(f.key, f.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value)} />
         )}
         {f.hint && <span className="pd-note block">{f.hint}</span>}
+        <TermHelp text={`${f.label} ${(f.options ?? []).map((o) => o.l).join(" ")} ${f.hint ?? ""}`} />
       </label>,
     );
   }

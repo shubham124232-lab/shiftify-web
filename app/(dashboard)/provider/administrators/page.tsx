@@ -10,6 +10,7 @@ import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
 import { OrgCapacityBar } from "@/components/provider/OrgCapacityBar";
 import { ModalShell, inp } from "@/components/jobs/post/shared";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { clearDraft, loadDraft, saveDraft } from "@/components/provider/providerDraft";
 
 type Preset = "ADMINISTRATOR" | "BRANCH_MANAGER" | "INTAKE" | "WORKFORCE" | "READ_ONLY";
 
@@ -64,6 +65,7 @@ export default function ProviderAdministratorsPage() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [popupError, setPopupError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     return Promise.all([
@@ -87,14 +89,29 @@ export default function ProviderAdministratorsPage() {
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   function openPopup(a: Administrator | null) {
-    setError(null); setLimitMessage(null); setPopupError(null);
-    if (!a) { setName(""); setEmail(""); setReferral(""); setPreset("ADMINISTRATOR"); setBilling(false); setStatus("ACTIVE"); setPicked(new Set()); setEditing("new"); return; }
+    setError(null); setLimitMessage(null); setPopupError(null); setNotice(null);
+    if (!a) {
+      setName(""); setEmail(""); setReferral(""); setPreset("ADMINISTRATOR"); setBilling(false); setStatus("ACTIVE"); setPicked(new Set()); setEditing("new");
+      void loadDraft<{ name: string; email: string; referral: string; preset: Preset; billing: boolean; branchIds: string[] }>("ADMINISTRATOR").then((d) => {
+        if (!d) return;
+        setName(d.name ?? ""); setEmail(d.email ?? ""); setReferral(d.referral ?? ""); setPreset(d.preset ?? "ADMINISTRATOR"); setBilling(!!d.billing); setPicked(new Set(d.branchIds ?? []));
+      });
+      return;
+    }
     setName(a.user.name); setEmail(a.user.email); setPreset(a.rolePreset); setBilling(!!a.billingAccess);
     setStatus(a.status === "INACTIVE" ? "INACTIVE" : "ACTIVE"); setPicked(new Set(a.branches.map((b) => b.id))); setEditing(a.id);
   }
 
   // Editing an existing administrator may leave every Branch unticked, which means access to all Branches.
   const canSave = editing === "new" ? !!name.trim() && !!email.trim() && picked.size > 0 : true;
+
+  async function keepDraft() {
+    if (editing !== "new") { setEditing(null); return; }
+    try {
+      await saveDraft("ADMINISTRATOR", { name, email, referral, preset, billing, branchIds: [...picked] });
+      setEditing(null); setNotice("Draft saved.");
+    } catch (e) { setPopupError(e instanceof ApiError ? e.message : "Could not save the draft"); }
+  }
 
   async function save() {
     if (!canSave || !editing) return;
@@ -105,6 +122,7 @@ export default function ProviderAdministratorsPage() {
       } else {
         await api.patch(`/provider-org/administrators/${editing}`, { rolePreset: preset, status, billingAccess: billing, branchIds: [...picked] });
       }
+      if (editing === "new") void clearDraft("ADMINISTRATOR");
       setEditing(null);
       setRefresh((n) => n + 1);
       await load();
@@ -151,6 +169,7 @@ export default function ProviderAdministratorsPage() {
         </div>
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
         {limitMessage && <UpgradePrompt message={limitMessage} />}
+        {notice && <div className="pd-notice mb-4">{notice}</div>}
         <OrgCapacityBar kind="administrators" refreshKey={refresh} />
 
         {editing && (
@@ -194,10 +213,9 @@ export default function ProviderAdministratorsPage() {
                   <select className={`${inp} mt-1 w-full sm:w-1/2`} value={status} onChange={(e) => setStatus(e.target.value as "ACTIVE" | "INACTIVE")}>
                     <option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></label>
               )}
-              {editing === "new" && <p className="m-0 text-xs text-slate-500">They must already have a Shiftify account. They accept the invitation in the app, and it expires after 7 days.</p>}
             </div>
             <div className="pd-modal-foot">
-              <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button variant="outline" disabled={saving} onClick={() => void keepDraft()}>Save draft</Button>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-slate-500">1 of 1</span>
                 <Button disabled={saving || !canSave} onClick={save}>{saving ? "Saving…" : editing === "new" ? "Save and continue" : "Save changes"}</Button>

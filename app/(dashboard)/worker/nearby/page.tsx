@@ -25,6 +25,9 @@ export default function WorkerNearbyPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const fromUrl = { base: q.get("base") ?? "", radius: q.get("radius") ?? "25", timing: q.get("timing") ?? "", service: q.get("service") ?? "" };
+    if (q.has("radius")) { setBase(fromUrl.base); setRadius(fromUrl.radius); setTiming(fromUrl.timing); setService(fromUrl.service); setApplied(fromUrl); return; }
     api.get<{ user: { workerProfile?: { suburb?: string | null } | null } }>("/users/me").then(({ user }) => {
       const s = user.workerProfile?.suburb ?? "";
       setBase(s); setApplied((a) => ({ ...a, base: s }));
@@ -58,7 +61,7 @@ export default function WorkerNearbyPage() {
           <label className="pd-form-field">Radius<select value={radius} onChange={(e) => setRadius(e.target.value)}>{["5", "10", "15", "25", "50"].map((r) => <option key={r} value={r}>{r} km</option>)}</select></label>
           <label className="pd-form-field">Timing<select value={timing} onChange={(e) => setTiming(e.target.value)}>{TIMINGS.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</select></label>
           <label className="pd-form-field">Service<select value={service} onChange={(e) => setService(e.target.value)}><option value="">All services</option>{services.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
-          <div className="pd-buttons self-end pb-4"><button className="pd-btn pd-btn-primary">Update map</button><Link href={`/jobs/alerts?new=1`} className="pd-btn">Save search</Link></div>
+          <div className="pd-buttons self-end pb-4"><button className="pd-btn pd-btn-primary">Update map</button><Link href={`/jobs/alerts?${new URLSearchParams({ new: "1", base, radius, timing, service })}`} className="pd-btn">Save search</Link></div>
         </form>
         {msg && <p className="mb-3 text-sm text-emerald-700">{msg}</p>}
         <div className="grid gap-5 lg:grid-cols-2">

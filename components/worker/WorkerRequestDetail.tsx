@@ -59,6 +59,10 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const [limitBlocked, setLimitBlocked] = useState(false);
   const [f, setF] = useState<Record<string, string>>({});
   const [ack, setAck] = useState(false);
+  // Opened from Invitations (?invite=<id>): the panel offers "Accept invitation" behind the access disclosure.
+  const [inviteId, setInviteId] = useState<string | null>(null);
+  const [disclosure, setDisclosure] = useState(false);
+  useEffect(() => { setInviteId(new URLSearchParams(window.location.search).get("invite")); }, []);
 
   const load = useCallback(() => api.get<{ job: Job }>(`/jobs/${id}`).then((r) => setJob(r.job)).catch((e) => setError(e instanceof Error ? e.message : "Record unavailable")), [id]);
   useEffect(() => { void load(); }, [load]);
@@ -190,9 +194,9 @@ export function WorkerRequestDetail({ id }: { id: string }) {
               {asksArrival && <label className="pd-form-field">Earliest feasible arrival *<input type="datetime-local" value={arrival} onChange={(e) => setArrival(e.target.value)} /><small className="font-normal text-[#69707e]">Include preparation and travel time. The poster must agree to any later start.</small></label>}
               <p className="pd-info-banner">Your saved services, experience, document status, availability and rate are shared. No repeated application questionnaire.</p>
               <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !consent || (asksArrival && !(arrival && new Date(arrival) > new Date()))}
-                onClick={() => run(() => api.post(`/jobs/${id}/apply`, { availabilityType: "YES_EXACT", rateResponse: "ACCEPT", introduction: note.trim() || undefined,
-                  applicationData: { connectAcknowledgement: true, ...(asksArrival ? { earliestArrivalAt: new Date(arrival).toISOString() } : {}) } }), "Connected. Awaiting initiator decision; support is not yet confirmed.")}>Submit application</button>
-              <p className="m-0 mt-2 text-xs text-[#69707e]">{basic ? "Included in Basic membership." : `Uses 1 introductory action on successful submission. ${allowance?.remaining ?? 0} remaining.`}</p>
+                onClick={() => inviteId ? setDisclosure(true) : run(() => api.post(`/jobs/${id}/apply`, { availabilityType: "YES_EXACT", rateResponse: "ACCEPT", introduction: note.trim() || undefined,
+                  applicationData: { connectAcknowledgement: true, ...(asksArrival ? { earliestArrivalAt: new Date(arrival).toISOString() } : {}) } }), "Connected. Awaiting initiator decision; support is not yet confirmed.")}>{inviteId ? "Accept invitation" : "Submit application"}</button>
+              <p className="m-0 mt-2 text-xs text-[#69707e]">{inviteId ? "Invitation action rules are shown before confirmation." : basic ? "Included in Basic membership." : `Uses 1 introductory action on successful submission. ${allowance?.remaining ?? 0} remaining.`}</p>
             </Panel>
           )}
           {!selected && (
@@ -204,6 +208,13 @@ export function WorkerRequestDetail({ id }: { id: string }) {
         </div>
       </div>
 
+      {disclosure && inviteId && (
+        <Dialog title="Invitation access disclosure" onClose={() => setDisclosure(false)}>
+          <p className="m-0 mb-3 text-sm">Review your profile-sharing consent before accepting this invitation. No public Connect action is deducted.</p>
+          <p className="pd-info-banner">Direct Connect is included in paid Provider plans. This connection does not confirm support.</p>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => { setDisclosure(false); void run(() => api.patch(`/job-invites/${inviteId}/respond`, { action: "ACCEPT", acknowledged: true }), "Connected. Awaiting initiator decision; support is not yet confirmed."); }}>Continue connection</button>
+        </Dialog>
+      )}
       {dialog === "withdraw" && (
         <Dialog title="Withdraw interest?" onClose={() => setDialog(null)}>
           <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy || !app} onClick={() => run(() => api.patch(`/jobs/${id}/applications/${app!.id}/withdraw`, {}), "Interest withdrawn.")}>Confirm withdrawal</button>

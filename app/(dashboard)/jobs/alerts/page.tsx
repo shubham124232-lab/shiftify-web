@@ -14,6 +14,7 @@ import {
   deleteSavedSearch,
   type SavedSearch,
 } from "@/lib/api/saved-searches";
+import { WorkerSavedSearches } from "@/components/worker/WorkerSavedSearches";
 
 const FILTER_LABELS: Record<string, string> = {
   suburb: "Suburb", state: "State", category: "Category", urgency: "Urgency",
@@ -40,7 +41,14 @@ function FilterChips({ filters }: { filters: SavedSearch["filters"] }) {
   );
 }
 
-export default function JobAlertsPage() {
+export default function JobAlertsRoute() {
+  const { activeRole, user } = useAuth();
+  // Support Worker demo "Saved searches & alerts" (independent workers).
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerSavedSearches />;
+  return <JobAlertsPage />;
+}
+
+function JobAlertsPage() {
   const { activeRole } = useAuth();
   if (activeRole === UserRole.COORDINATOR) return <CoordinatorSavedSearches />;
   return <WorkerJobAlerts />;

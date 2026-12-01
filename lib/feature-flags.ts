@@ -41,9 +41,12 @@ export const PARTICIPANT_EXTRAS: {
 export const WORKER_EXTRAS: {
   legacyFindWork: boolean;
   legacyRequestPage: boolean;
+  legacyInvitations: boolean;
 } = {
   /** The earlier "Find Work" page with the filter sidebar (gender, rate, distance, time of day and so on). */
   legacyFindWork: false,
   /** The earlier shared request page for workers (structured proposal, running-late minutes, incidents, private note). */
   legacyRequestPage: false,
+  /** The earlier invitation cards with Accept and Decline on the list. */
+  legacyInvitations: false,
 };

@@ -34,7 +34,7 @@ const ROLE_CAL: Record<string, { title: string; description: string; empty: stri
   // Participant demo: confirmed and in-progress support only.
   PARTICIPANT: { title: "Calendar", description: "Your confirmed support for the week.", empty: "No support",
     show: (j) => (j.status === "ASSIGNED" && !!j.workerConfirmedAt) || j.status === "IN_PROGRESS" },
-  SUPPORT_WORKER: { title: "Calendar", description: "Accepted support and arrangements awaiting your acceptance. Only accepted support is upcoming work.", empty: "No scheduled support",
+  SUPPORT_WORKER: { title: "Calendar", description: "Your confirmed and proposed support at a glance.", empty: "No scheduled support",
     // Selected for the arrangement (awaiting acceptance or accepted), or assigned directly without an application.
     show: (j) => j.ownApplicationStatus === "SELECTED" || (["ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED"].includes(j.status) && !j.ownApplicationStatus) },
   PLAN_MANAGER: { title: "Follow-up Calendar", description: "Referral start dates and follow-ups by week. This is not a worker roster.", empty: "No follow-ups",
@@ -98,6 +98,23 @@ function WorkspaceCalendar({ role }: { role: string }) {
           </div>
         </section>
         <p className="m-0 text-xs text-[#69707e]">Times are shown in Sydney time. Open an event to see the full record.</p>
+        {/* Support Worker demo: "Support list" of upcoming support and offers awaiting acceptance under the week. */}
+        {role === "SUPPORT_WORKER" && (
+          <section className="pd-panel mt-5">
+            <div className="pd-panel-head"><h2>Support list</h2></div>
+            {(() => {
+              const list = jobs.filter(cfg.show).filter((j) => new Date(j.scheduledStartAt) >= new Date(Date.now() - 86_400_000)).sort((a, b) => a.scheduledStartAt.localeCompare(b.scheduledStartAt));
+              return list.length === 0 ? <div className="pd-quiet-empty">No upcoming support.</div> : (
+                <div style={{ padding: "8px 0" }}>{list.map((j) => (
+                  <article key={j.id} className="pd-request-row">
+                    <div><strong className="text-[15px] text-[#17181d]">{j.title}</strong><p className="m-0 text-sm text-[#555a68]">{new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: TZ })}</p></div>
+                    <div className="pd-row-end"><div className="pd-buttons"><span className="pd-badge">{j.status === "ASSIGNED" && !j.workerConfirmedAt ? "Awaiting acceptance" : "Upcoming"}</span><Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-sm">Open</Link></div></div>
+                  </article>
+                ))}</div>
+              );
+            })()}
+          </section>
+        )}
       </div>
     </>
   );

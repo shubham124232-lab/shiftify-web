@@ -11,6 +11,7 @@ import { api } from "@/lib/api";
 import { CoordinatorMessages } from "@/components/coordinator/pages/Messages";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { ParticipantRequestList } from "@/components/participant/ParticipantRequestList";
+import { WorkerMessages } from "@/components/worker/WorkerMessages";
 
 interface Message {
   id: string;
@@ -178,10 +179,12 @@ function ProviderMessages() {
 }
 
 export default function MessagesPage() {
-  const { activeRole } = useAuth();
+  const { activeRole, user } = useAuth();
   if (activeRole === "COORDINATOR") return <CoordinatorMessages />;
   // Participant demo: Messages lists the requests that have conversations; each request holds its own messages.
   if (activeRole === "PARTICIPANT") return <ParticipantRequestList title="Messages" description="Open a request to read and send its messages." withResponses />;
+  // Support Worker demo Messages (independent workers).
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerMessages />;
   return activeRole === "PROVIDER" ? <ProviderMessages /> : <GeneralMessages />;
 }
 

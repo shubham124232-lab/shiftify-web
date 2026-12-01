@@ -27,7 +27,7 @@ function AvailableNowSwitch({ on, onChange }: { on: boolean; onChange: () => voi
   const { basic } = useWorkerAccess();
   const [busy, setBusy] = useState(false);
   async function toggle() {
-    if (!on) { window.location.href = basic ? "/availability?tab=now" : "/subscription"; return; }
+    if (!on) { window.location.href = basic ? "/worker/available-now" : "/subscription"; return; }
     setBusy(true);
     try { await api.patch("/users/me/profile/worker", { isAvailableNow: false }); onChange(); } finally { setBusy(false); }
   }
@@ -140,11 +140,11 @@ export default function WorkerDashboardPage() {
             )}
           </section>
           <section className="pd-panel">
-            <div className="pd-panel-head"><h2>My Schedule</h2><Link href="/availability" className="text-sm font-semibold text-[#c91355]">Update</Link></div>
+            <div className="pd-panel-head"><h2>My Schedule</h2><Link href="/worker/schedule" className="text-sm font-semibold text-[#c91355]">Update</Link></div>
             {schedules.length === 0 ? <div className="pd-quiet-empty">No availability published yet.</div> : (
               <details className="px-5 py-3"><summary className="cursor-pointer text-sm font-semibold text-[#17181d]">{schedules.length} active schedule{schedules.length === 1 ? "" : "s"}</summary>
                 <ul className="m-0 mt-2 list-none divide-y divide-[#eef0f4] p-0">{schedules.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span><strong>{TYPE_LABEL[s.listingType] ?? s.listingType}</strong><span className="block text-xs text-[#69707e]">{[s.days, s.timeBlock].filter(Boolean).join(" · ")}</span></span><Link href="/availability" className="pd-btn pd-btn-sm">Manage</Link></li>
+                  <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span><strong>{TYPE_LABEL[s.listingType] ?? s.listingType}</strong><span className="block text-xs text-[#69707e]">{[s.days, s.timeBlock].filter(Boolean).join(" · ")}</span></span><Link href="/worker/schedule" className="pd-btn pd-btn-sm">Manage</Link></li>
                 ))}</ul>
               </details>
             )}

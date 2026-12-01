@@ -73,7 +73,7 @@ export default function MyConnectionsPage() {
 
   return (
     <>
-      <PageHeader title="My Connections" description="Interest, discussion and confirmation are separate stages. A connection never books a shift automatically." />
+      <PageHeader title="My Connections" description="Interest, discussion and confirmation are separate stages." />
       <div className="ws-page">
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
         <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Connection stage">

@@ -86,7 +86,11 @@ export const ROLE_WORKSPACES: Record<WorkspaceRole, RoleWorkspace> = {
         { label: "History", href: "/worker/support-history" },
         { label: "Feedback", href: "/worker/reviews" },
       ]),
-      area("availability", "Availability", "/availability", ["/availability"]),
+      // Support Worker demo: My Schedule and Available Now tabs. The earlier /availability page keeps its route.
+      area("availability", "Availability", "/worker/schedule", ["/worker/schedule", "/worker/available-now", "/availability"], [
+        { label: "My Schedule", href: "/worker/schedule" },
+        { label: "Available Now", href: "/worker/available-now" },
+      ]),
       area("calendar", "Calendar", "/calendar", ["/calendar"]),
       area("messages", "Messages", "/messages", ["/messages"]),
       area("profile", "Profile & Documents", "/profile", ["/profile", "/documents", "/worker-checks", "/worker/profile-preview"], [

@@ -91,7 +91,7 @@ export default function MySupportPage() {
 
   return (
     <>
-      <PageHeader title="My Support" description="Support you have been confirmed for — upcoming, recurring, completed and cancelled." />
+      <PageHeader title="My Support" description="Only accepted arrangements become upcoming work." />
       <div className="max-w-3xl mx-auto px-5 py-6">
         <div className="flex gap-2 flex-wrap mb-5">
           {TABS.map(t => (

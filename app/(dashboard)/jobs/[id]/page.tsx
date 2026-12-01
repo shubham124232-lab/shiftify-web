@@ -32,7 +32,8 @@ import { UndoBar } from "@/components/booking/UndoBar";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 import { JobActivity } from "@/components/jobs/JobActivity";
 import { ParticipantRequestDetail } from "@/components/participant/ParticipantRequestDetail";
-import { PARTICIPANT_EXTRAS } from "@/lib/feature-flags";
+import { PARTICIPANT_EXTRAS, WORKER_EXTRAS } from "@/lib/feature-flags";
+import { WorkerRequestDetail } from "@/components/worker/WorkerRequestDetail";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -222,8 +223,10 @@ function applicantDisplay(app: Applicant) {
 // change requests, running late and incident reports) stays behind PARTICIPANT_EXTRAS.legacyRequestPage.
 export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { activeRole } = useAuth();
+  const { activeRole, user } = useAuth();
   if (activeRole === "PARTICIPANT" && !PARTICIPANT_EXTRAS.legacyRequestPage) return <ParticipantRequestDetail id={id} />;
+  // Support Worker demo request page for independent workers; Provider staffing offers keep the shared page.
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED" && !WORKER_EXTRAS.legacyRequestPage) return <WorkerRequestDetail id={id} />;
   return <SharedJobDetailPage />;
 }
 

@@ -36,3 +36,14 @@ export const PARTICIPANT_EXTRAS: {
   /** The earlier request page (meet-and-greet, change requests, running late, incidents, pause/extend/rebroadcast). */
   legacyRequestPage: false,
 };
+
+// Support Worker extras the Support Worker demo does not show. Same rule: kept, switched off.
+export const WORKER_EXTRAS: {
+  legacyFindWork: boolean;
+  legacyRequestPage: boolean;
+} = {
+  /** The earlier "Find Work" page with the filter sidebar (gender, rate, distance, time of day and so on). */
+  legacyFindWork: false,
+  /** The earlier shared request page for workers (structured proposal, running-late minutes, incidents, private note). */
+  legacyRequestPage: false,
+};

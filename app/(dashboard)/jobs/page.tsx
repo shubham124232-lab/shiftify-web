@@ -18,6 +18,8 @@ import {
   URGENCY_TABS, URGENCY_STYLE, SHIFT_TYPE_LABELS, FUNDING_LABELS,
   POSTED_WITHIN_OPTIONS, SORT_OPTIONS, WORKER_SORT_OPTIONS, TIME_OF_DAY_FILTERS, inp, lbl,
 } from "@/lib/constants/job-filters";
+import { WorkerMatches } from "@/components/worker/WorkerMatches";
+import { WORKER_EXTRAS } from "@/lib/feature-flags";
 
 // ─── Filter state ─────────────────────────────────────────────────────────────
 
@@ -304,6 +306,8 @@ function urgencyFiltersFromParams(searchParams: URLSearchParams): Filters {
 // Providers get the Provider opportunity board (approved demo); every other role keeps the shared board.
 export default function JobsPage() {
   const { activeRole } = useAuth();
+  // Support Worker demo "My Matches"; the earlier filter-sidebar browse page stays behind WORKER_EXTRAS.legacyFindWork.
+  if (activeRole === "SUPPORT_WORKER" && !WORKER_EXTRAS.legacyFindWork) return <WorkerMatches />;
   return activeRole === "PROVIDER" ? <ProviderBrowseRequests /> : <JobsBrowsePage />;
 }
 

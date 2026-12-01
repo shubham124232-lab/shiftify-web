@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { PM_EXTRAS } from "@/lib/feature-flags";
+import { PmFind } from "@/components/pm/PmNetwork";
 import { ProviderWorkerBoard } from "@/components/provider/ProviderWorkerBoard";
 import {
   WorkspacePage, Panel, SubTabs, FilterBar, fieldClass, Chip, Avatar, Empty, ErrorNote, OutlineButton, PrimaryButton,
@@ -59,6 +61,8 @@ interface SavedProfessional {
 
 export default function SavedProfessionalsRoute() {
   const { activeRole } = useAuth();
+  // Plan Manager demo "Saved Provider Network".
+  if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyNetworkPages) return <PmFind network />;
   if (activeRole === "PROVIDER") {
     return (
       <>

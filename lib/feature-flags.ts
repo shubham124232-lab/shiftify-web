@@ -53,3 +53,11 @@ export const WORKER_EXTRAS: {
   /** Availability and Help & Safety in the Provider-managed worker's menu (the demo shows neither). */
   managedExtraMenu: false,
 };
+
+// Plan Manager extras the Plan Manager demo does not show. Same rule: kept, switched off.
+export const PM_EXTRAS: {
+  legacyNetworkPages: boolean;
+} = {
+  /** The earlier Find workers, Saved professionals, Load board and Job alerts pages for Plan Managers. */
+  legacyNetworkPages: false,
+};

@@ -6,6 +6,9 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { browseLoadBoard, type LoadBoardRequest } from "@/lib/api/pm";
+import { useAuth } from "@/hooks/useAuth";
+import { PM_EXTRAS } from "@/lib/feature-flags";
+import { PmSharedRequests } from "@/components/pm/PmNetwork";
 
 const URGENCY_BADGE: Record<string, string> = {
   RAPID:       "bg-red-100 text-red-700",
@@ -22,7 +25,14 @@ const CATEGORIES = [
 
 const URGENCIES = ["", "RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
 
-export default function PmLoadBoardPage() {
+export default function LoadBoardRoute() {
+  const { activeRole } = useAuth();
+  // Plan Manager demo "Shared requests" (Browse Requests).
+  if (activeRole === "PLAN_MANAGER" && !PM_EXTRAS.legacyNetworkPages) return <PmSharedRequests />;
+  return <PmLoadBoardPage />;
+}
+
+function PmLoadBoardPage() {
   const [requests, setRequests] = useState<LoadBoardRequest[]>([]);
   const [total, setTotal]       = useState(0);
   const [page, setPage]         = useState(1);

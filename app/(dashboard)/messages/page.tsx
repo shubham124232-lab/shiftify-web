@@ -1,5 +1,6 @@
 "use client";
 
+import { PmMessages } from "@/components/pm/PmMessages";
 import { useEffect, useRef, useState } from "react";
 import { Send, LayoutGrid } from "lucide-react";
 import Link from "next/link";
@@ -181,6 +182,8 @@ function ProviderMessages() {
 export default function MessagesPage() {
   const { activeRole, user } = useAuth();
   if (activeRole === "COORDINATOR") return <CoordinatorMessages />;
+  // Plan Manager demo split-view messages.
+  if (activeRole === "PLAN_MANAGER") return <PmMessages />;
   // Participant demo: Messages lists the requests that have conversations; each request holds its own messages.
   if (activeRole === "PARTICIPANT") return <ParticipantRequestList title="Messages" description="Open a request to read and send its messages." withResponses />;
   // Support Worker demo Messages (independent workers).

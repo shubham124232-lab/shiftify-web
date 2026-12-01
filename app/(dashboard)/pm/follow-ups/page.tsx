@@ -3,7 +3,6 @@
 // Plan Manager "Follow-up Calendar" (Plan Manager demo): the follow-up dates set on referral records, by week.
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Notice } from "@/components/pm/pm-shared";
@@ -27,32 +26,38 @@ export default function PmFollowUpsPage() {
 
   return (
     <>
-      <PageHeader title="Follow-up Calendar" description="Follow-up dates you set on referrals and connections." />
+      <PageHeader title="Follow-up Calendar" description="Weekly administrative follow-ups, not a support-worker roster." />
       <div className="ws-page">
         <Notice msg={msg} />
         <section className="pd-panel">
-          <div className="pd-panel-head">
-            <h2>Week of {fmt(week, { day: "numeric", month: "long", year: "numeric" })}</h2>
-            <div className="pd-buttons">
-              <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWeek(new Date(week.getTime() - 7 * DAY))}>Previous</button>
-              <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWeek(mondayOf(new Date()))}>This week</button>
-              <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWeek(new Date(week.getTime() + 7 * DAY))}>Next</button>
+          <div className="pd-panel-head"><h2>Weekly view</h2></div>
+          <div className="px-5 pb-5">
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              <button type="button" className="pd-btn pd-btn-sm" aria-label="Previous week" onClick={() => setWeek(new Date(week.getTime() - 7 * DAY))}>←</button>
+              <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWeek(mondayOf(new Date()))}>Today</button>
+              <span className="px-2 text-sm font-semibold text-[#17181d]">Week of {fmt(week, { day: "numeric", month: "short", year: "numeric" })}</span>
+              <button type="button" className="pd-btn pd-btn-sm" aria-label="Next week" onClick={() => setWeek(new Date(week.getTime() + 7 * DAY))}>→</button>
             </div>
+            {rows === null ? <div className="pd-quiet-empty">Loading…</div> : (
+              <div className="overflow-x-auto">
+                <div className="grid min-w-[840px] grid-cols-7 gap-2">{days.map((d) => {
+                  const list = on(d);
+                  return (
+                    <section key={d.toISOString()} className="min-h-[160px] rounded-lg border border-[#e4e6ed] bg-[#fafbfc]">
+                      <header className="flex items-baseline justify-between border-b border-[#e4e6ed] px-3 py-2"><span className="text-xs text-[#69707e]">{fmt(d, { weekday: "short" })}</span><strong className="text-base text-[#17181d]">{d.getDate()}</strong></header>
+                      <div className="space-y-2 p-2">
+                        {list.length === 0 ? <div className="text-xs text-[#9095a0]">No follow-up scheduled</div> : list.map((f) => (
+                          <Link key={f.jobId} href={`/pm/referrals/${f.jobId}`} className="block rounded-md border-l-4 border-[#c91355] bg-white px-2 py-1.5 text-xs text-[#17181d] shadow-sm">
+                            <strong className="block">{new Date(f.followUpAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</strong>{f.title}
+                          </Link>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}</div>
+              </div>
+            )}
           </div>
-          {rows === null ? <div className="pd-quiet-empty">Loading…</div> : (
-            <div style={{ padding: "8px 0" }}>{days.map((d) => {
-              const list = on(d);
-              return (
-                <article key={d.toISOString()} className="pd-request-row">
-                  <div><div className="pd-row-title"><strong>{fmt(d, { weekday: "long", day: "numeric", month: "short" })}</strong></div>
-                    <div className="pd-row-meta">{list.length === 0 ? <span>No follow-ups</span> : list.map((f) => (
-                      <Link key={f.jobId} href={`/pm/referrals/${f.jobId}`}>{f.title} · {new Date(f.followUpAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</Link>
-                    ))}</div></div>
-                </article>
-              );
-            })}</div>
-          )}
-          {rows?.length === 0 && <div className="pd-empty"><CalendarDays /><h3>No follow-up dates yet</h3><p>Set a follow-up date from a referral&apos;s record.</p></div>}
         </section>
       </div>
     </>

@@ -219,6 +219,9 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   // Step 1 — timing and request
   const [title, setTitle] = useState("");
   const [branchId, setBranchId] = useState("");
+  // A Participant case ("Post a Shift" on /provider/participants/[id]) arrives as ?case=<id>; the request is linked to it.
+  const [providerCaseId, setProviderCaseId] = useState("");
+  const [caseName, setCaseName] = useState("");
   const [requestType, setRequestType] = useState("ONE_OFF");
   const [adminId, setAdminId] = useState("");
   const [workersRequired, setWorkersRequired] = useState("1");
@@ -327,6 +330,22 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       .then(([r, cap]) => setAllowance(cap.capacity ? null : r.allowance))
       .catch(() => setAllowance(null));
   }, []);
+
+  useEffect(() => {
+    const caseId = editJobId ? null : new URLSearchParams(window.location.search).get("case");
+    if (!caseId) return;
+    api.get<{ case: { id: string; name: string; service: string; suburb: string; branchId: string | null; canPost: boolean } }>(`/provider-cases/${caseId}`)
+      .then((r) => {
+        const c = r.case;
+        if (!c.canPost) { setError("New linked staffing is blocked until current authority is recorded."); return; }
+        setProviderCaseId(c.id); setCaseName(c.name);
+        if (c.branchId) setBranchId(c.branchId);
+        setTitle((t) => t || `${c.service} for ${c.name}`);
+        const m = c.suburb.match(/^(.*?)[\s,]*(\d{4})?\s*$/);
+        setPublicLoc(c.suburb); setSuburb((m?.[1] ?? c.suburb).trim()); setPostcode(m?.[2] ?? "");
+      })
+      .catch(() => setError("Could not load that participant case."));
+  }, [editJobId]);
 
   useEffect(() => {
     api.get<{ branches: BranchOpt[] }>("/provider-org/branches").then((r) => {
@@ -640,6 +659,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         visibilityTarget: "WORKERS_ONLY",
         shiftType,
         branchId: branchId || undefined,
+        providerCaseId: providerCaseId || undefined,
         requestType,
         responsibleAdminUserId: adminId || undefined,
         workersRequired: Math.max(1, parseInt(workersRequired, 10) || 1),
@@ -887,6 +907,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       {key === "where" && (
         <div className="space-y-5">
           <p className="m-0 text-sm text-slate-500">Private location and who may respond.</p>
+          {caseName && <p className="m-0 text-sm font-semibold text-slate-700">Linked to participant case: {caseName}</p>}
           <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
             <div><label className={lbl}>Branch *</label>
               <select className={inp} value={branchId} onChange={(e) => setBranchId(e.target.value)}>

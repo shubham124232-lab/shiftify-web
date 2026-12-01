@@ -30,7 +30,7 @@ interface RoleNav { main: NavItem[]; account: NavItem[]; groups?: NavGroup[]; }
 
 // Icons follow the demo's line set: grid, bolt, briefcase, users, search, home, calendar, message, building, card, help.
 const PROVIDER_AREA_ICONS: Record<string, LucideIcon> = {
-  dashboard: LayoutGrid, shiftboard: Zap, staffing: Briefcase, team: Users, opportunities: Search,
+  dashboard: LayoutGrid, shiftboard: Zap, staffing: Briefcase, participants: FolderOpen, team: Users, opportunities: Search,
   services: Home, calendar: Calendar, messages: MessageCircle, organisation: Building2, billing: CreditCard, help: CircleHelp,
 };
 

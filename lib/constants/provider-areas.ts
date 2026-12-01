@@ -27,6 +27,7 @@ export const PROVIDER_AREAS: ProviderArea[] = [
       { label: "Offers & assignments", href: "/provider/offers-assignments" },
     ],
   },
+  { key: "participants", label: "Participants", href: "/provider/participants", routes: ["/provider/participants"], tabs: [] },
   {
     key: "team", label: "Workers & Team", href: "/provider/workforce",
     routes: ["/provider/workforce", "/team", "/workers/available", "/saved-professionals", "/provider/team-availability", "/provider/worker-portal"],

@@ -1,5 +1,6 @@
 "use client";
 
+import { PmParticipantSwitcher } from "@/components/pm/PmParticipantSwitcher";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,7 +29,7 @@ export function PageHeader({ title, description, actions, crumb }: PageHeaderPro
             <h1>{title}</h1>
             {description ? <p className="m-0 mt-2 max-w-[760px] text-sm text-[#69707e]">{description}</p> : null}
           </div>
-          {actions ? <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">{actions}</div> : null}
+          {actions || user?.activeRole === "PLAN_MANAGER" ? <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">{user?.activeRole === "PLAN_MANAGER" && <PmParticipantSwitcher />}{actions}</div> : null}
           <ProviderAreaTabs />
         </div>
       </div>

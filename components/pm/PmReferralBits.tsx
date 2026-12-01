@@ -36,7 +36,7 @@ export function ReferralRow({ r }: { r: PmReferral }) {
         <div className="pd-row-meta"><span>{[r.participantShort, r.suburb, fmtDate(r.scheduledStartAt)].filter(Boolean).join(" · ")}</span></div>
         <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {CATEGORY_LABEL(r.category)}</span></div>
       </div>
-      <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className={`pd-btn pd-btn-sm${r.status === "DRAFT" ? " pd-btn-primary" : ""}`}>{r.status === "DRAFT" ? "Continue draft" : "Manage"}</Link></div>
+      <div className="pd-row-end"><Link href={r.status === "DRAFT" ? `/referrals/post?edit=${r.id}` : `/pm/referrals/${r.id}`} className={`pd-btn pd-btn-sm${r.status === "DRAFT" ? " pd-btn-primary" : ""}`}>{r.status === "DRAFT" ? "Continue draft" : "Manage"}</Link></div>
     </article>
   );
 }

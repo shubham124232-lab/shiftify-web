@@ -47,6 +47,30 @@ function band(iso: string) {
   const h = (new Date(iso).getTime() - Date.now()) / 3_600_000;
   return h <= 2 ? "RAPID" : h <= 6 ? "URGENT" : h <= 48 ? "LAST_MINUTE" : "ROUTINE";
 }
+// Edit / Continue draft: the private note is written as "Label: value" lines (see payload), so it can be read back.
+const NOTE_KEYS: [string, string][] = [
+  ["Private case reference", "caseReference"], ["Transition / current provider", "currentProvider"], ["Private context", "context"],
+  ["Authorised support contact", "supportContact"], ["Private meeting / access details", "privateLocation"], ["Invoice route", "invoiceRoute"],
+  ["Service agreement", "agreement"], ["Rate arrangement", "rateArrangement"], ["Private administrative note", "privateAdmin"],
+];
+function readNote(note: string | null | undefined) {
+  const out: Record<string, string> = {};
+  let key: string | null = null;
+  for (const line of (note ?? "").split("\n")) {
+    const hit = NOTE_KEYS.find(([label]) => line.startsWith(`${label}: `));
+    if (hit) { key = hit[1]; out[key] = line.slice(hit[0].length + 2); }
+    else if (key) out[key] += `\n${line}`;
+  }
+  return out;
+}
+const localInput = (iso: string | null | undefined) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+interface EditJob {
+  id: string; status: string; title: string; description: string; suburb: string; state: string; postcode: string | null; fundingType: string | null;
+  scheduledStartAt: string; scheduledEndAt: string; applicationDeadlineAt: string | null; isRecurring: boolean; visibilityTarget: string | null;
+  recurrencePattern: { days?: string[]; endDate?: string | null } | null; selectedTasks: string[] | null; workerPreferences: Record<string, unknown> | null;
+  internalNote: string | null; forParticipantUserId: string;
+}
+
 const fmt = (v: string) => (v ? new Date(v).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
 
 // Defined outside the page so its fields keep focus while typing.
@@ -73,14 +97,49 @@ export default function PostReferralPage() {
     accurate: false, shareConsent: false,
   });
   const set = (p: Partial<typeof f>) => { setF((x) => ({ ...x, ...p })); setMsg(null); };
+  // Plan Manager demo "Edit" and "Continue draft": /referrals/post?edit=<referral id> reopens the saved referral.
+  const [edit, setEdit] = useState<{ id: string; live: boolean } | null>(null);
 
   useEffect(() => {
     api.get<{ cases: PmCaseRow[] }>("/pm/cases").then((r) => {
       setCases(r.cases ?? []);
-      const want = new URLSearchParams(window.location.search).get("participant");
-      if (want) void choose(want, r.cases ?? []);
+      const q = new URLSearchParams(window.location.search);
+      const editId = q.get("edit");
+      if (editId) void loadForEdit(editId);
+      else if (q.get("participant")) void choose(q.get("participant")!, r.cases ?? []);
     }).catch(() => setCases([]));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadForEdit(id: string) {
+    try {
+      const { job } = await api.get<{ job: EditJob }>(`/jobs/${id}`);
+      const wp = job.workerPreferences ?? {};
+      const str = (k: string, d = "") => (typeof wp[k] === "string" ? (wp[k] as string) : d);
+      const note = readNote(job.internalNote);
+      const [description, publicSummary = ""] = job.description === "Draft referral" ? ["", ""] : job.description.split("\n\nCapability summary: ");
+      const service = str("service") in SERVICES ? str("service") : "Personal care";
+      const tasks: string[] = []; let otherTask = "";
+      for (const t of job.selectedTasks ?? []) {
+        const i = t.startsWith("Other") ? t.indexOf(": ") : -1;
+        if (i > 0) { tasks.push(t.slice(0, i)); otherTask = t.slice(i + 2); } else tasks.push(t);
+      }
+      setEdit({ id: job.id, live: job.status === "OPEN" });
+      setAgeGroup(wp.ageGroup === "CHILD" ? "Child / young person" : "");
+      setF((x) => ({
+        ...x, participantUserId: job.forParticipantUserId, title: job.title, purpose: str("supportType", PURPOSES[0]), service, tasks, otherTask, description, publicSummary,
+        caseReference: note.caseReference ?? "", currentProvider: note.currentProvider ?? "", context: note.context ?? "", supportContact: note.supportContact ?? "",
+        privateLocation: note.privateLocation ?? "", invoiceRoute: note.invoiceRoute ?? INVOICE[0], agreement: note.agreement ?? AGREEMENT[0],
+        rateArrangement: note.rateArrangement ?? RATE[0], privateAdmin: note.privateAdmin ?? "", preferences: str("preferences"),
+        seeking: str("seeking", x.seeking), capabilities: Array.isArray(wp.capabilities) ? (wp.capabilities as string[]) : [], language: str("language"),
+        continuity: str("continuity", x.continuity), delivery: str("deliverySetting", x.delivery), radius: str("searchRadius", x.radius), transport: str("transport"),
+        identity: str("participantDisplay", x.identity), recurrence: str("repeat", job.isRecurring ? "Weekly" : "One-time"),
+        funding: job.fundingType === "MIXED" ? "MIXED" : "PLAN_MANAGED", start: localInput(job.scheduledStartAt), end: localInput(job.scheduledEndAt),
+        deadline: localInput(job.applicationDeadlineAt), days: job.recurrencePattern?.days ?? [], repeatUntil: job.recurrencePattern?.endDate?.slice(0, 10) ?? "",
+        suburb: job.suburb, postcode: job.postcode ?? "", state: job.state || x.state,
+        visibility: VISIBILITY.find((v) => v.value === job.visibilityTarget?.replace(/^PAUSED:/, ""))?.label ?? x.visibility,
+      }));
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not open this referral" }); }
+  }
 
   const eligible = useMemo(() => (cases ?? []).filter((c) => c.permissionStatus === "APPROVED" && c.approvedPermissions.includes("SOURCE") && !c.archived), [cases]);
   const chosen = eligible.find((c) => c.participant.id === f.participantUserId);
@@ -180,8 +239,10 @@ export default function PostReferralPage() {
     }
     setBusy(true); setMsg(null);
     try {
-      const r = await api.post<{ job: { id: string } }>("/pm/referral", payload(asDraft));
-      router.push(asDraft ? "/referrals" : `/pm/referrals/${r.job.id}`);
+      const r = edit
+        ? await api.put<{ job: { id: string } }>(`/pm/referral/${edit.id}`, payload(asDraft))
+        : await api.post<{ job: { id: string } }>("/pm/referral", payload(asDraft));
+      router.push(asDraft && !edit ? "/referrals" : `/pm/referrals/${r.job.id}`);
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not save the referral" }); setBusy(false); }
   }
 
@@ -199,7 +260,7 @@ export default function PostReferralPage() {
 
   return (
     <>
-      <PageHeader title="Post Referral Request" description="Authorised provider sourcing and administrative coordination." />
+      <PageHeader title={edit ? (edit.live ? "Edit referral" : "Continue draft referral") : "Post Referral Request"} description="Authorised provider sourcing and administrative coordination." />
       <div className="ws-page">
         <Notice msg={msg} />
         <div className="grid gap-5 lg:grid-cols-[200px_minmax(0,1fr)]">
@@ -220,7 +281,7 @@ export default function PostReferralPage() {
               <>
                 <Section title="Participant & authority">
                   <label className="pd-form-field">Participant case *
-                    <select value={f.participantUserId} onChange={(e) => void choose(e.target.value)}><option value="">Choose participant</option>{eligible.map((c) => <option key={c.participant.id} value={c.participant.id}>{c.participant.name}{c.participant.suburb ? ` · ${c.participant.suburb}` : ""}</option>)}</select>
+                    <select value={f.participantUserId} disabled={!!edit?.live} onChange={(e) => void choose(e.target.value)}><option value="">Choose participant</option>{eligible.map((c) => <option key={c.participant.id} value={c.participant.id}>{c.participant.name}{c.participant.suburb ? ` · ${c.participant.suburb}` : ""}</option>)}</select>
                   </label>
                   <label className="pd-form-field">Private case reference<input value={f.caseReference} onChange={(e) => set({ caseReference: e.target.value })} /></label>
                   {check(f.authorityConfirmed, (v) => set({ authorityConfirmed: v }), "I have current authority to assist with service sourcing for this participant.")}
@@ -355,11 +416,11 @@ export default function PostReferralPage() {
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f4] pt-4">
               <div className="pd-buttons">
-                <button type="button" className="pd-btn" disabled={busy} onClick={() => submit(true)}>Save draft</button>
+                {!edit?.live && <button type="button" className="pd-btn" disabled={busy} onClick={() => submit(true)}>Save draft</button>}
                 <Link href="/referrals" className="pd-btn">Cancel</Link>
                 {step > 0 && <button type="button" className="pd-btn" disabled={busy} onClick={() => { setMsg(null); setStep(step - 1); }}>Back</button>}
               </div>
-              <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? "Publish referral" : "Continue"}</button>
+              <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? (edit?.live ? "Save changes" : "Publish referral") : "Continue"}</button>
             </div>
           </section>
         </div>

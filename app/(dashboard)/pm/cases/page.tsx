@@ -2,6 +2,7 @@
 
 // Plan Manager demo "Participant Cases": search, case cards (initial, name, suburb, status, Plan-managed, needs),
 // Open case / Source providers, and "Add or connect participant" (choose Connect existing or Add authorised case, then the case form).
+import { inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -11,6 +12,7 @@ import { AddParticipantFlow, caseStatus } from "@/components/pm/PmCaseFlows";
 
 export default function PmCasesPage() {
   const [rows, setRows] = useState<PmCaseRow[] | null>(null);
+  const [scope] = usePmScope();
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -19,7 +21,7 @@ export default function PmCasesPage() {
   useEffect(() => { void load(); }, []);
 
   const needle = q.trim().toLowerCase();
-  const shown = (rows ?? []).filter((r) => !needle || [r.participant.name, r.participant.suburb ?? ""].join(" ").toLowerCase().includes(needle));
+  const shown = (rows ?? []).filter((r) => inScope(scope, r.participant.id)).filter((r) => !needle || [r.participant.name, r.participant.suburb ?? ""].join(" ").toLowerCase().includes(needle));
   return (
     <>
       <PageHeader title="Participant Cases" description="Authority, service gaps and administration in one participant view."

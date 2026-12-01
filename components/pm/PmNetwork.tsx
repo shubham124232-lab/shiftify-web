@@ -10,6 +10,7 @@ import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { Notice, PmModal } from "@/components/pm/pm-shared";
 import { InvitePopup, ProfilePopup } from "@/components/pm/PmResponses";
 import { BasicRequired } from "@/components/pm/PmCaseFlows";
+import { inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
 import { fmtDate } from "@/components/pm/PmReferralBits";
 import { ApiError } from "@/lib/api";
 
@@ -209,12 +210,13 @@ export function PmFind({ network = false }: { network?: boolean }) {
   );
 }
 
-interface Shared { id: string; title: string; urgency: string; category: string; suburb: string; scheduledStartAt: string; description: string; fundingType: string | null; poster: string }
+interface Shared { id: string; title: string; urgency: string; category: string; suburb: string; scheduledStartAt: string; description: string; fundingType: string | null; poster: string; participantId: string }
 const HIDE_KEY = "pm-hidden-shared-requests";
 const FUNDING: Record<string, string> = { PLAN_MANAGED: "Plan-managed", SELF_MANAGED: "Self-managed", NDIA_MANAGED: "NDIA-managed", PRIVATE: "Private" };
 
 export function PmSharedRequests() {
   const [rows, setRows] = useState<Shared[] | null>(null);
+  const [scope] = usePmScope();
   const [hidden, setHidden] = useState<string[]>([]);
   const [savedJobs, setSavedJobs] = useState<string[]>([]);
   const [q, setQ] = useState("");
@@ -251,7 +253,7 @@ export function PmSharedRequests() {
   }
   const TIMING: Record<string, string> = { "Last Min": "LAST_MINUTE", Urgent: "URGENT", "Short Notice": "SHORT_NOTICE", Routine: "ROUTINE" };
   const needle = q.trim().toLowerCase();
-  const shown = (rows ?? []).filter((d) => !hidden.includes(d.id) && (poster === "All" || d.poster === poster) && (service === "All" || d.category === service)
+  const shown = (rows ?? []).filter((d) => inScope(scope, d.participantId) && !hidden.includes(d.id) && (poster === "All" || d.poster === poster) && (service === "All" || d.category === service)
     && (timing === "All" || d.urgency === TIMING[timing]) && (!needle || [d.title, d.suburb].join(" ").toLowerCase().includes(needle)));
   const openSuggest = (d: Shared) => { setView(null); setForm((f) => ({ ...f, professional: network[0]?.professional.id ?? "" })); setSuggest(d); };
   return (

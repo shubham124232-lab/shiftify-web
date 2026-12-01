@@ -7,12 +7,14 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
 
-interface Thread { id: string; title: string; suburb: string; unreadCount?: number; lastMessage?: { body?: string } | null; counterpartName?: string | null }
+interface Thread { id: string; title: string; suburb: string; unreadCount?: number; lastMessage?: { body?: string } | null; counterpartName?: string | null; forParticipantUserId?: string | null }
 interface Message { id: string; senderId: string; senderName: string; body: string; createdAt: string }
 
 export function PmMessages() {
   const { user } = useAuth();
+  const [scope] = usePmScope();
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -39,14 +41,17 @@ export function PmMessages() {
     catch (e) { setErr(e instanceof Error ? e.message : "Could not send"); }
     finally { setBusy(false); }
   }
-  const t = threads?.find((x) => x.id === open) ?? null;
+  const shown = threads?.filter((x) => inScope(scope, x.forParticipantUserId)) ?? null;
+  // A conversation outside the participant view closes; the first one in view opens instead.
+  const t = shown?.find((x) => x.id === open) ?? null;
+  useEffect(() => { if (shown?.length && !t) setOpen(shown[0].id); }, [shown, t]);
   return (
     <>
       <PageHeader title="Messages" description="Case-linked professional conversations and administrative follow-up." />
       <div className="ws-page">
         <section className="pd-panel grid min-h-[460px] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div className="border-b border-[#eef0f4] lg:border-b-0 lg:border-r">
-            {threads === null ? <div className="pd-quiet-empty">Loading…</div> : threads.length === 0 ? <div className="pd-quiet-empty">Nothing to show yet.</div> : threads.map((x) => (
+            {shown === null ? <div className="pd-quiet-empty">Loading…</div> : shown.length === 0 ? <div className="pd-quiet-empty">Nothing to show yet.</div> : shown.map((x) => (
               <button key={x.id} type="button" onClick={() => setOpen(x.id)} className={`block w-full border-b border-[#eef0f4] px-4 py-3 text-left ${x.id === open ? "bg-[#fff0f5]" : "bg-white hover:bg-[#fafbfc]"}`}>
                 <strong className="block text-sm text-[#17181d]">{x.counterpartName || x.title}</strong>
                 <small className="block text-xs text-[#69707e]">{x.title}</small>

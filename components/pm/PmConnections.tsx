@@ -4,6 +4,7 @@
 // Message professional, Update checklist, Request participant decision, Request professional acceptance, Reopen
 // service gap, checklist panel, private follow-up notes, activity, Offer expired / Reissue handoff offer).
 // A recorded connection is an introduction and administrative handoff, never a booking, funding approval or payment.
+import { inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -31,6 +32,7 @@ const InfoNote = ({ children }: { children: React.ReactNode }) => <p className="
 /** Demo connection list ("Connections") or outstanding list ("Post-connection checklist"). */
 export function PmConnectionList({ readiness = false }: { readiness?: boolean }) {
   const [rows, setRows] = useState<PmResponse[] | null>(null);
+  const [scope] = usePmScope();
   const [names, setNames] = useState<Record<string, string>>({});
   const [app, setApp] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -42,7 +44,7 @@ export function PmConnectionList({ readiness = false }: { readiness?: boolean })
 
   const current = app ? rows?.find((h) => h.id === app) : null;
   if (app && rows && current) return <ConnectionPage h={current} participant={names[current.referral.id] ?? ""} reload={load} />;
-  const shown = (rows ?? []).filter((h) => !readiness || connectionStatus(h) !== "Connected");
+  const shown = (rows ?? []).filter((h) => inScope(scope, h.referral.forParticipantUserId)).filter((h) => !readiness || connectionStatus(h) !== "Connected");
   return (
     <>
       <PageHeader title={readiness ? "Post-connection checklist" : "Connections"} description={readiness ? "Track external paperwork and billing-contact arrangements." : "Provider selection, participant choice and connection outcomes."} />

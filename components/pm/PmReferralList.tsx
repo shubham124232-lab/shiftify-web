@@ -2,6 +2,7 @@
 
 // Plan Manager demo "Active Referrals" and "Service Gaps": search, status filter, referral rows (Manage / Continue draft)
 // and, on Active Referrals, "Approach a professional".
+import { inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -11,6 +12,7 @@ import { ApproachPanel, REFERRAL_STATUSES, ReferralRow, demoStatus } from "@/com
 
 export function PmReferralList({ gaps = false }: { gaps?: boolean }) {
   const [rows, setRows] = useState<PmReferral[] | null>(null);
+  const [scope] = usePmScope();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -21,7 +23,7 @@ export function PmReferralList({ gaps = false }: { gaps?: boolean }) {
   }, []);
 
   const needle = q.trim().toLowerCase();
-  const shown = (rows ?? []).filter((r) => {
+  const shown = (rows ?? []).filter((r) => inScope(scope, r.forParticipantUserId)).filter((r) => {
     const s = demoStatus(r);
     return (!gaps || s === "Service gap") && (status === "All" || s === status)
       && (!needle || [r.title, r.participantShort ?? "", r.suburb].join(" ").toLowerCase().includes(needle));

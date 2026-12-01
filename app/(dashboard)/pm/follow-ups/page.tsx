@@ -6,8 +6,9 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Notice } from "@/components/pm/pm-shared";
+import { inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
 
-interface FollowUp { jobId: string; title: string; followUpAt: string }
+interface FollowUp { jobId: string; title: string; participantId: string | null; followUpAt: string }
 
 const DAY = 86_400_000;
 function mondayOf(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
@@ -15,13 +16,14 @@ function mondayOf(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.se
 export default function PmFollowUpsPage() {
   const [rows, setRows] = useState<FollowUp[] | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [scope] = usePmScope();
   const [week, setWeek] = useState(() => mondayOf(new Date()));
   useEffect(() => {
     api.get<{ followUps: FollowUp[] }>("/pm/workspace/follow-ups").then((r) => setRows(r.followUps ?? [])).catch((e) => { setRows([]); setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not load follow-ups" }); });
   }, []);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(week.getTime() + i * DAY)), [week]);
-  const on = (d: Date) => (rows ?? []).filter((r) => { const t = new Date(r.followUpAt); return t >= d && t.getTime() < d.getTime() + DAY; });
+  const on = (d: Date) => (rows ?? []).filter((r) => inScope(scope, r.participantId)).filter((r) => { const t = new Date(r.followUpAt); return t >= d && t.getTime() < d.getTime() + DAY; });
   const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-AU", o);
 
   return (

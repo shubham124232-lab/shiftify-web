@@ -2,6 +2,7 @@
 
 // Plan Manager demo "My Dashboard": slim Basic status strip, four linked counts, open referral needs by timing, then
 // Needs your action, Active referrals, Recent responses | Find providers nearby (map), Upcoming follow-ups, Participant connections.
+import { PmParticipantSwitcher, inScope, usePmScope } from "@/components/pm/PmParticipantSwitcher";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { FolderOpen, ClipboardList, Inbox, ShieldCheck } from "lucide-react";
@@ -20,7 +21,7 @@ export default function PlanManagerDashboard() {
   const [sub, setSub] = useState<{ status?: string; plan?: { name?: string }; expiresAt?: string | null; cancelledAt?: string | null } | null | undefined>(undefined);
   const [tier, setTier] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [followUps, setFollowUps] = useState<{ jobId: string; title: string; followUpAt: string }[] | null>(null);
+  const [followUps, setFollowUps] = useState<{ jobId: string; title: string; participantId: string | null; followUpAt: string }[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -30,23 +31,27 @@ export default function PlanManagerDashboard() {
     void loadCases();
     api.get<{ referrals: PmReferral[] }>("/pm/workspace/referrals").then((r) => setRefs(r.referrals ?? [])).catch((e) => { fail(e); setRefs([]); });
     api.get<{ responses: PmResponse[] }>("/pm/workspace/responses").then((r) => setResps(r.responses ?? [])).catch(() => setResps([]));
-    api.get<{ followUps: { jobId: string; title: string; followUpAt: string }[] }>("/pm/workspace/follow-ups").then((r) => setFollowUps(r.followUps ?? [])).catch(() => setFollowUps([]));
+    api.get<{ followUps: { jobId: string; title: string; participantId: string | null; followUpAt: string }[] }>("/pm/workspace/follow-ups").then((r) => setFollowUps(r.followUps ?? [])).catch(() => setFollowUps([]));
     api.get<{ subscription: typeof sub }>("/subscriptions/me").then((r) => setSub(r.subscription ?? null)).catch(() => setSub(null));
   }, []);
 
-  const open = useMemo(() => (refs ?? []).filter((r) => r.status === "OPEN"), [refs]);
+  const [scope] = usePmScope();
+  const sCases = (cases ?? []).filter((c) => inScope(scope, c.participant.id));
+  const sRefs = (refs ?? []).filter((r) => inScope(scope, r.forParticipantUserId));
+  const sResps = (resps ?? []).filter((r) => inScope(scope, r.referral.forParticipantUserId));
+  const open = useMemo(() => sRefs.filter((r) => r.status === "OPEN"), [refs, scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = open.filter((r) => !tier || r.urgency === tier).slice(0, 6);
-  const activeCases = (cases ?? []).filter((c) => c.permissionStatus === "APPROVED" && !c.archived).length;
+  const activeCases = sCases.filter((c) => c.permissionStatus === "APPROVED" && !c.archived).length;
   // Demo "Participant connections": cases whose participant access is not approved yet.
-  const pendingCases = (cases ?? []).filter((c) => c.permissionStatus !== "APPROVED" && !c.archived);
-  const newList = (resps ?? []).filter((r) => r.status === "INTERESTED" && r.handoff.stage === "RESPONSE").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const pendingCases = sCases.filter((c) => c.permissionStatus !== "APPROVED" && !c.archived);
+  const newList = sResps.filter((r) => r.status === "INTERESTED" && r.handoff.stage === "RESPONSE").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const newResponses = newList.length;
-  const upcoming = (followUps ?? []).filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000));
+  const upcoming = (followUps ?? []).filter((f) => inScope(scope, f.participantId)).filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000));
   // Connected referrals with post-connection checklist items still open (they never block the connection).
-  const readiness = (resps ?? []).filter((r) => r.handoff.stage === "CONNECTED" && r.missing.length > 0);
+  const readiness = sResps.filter((r) => r.handoff.stage === "CONNECTED" && r.missing.length > 0);
   // Demo "Needs your action": service gaps, then connections not yet connected.
-  const gaps = (refs ?? []).filter((r) => r.display === "Service gap" || r.display === "Gap reopened");
-  const inProgress = (resps ?? []).filter((r) => r.handoff.stage !== "RESPONSE" && r.handoff.stage !== "CONNECTED" && r.handoff.stage !== "PROFESSIONAL_ACCEPTED");
+  const gaps = sRefs.filter((r) => r.display === "Service gap" || r.display === "Gap reopened");
+  const inProgress = sResps.filter((r) => r.handoff.stage !== "RESPONSE" && r.handoff.stage !== "CONNECTED" && r.handoff.stage !== "PROFESSIONAL_ACCEPTED");
   if (!user) return null;
 
   const active = sub?.status === "ACTIVE";
@@ -60,7 +65,7 @@ export default function PlanManagerDashboard() {
   return (
     <div className="ws-page pt-6 pd-dash">
       <p className="m-0 mb-3 text-xs text-[#9095a0]">Plan Manager / My Dashboard</p>
-      <div className="pd-page-head"><div><h1>My Dashboard</h1><p className="m-0 mt-2 text-sm text-[#69707e]">Support participant choice. Keep referrals and administrative follow-ups moving.</p></div></div>
+      <div className="pd-page-head"><div><h1>My Dashboard</h1><p className="m-0 mt-2 text-sm text-[#69707e]">Support participant choice. Keep referrals and administrative follow-ups moving.</p></div><div className="flex items-start justify-end"><PmParticipantSwitcher /></div></div>
       <SetupBanner />
       {sub !== undefined && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e4e6ed] bg-white px-4 py-3 text-sm text-[#17181d]">

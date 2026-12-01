@@ -124,7 +124,7 @@ export default function PmReferralPage() {
               <Row label="Case owner">{ownerName}</Row>
               <div className="pd-buttons mt-5">
                 {editable && <>
-                  <Link href={`/jobs/${job.id}`} className="pd-btn">Edit</Link>
+                  <Link href={`/referrals/post?edit=${job.id}`} className="pd-btn">{job.status === "DRAFT" ? "Continue draft" : "Edit"}</Link>
                   {job.status === "OPEN" && <button type="button" className="pd-btn" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${job.id}/${summary?.paused ? "resume" : "pause"}`, {}), summary?.paused ? "Referral resumed." : "Referral paused. Existing responses stay available.")}>{summary?.paused ? "Resume" : "Pause"}</button>}
                   <button type="button" className="pd-btn" onClick={() => openDialog("choose")}>Invite professional</button>
                 </>}

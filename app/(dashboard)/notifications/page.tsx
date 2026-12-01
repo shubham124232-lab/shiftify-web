@@ -1,6 +1,7 @@
 "use client";
 
 import { OfferQuickActions } from "@/components/booking/OfferQuickActions";
+import { OffersToAnswer } from "@/components/booking/OffersToAnswer";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
@@ -65,7 +66,7 @@ function providerTarget(n: Notif): string {
 
 export default function NotificationsRoute() {
   const { activeRole, user } = useAuth();
-  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <ParticipantNotificationsPage description="Relevant invitations, confirmations and document reminders." />;
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <ParticipantNotificationsPage description="Relevant invitations, confirmations and document reminders."><OffersToAnswer /></ParticipantNotificationsPage>;
   // Plan Manager demo "Notifications": New badge, Open, Mark all read.
   if (activeRole === "PLAN_MANAGER") return <ParticipantNotificationsPage description="Referrals, connections and administrative follow-up." markRead />;
   return activeRole === "PARTICIPANT" ? <ParticipantNotificationsPage /> : <NotificationsPage />;

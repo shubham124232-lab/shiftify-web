@@ -191,7 +191,7 @@ export function ParticipantHelpPage() {
 
 // ── Notifications ────────────────────────────────────────────────────────────
 interface Notification { id: string; title: string; body: string; createdAt: string; readAt?: string | null; data?: { jobId?: string } | null }
-export function ParticipantNotificationsPage({ description = "Updates that may need your attention.", markRead = false }: { description?: string; markRead?: boolean }) {
+export function ParticipantNotificationsPage({ description = "Updates that may need your attention.", markRead = false, children }: { description?: string; markRead?: boolean; children?: React.ReactNode }) {
   const [items, setItems] = useState<Notification[] | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   function markAllRead() {
@@ -223,6 +223,7 @@ export function ParticipantNotificationsPage({ description = "Updates that may n
           )}
         </section>
         <Panel title="Alert preferences"><Link href="/settings" className="pd-btn pd-btn-sm">Manage preferences</Link></Panel>
+        {children}
       </div>
     </>
   );

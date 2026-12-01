@@ -14,6 +14,7 @@ import { TierBadge } from "@/components/provider/timing";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { shiftText } from "@/lib/schedule";
 import { undoable } from "@/lib/undoable";
+import { HandoffActions } from "@/components/pm/HandoffActions";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
@@ -150,7 +151,8 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
   const stage = stageFor(job, apps);
   const live = apps.filter((a) => !["WITHDRAWN"].includes(a.status));
   const req = Array.isArray(job.workerPreferences?.requirements) ? (job.workerPreferences!.requirements as string[]) : [];
-  const completion = job.completionRecord ?? null;
+  // The record can hold an attendance note before any completion report exists.
+  const completion = job.completionRecord?.submittedAt ? job.completionRecord : null;
   const completionNote = str(completion?.handover) || str(completion?.outcome) || str(completion?.notes) || str(completion?.activities);
   const service = JOB_CATEGORIES.find((c) => c.value === job.category)?.label ?? job.category;
 
@@ -183,6 +185,9 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
       <div className="mb-5 flex flex-wrap gap-1.5">{STAGES.map((s, i) => (
         <span key={s} className={`rounded-full border px-2.5 py-1 text-xs ${s === stage ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < STAGES.indexOf(stage) ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>
       ))}</div>
+
+      {/* A Plan Manager proposal waits for the participant here; renders nothing otherwise. */}
+      <div className="mb-5 empty:hidden"><HandoffActions jobId={id} onAnswered={() => void load()} /></div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>

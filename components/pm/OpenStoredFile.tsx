@@ -8,8 +8,17 @@ export function OpenStoredFile({ endpoint }: { endpoint: string }) {
   const [note, setNote] = useState<string | null>(null);
   async function open() {
     setNote(null);
-    try { const { url } = await api.get<{ url: string }>(endpoint); window.open(url, "_blank", "noopener"); }
-    catch (e) { setNote(e instanceof Error ? e.message : "Could not open the file"); }
+    // The tab is opened before the request so the browser does not block it as a popup.
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const { url } = await api.get<{ url: string }>(endpoint);
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+    } catch (e) {
+      tab?.close();
+      setNote(e instanceof Error ? e.message : "Could not open the file");
+    }
   }
   return (
     <div className="my-3">

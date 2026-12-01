@@ -18,6 +18,7 @@ import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { shiftText } from "@/lib/schedule";
 import { CallPermissionDialog } from "@/components/shared/CallPermissionDialog";
 import { undoable } from "@/lib/undoable";
+import { HandoffActions } from "@/components/pm/HandoffActions";
 
 interface App { id: string; applicantUserId: string; status: string }
 interface Job {
@@ -26,6 +27,7 @@ interface Job {
   addressLine?: string | null; locationNotes?: string | null; riskSafetyNotes?: string | null; workerConfirmedAt?: string | null; startedAt?: string | null;
   selectedApplicant?: { id: string } | null; assignedWorker?: { id: string } | null; postedByRoleLabel?: string; respondBy?: string | null;
   workerPreferences?: { requirements?: string[] } | null; contactPreferences?: Record<string, unknown> | null; posterPhone?: string | null; applications?: App[]; saved?: boolean;
+  completionRecord?: { attendance?: { by: string } } | null;
 }
 
 const label = (c: string) => JOB_CATEGORIES.find((x) => x.value === c)?.label ?? c;
@@ -96,6 +98,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const rate = job.budgetPerHour ? `$${Number(job.budgetPerHour)}/hour` : "To be agreed";
   const hours = job.totalHours ? `${Number(job.totalHours)} hours` : "—";
   const stageIdx = selected ? (job.workerConfirmedAt ? 4 : 3) : app ? 2 : 0;
+  const attended = job.completionRecord?.attendance?.by === me;
   const offerLive = !job.respondBy || new Date(job.respondBy) > new Date();
   const supportStatus = !selected ? null : job.status === "IN_PROGRESS" ? "In progress" : ["COMPLETED", "CONFIRMED"].includes(job.status) ? "Completed" : job.status === "CANCELLED" ? "Cancelled" : job.workerConfirmedAt ? "Upcoming" : "Awaiting acceptance";
   const back = selected ? <Link href="/my-support" className="pd-btn">All support</Link> : app ? <Link href="/connections/my" className="pd-btn">All connections</Link> : <Link href="/jobs" className="pd-btn">← Back</Link>;
@@ -127,6 +130,8 @@ export function WorkerRequestDetail({ id }: { id: string }) {
       <div className="pd-page-head"><div><h1>{showConnection ? "Your connection" : label(job.category)}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">{showConnection ? `${label(job.category)} · ${job.suburb}` : selected ? when(job.scheduledStartAt) : `${job.suburb} · Posted by ${job.postedByRoleLabel ?? "a poster"}`}</p></div>{back}</div>
       {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {/* A Plan Manager handoff waits for the professional's answer here; renders nothing otherwise. */}
+      <div className="mb-5 empty:hidden"><HandoffActions jobId={id} onAnswered={() => void load()} /></div>
       {!selected && !showConnection && (
         <div className="mb-5 flex flex-wrap gap-1.5">{["Review", "Connect", "Discuss", "Offer", "Accept"].map((s, i) => (
           <span key={s} className={`rounded-full border px-3 py-1 text-xs ${i === stageIdx ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < stageIdx ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>
@@ -189,7 +194,8 @@ export function WorkerRequestDetail({ id }: { id: string }) {
                   </>
                 ) : supportStatus === "Upcoming" ? (
                   <div className="pd-buttons">
-                    <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/start`, {}), "Checked in.")}>Check in</button>
+                    <button type="button" className="pd-btn pd-btn-primary" disabled={busy || attended} onClick={() => run(() => api.patch(`/jobs/${id}/attendance`, {}), "Attendance confirmed.")}>{attended ? "Attendance confirmed ✓" : "Confirm attendance"}</button>
+                    <button type="button" className="pd-btn" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/start`, {}), "Checked in.")}>Check in</button>
                     <Link href={`/my-support/${id}/change`} className="pd-btn">Request change</Link>
                     <Link href={`/my-support/${id}/cancel`} className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }}>Cancel support</Link>
                   </div>

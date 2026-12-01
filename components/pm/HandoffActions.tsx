@@ -10,7 +10,7 @@ import { undoable } from "@/lib/undoable";
 
 interface Action { appId: string; role: "PARTICIPANT" | "PROFESSIONAL"; stage: string; pending: boolean; professional: string; respondBy?: string | null }
 
-export function HandoffActions({ jobId }: { jobId: string }) {
+export function HandoffActions({ jobId, onAnswered }: { jobId: string; onAnswered?: () => void }) {
   const [actions, setActions] = useState<Action[]>([]);
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export function HandoffActions({ jobId }: { jobId: string }) {
       setMsg({ ok: true, text: a.role === "PARTICIPANT" ? (yes ? "Thanks — the offer has been sent. You're connected as soon as the professional accepts." : "Recorded. Your Plan Manager keeps looking for another option.")
         : (yes ? "Handoff accepted — you're now connected. Confirm your own staffing and service agreement directly." : "Recorded. The Plan Manager has been told you can't continue.") });
       await load();
+      onAnswered?.();
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "That didn't work" }); }
     finally { setBusy(null); }
   }

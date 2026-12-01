@@ -13,6 +13,7 @@ import { TimingCards, TierBadge } from "@/components/provider/timing";
 import { DISPLAY_CLS, STAGE_LABEL, type PmCaseRow, type PmReferral, type PmResponse } from "@/components/pm/pm-shared";
 import { AddParticipantFlow } from "@/components/pm/PmCaseFlows";
 import { shiftText } from "@/lib/schedule";
+import { CATEGORY_LABEL } from "@/components/pm/PmReferralBits";
 
 export default function PlanManagerDashboard() {
   const { user } = useAuth();
@@ -40,7 +41,8 @@ export default function PlanManagerDashboard() {
   const sCases = (cases ?? []).filter((c) => inScope(scope, c.participant.id));
   const sRefs = (refs ?? []).filter((r) => inScope(scope, r.forParticipantUserId));
   const sResps = (resps ?? []).filter((r) => inScope(scope, r.referral.forParticipantUserId));
-  const open = useMemo(() => sRefs.filter((r) => r.status === "OPEN"), [refs, scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A connected referral keeps an OPEN job row; the demo does not count it as open.
+  const open = useMemo(() => sRefs.filter((r) => r.status === "OPEN" && r.display !== "Connected"), [refs, scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = open.filter((r) => !tier || r.urgency === tier).slice(0, 6);
   const activeCases = sCases.filter((c) => c.permissionStatus === "APPROVED" && !c.archived).length;
   // Demo "Participant connections": cases whose participant access is not approved yet.
@@ -48,10 +50,9 @@ export default function PlanManagerDashboard() {
   const newList = sResps.filter((r) => r.status === "INTERESTED" && r.handoff.stage === "RESPONSE").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const newResponses = newList.length;
   const upcoming = (followUps ?? []).filter((f) => inScope(scope, f.participantId)).filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000));
-  // Connected referrals with post-connection checklist items still open (they never block the connection).
-  const readiness = sResps.filter((r) => r.handoff.stage === "CONNECTED" && r.missing.length > 0);
   // Demo "Needs your action": service gaps, then connections not yet connected.
   const gaps = sRefs.filter((r) => r.display === "Service gap" || r.display === "Gap reopened");
+  // Demo "Pending readiness": connections not yet connected, the same set the checklist page lists.
   const inProgress = sResps.filter((r) => r.handoff.stage !== "RESPONSE" && r.handoff.stage !== "CONNECTED" && r.handoff.stage !== "PROFESSIONAL_ACCEPTED");
   if (!user) return null;
 
@@ -60,7 +61,7 @@ export default function PlanManagerDashboard() {
     { n: cases === null ? null : activeCases, label: "Active cases", note: "Approved participant access", icon: FolderOpen, href: "/pm/cases" },
     { n: refs === null ? null : open.length, label: "Open referrals", note: "Provider options in progress", icon: ClipboardList, href: "/referrals" },
     { n: resps === null ? null : newResponses, label: "New responses", note: "Ready for review", icon: Inbox, href: "/pm/responses" },
-    { n: resps === null ? null : readiness.length, label: "Pending readiness", note: "Post-connection checklist", icon: ShieldCheck, href: "/pm/handoffs" },
+    { n: resps === null ? null : inProgress.length, label: "Pending readiness", note: "Agreement and admin follow-up", icon: ShieldCheck, href: "/pm/checklist" },
   ];
 
   return (
@@ -99,7 +100,7 @@ export default function PlanManagerDashboard() {
                   <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
                     <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
-                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
+                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {CATEGORY_LABEL(r.category)}</span></div></div>
                   <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
               ))}</div>
@@ -117,7 +118,7 @@ export default function PlanManagerDashboard() {
                   <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
                     <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
-                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
+                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {CATEGORY_LABEL(r.category)}</span></div></div>
                   <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
               ))}
@@ -141,7 +142,7 @@ export default function PlanManagerDashboard() {
                   <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
                     <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
                     <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{shiftText(r.scheduledStartAt, new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
-                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
+                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {CATEGORY_LABEL(r.category)}</span></div></div>
                   <div className="pd-row-end"><Link href={`/pm/referrals/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
                 </article>
               ))}</div>

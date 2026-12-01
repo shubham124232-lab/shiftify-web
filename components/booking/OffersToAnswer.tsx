@@ -54,7 +54,7 @@ export function OffersToAnswer() {
       )}
       {error && <p role="alert" className="m-0 px-5 pt-3 text-sm text-red-700">{error}</p>}
       {offers.length === 0 ? (
-        <p className="pd-quiet-empty m-0">No offers waiting. Offers you receive appear here with their deadline.</p>
+        <p className="pd-quiet-empty m-0">No offers need a response.</p>
       ) : (
         <div style={{ padding: "8px 0" }}>
           {offers.map((o) => {
@@ -69,20 +69,25 @@ export function OffersToAnswer() {
                     <span><MapPin />{o.suburb}, {o.state}</span>
                     <span>{o.budgetPerHour ? `$${o.budgetPerHour}/hr` : "Rate as agreed"}</span>
                   </div>
-                  {tasks.length > 0 && <p className="m-0 mt-1 text-sm text-[#525766]">Tasks: {tasks.join(", ")}</p>}
                   <div className="mt-2"><RespondByWithHelp deadline={o.respondBy} /></div>
+                  <details className="mt-2 text-sm text-[#525766]">
+                    <summary className="cursor-pointer font-semibold text-[#17181d]">Review tasks, safety and terms</summary>
+                    {tasks.length > 0 && <p className="m-0 mt-1">Tasks: {tasks.join(", ")}</p>}
+                    <p className="m-0 mt-1">Safety details and the exact address are released after you accept.</p>
+                    <p className="m-0 mt-1">Travel and cancellation terms must be agreed directly with the initiator.</p>
+                  </details>
                   <label className="mt-2 flex min-h-[44px] items-start gap-2.5 text-[15px] text-[#17181d]">
                     <input type="checkbox" className="mt-1 h-5 w-5" checked={!!ack[o.id]} onChange={(e) => setAck({ ...ack, [o.id]: e.target.checked })} />
-                    <span>I&apos;ve read the tasks, timing and terms. Accepting confirms the booking (no action or fee is used).</span>
+                    <span>I have reviewed and accept the agreed support terms. Accepting uses no action or fee.</span>
                   </label>
                 </div>
                 <div className="pd-row-end">
                   <div className="pd-buttons">
                     <button type="button" className="pd-btn pd-btn-primary" disabled={!ack[o.id] || busy !== null} onClick={() => void act(o, "confirm-assignment")}>
-                      {busy === o.id + "confirm-assignment" ? "Accepting…" : "Accept"}
+                      {busy === o.id + "confirm-assignment" ? "Accepting…" : "Accept offer"}
                     </button>
                     <button type="button" className="pd-btn" disabled={busy !== null} onClick={() => void act(o, "decline-offer")}>Decline</button>
-                    <Link href={`/jobs/${o.id}`} className="pd-btn">Details</Link>
+                    <Link href={`/jobs/${o.id}`} className="pd-btn">Full offer</Link>
                   </div>
                 </div>
               </article>

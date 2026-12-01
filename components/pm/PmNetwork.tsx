@@ -21,10 +21,12 @@ const money = (v: unknown) => (v == null || v === "" ? "Rate to be agreed" : `$$
 interface Pro {
   id: string; name: string; type: "Provider" | "Independent Support Worker"; suburb: string; intro: string; services: string[];
   languages: string; rate: unknown; docs: string; registered: boolean; savedId?: string; tags: string[]; note: string; active: boolean;
+  distanceKm?: number | null; centre?: { lat: number; lng: number } | null;
 }
 interface SearchHit {
   kind: "PROVIDER" | "SUPPORT_WORKER"; userId: string; user: { id: string; name: string }; suburb?: string | null; state?: string | null; listingHeadline?: string | null; bio?: string | null;
   hourlyRate?: unknown; servicesOffered?: unknown; businessName?: string | null; businessDescription?: string | null; ndisRegistered?: boolean; coreServices?: unknown; serviceAreas?: unknown; documentStatus?: string;
+  distanceKm?: number | null; suburbCentre?: { lat: number; lng: number } | null;
 }
 interface SavedRow {
   id: string; note: string | null; tags: string[]; networkActive?: boolean; listType: string;
@@ -37,7 +39,8 @@ const fromHit = (h: SearchHit): Pro => h.kind === "PROVIDER"
   ? { id: h.userId, name: h.businessName || h.user.name, type: "Provider", suburb: arr(h.serviceAreas)[0] ?? "", intro: h.businessDescription ?? "", services: arr(h.coreServices),
       languages: "", rate: null, docs: h.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete", registered: !!h.ndisRegistered, tags: [], note: "", active: true }
   : { id: h.userId, name: h.user.name, type: "Independent Support Worker", suburb: [h.suburb, h.state].filter(Boolean).join(" "), intro: h.listingHeadline || h.bio || "", services: arr(h.servicesOffered),
-      languages: "", rate: h.hourlyRate, docs: h.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete", registered: false, tags: [], note: "", active: true };
+      languages: "", rate: h.hourlyRate, docs: h.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents incomplete", registered: false, tags: [], note: "", active: true,
+      distanceKm: h.distanceKm ?? null, centre: h.suburbCentre ?? null };
 const fromSaved = (s: SavedRow): Pro => {
   const provider = s.professional.roles.some((r) => r.role === "PROVIDER");
   return { id: s.professional.id, name: (provider && s.professional.providerProfile?.businessName) || s.professional.name, type: provider ? "Provider" : "Independent Support Worker",
@@ -79,6 +82,14 @@ export function PmFind({ network = false }: { network?: boolean }) {
   const [suburb, setSuburb] = useState("All");
   const [radius, setRadius] = useState("25");
   const [mapSuburb, setMapSuburb] = useState("");
+  const [mapCentre, setMapCentre] = useState<{ lat: number; lng: number } | null>(null);
+  // Distances are measured from the Plan Manager's service suburb (Organisation profile).
+  const [origin, setOrigin] = useState<{ suburb: string; state: string; postcode: string } | null>(null);
+  useEffect(() => {
+    api.get<{ profile: { businessSuburb?: string | null; businessState?: string | null; businessPostcode?: string | null } | null }>("/users/me/profile/plan-manager")
+      .then((r) => setOrigin({ suburb: r.profile?.businessSuburb ?? "", state: r.profile?.businessState ?? "", postcode: r.profile?.businessPostcode ?? "" }))
+      .catch(() => setOrigin({ suburb: "", state: "", postcode: "" }));
+  }, []);
   const [msg, setMsg] = useState<Msg>(null);
   const [dialog, setDialog] = useState<null | "search" | { profile: Pro } | { invite: Pro } | { notes: Pro }>(null);
   const [notes, setNotes] = useState({ tags: "", note: "", active: true });
@@ -94,14 +105,20 @@ export function PmFind({ network = false }: { network?: boolean }) {
   }).catch(() => { setSaved([]); if (network) setPros([]); }), [network]);
   useEffect(() => { void loadSaved(); }, [loadSaved]);
   useEffect(() => {
-    if (network) return;
+    if (network || !origin) return;
     const qs = new URLSearchParams({ searchType: type === "Provider" ? "PROVIDER" : type === "All" ? "BOTH" : "SUPPORT_WORKER", limit: "50" });
     if (service !== "All") qs.set("service", service);
     if (suburb !== "All") qs.set("suburb", suburb);
+    if (origin.suburb || origin.postcode) {
+      if (origin.suburb) qs.set("originSuburb", origin.suburb);
+      if (origin.state) qs.set("originState", origin.state);
+      if (origin.postcode) qs.set("originPostcode", origin.postcode);
+      qs.set("radiusKm", radius);
+    }
     setPros(null);
     api.get<{ items: SearchHit[] }>(`/professional-search?${qs}`).then((r) => setPros((r.items ?? []).map(fromHit)))
       .catch((e) => { setMsg({ ok: false, text: e instanceof Error ? e.message : "Search failed" }); setPros([]); });
-  }, [network, type, service, suburb]);
+  }, [network, type, service, suburb, radius, origin]);
 
   const savedIds = useMemo(() => new Map(saved.map((s) => [s.professional.id, s])), [saved]);
   const areas = useMemo(() => [...new Set((pros ?? []).map((p) => p.suburb).filter(Boolean))].sort(), [pros]);
@@ -123,7 +140,7 @@ export function PmFind({ network = false }: { network?: boolean }) {
       setDialog(null); setMsg({ ok: true, text: "Network details saved." }); await loadSaved();
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not save" }); }
   }
-  const lat = -33.815, lng = 151.005;
+  const lat = mapCentre?.lat ?? -33.815, lng = mapCentre?.lng ?? 151.005;
   return (
     <>
       <PageHeader title={network ? "Saved Provider Network" : "Find Providers & Workers"} description={network ? "Your internal network, tags and administrative notes." : "Explore suitable options without paid ranking or a connection fee."}
@@ -135,7 +152,7 @@ export function PmFind({ network = false }: { network?: boolean }) {
           <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Professional type">{["All", "Provider", "Independent Support Worker"].map((t) => <option key={t}>{t}</option>)}</select>
           <select value={service} onChange={(e) => setService(e.target.value)} aria-label="Service"><option value="All">All services</option>{JOB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
           <select value={suburb} onChange={(e) => setSuburb(e.target.value)} aria-label="Area"><option value="All">All areas</option>{[...new Set([...areas, ...(suburb !== "All" ? [suburb] : [])])].map((a) => <option key={a}>{a}</option>)}</select>
-          <select value={radius} onChange={(e) => setRadius(e.target.value)} aria-label="Radius" title="Distances are shown once suburb centres are available for professionals">{[["5", "Within 5 km"], ["10", "Within 10 km"], ["25", "Within 25 km"], ["50", "Within 50 km"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <select value={radius} onChange={(e) => setRadius(e.target.value)} aria-label={`Radius from ${origin?.suburb || "your service suburb"}`} title="Straight-line distance between suburb centres, measured from the service suburb in your Organisation profile">{[["5", "Within 5 km"], ["10", "Within 10 km"], ["25", "Within 25 km"], ["50", "Within 50 km"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
         {!network && (
           <section className="pd-panel"><div className="pd-panel-head"><h2>Public service areas</h2></div>
@@ -164,11 +181,11 @@ export function PmFind({ network = false }: { network?: boolean }) {
                   {network && <span className="pd-badge pd-badge-rapid">{s?.networkActive === false ? "Network inactive" : "Saved network"}</span>}
                 </div>
                 {p.intro && <p className="m-0 mt-3 text-sm text-[#555a68]">{p.intro}</p>}
-                <p className="m-0 mt-2 text-xs text-[#69707e]">{[p.languages, p.services.slice(0, 4).map(catLabel).join(", ")].filter(Boolean).join(" · ")}<br />{money(p.rate)}</p>
+                <p className="m-0 mt-2 text-xs text-[#69707e]">{[p.languages, p.services.slice(0, 4).map(catLabel).join(", ")].filter(Boolean).join(" · ")}<br />{money(p.rate)}{p.distanceKm != null ? <><br />{p.distanceKm} km from {origin?.suburb || "your"} suburb centre</> : null}</p>
                 {network && <p className="m-0 mt-2 text-xs text-[#69707e]">Tags: {(s?.tags ?? []).join(", ") || "None"}<br />Private note: {s?.note || "None"}</p>}
                 <div className="pd-buttons mt-4">
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog({ profile: p })}>Profile</button>
-                  <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setMapSuburb(p.suburb); if (network) window.location.href = `/workers/available`; else window.scrollTo({ top: 0, behavior: "smooth" }); }}>Show area</button>
+                  <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setMapSuburb(p.suburb); setMapCentre(p.centre ?? null); if (network) window.location.href = `/workers/available`; else window.scrollTo({ top: 0, behavior: "smooth" }); }}>Show area</button>
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => toggleSave(p)}>{s ? "Saved ✓" : "Save"}</button>
                   {network && <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setNotes({ tags: (s?.tags ?? []).join(", "), note: s?.note ?? "", active: s?.networkActive !== false }); setDialog({ notes: p }); }}>Edit network notes</button>}
                   <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setDialog({ invite: p })}>Invite to referral</button>

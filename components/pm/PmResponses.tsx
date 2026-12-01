@@ -139,7 +139,9 @@ export function ResponseCards({ rows, participantName, reload, onMsg, compareInH
             {canOpenApplicantDocuments(r.status) && <ApplicantDocuments jobId={r.referral.id} applicationId={r.id} />}
             <div className="pd-buttons mt-3">
               <button type="button" className="pd-btn pd-btn-sm" onClick={() => setProfile(r)}>View profile</button>
-              {open && <button type="button" className="pd-btn pd-btn-sm" disabled={busy || r.status === "SHORTLISTED"} onClick={() => run(() => api.patch(`/jobs/${r.referral.id}/applications/${r.id}/shortlist`, {}), `${r.professional.name} shortlisted.`)}>{r.status === "SHORTLISTED" ? "Shortlisted ✓" : "Shortlist"}</button>}
+              {open && <button type="button" className="pd-btn pd-btn-sm" disabled={busy} onClick={() => r.status === "SHORTLISTED"
+                ? run(() => api.patch(`/jobs/${r.referral.id}/applications/${r.id}/unshortlist`, {}), `${r.professional.name} removed from the shortlist.`)
+                : run(() => api.patch(`/jobs/${r.referral.id}/applications/${r.id}/shortlist`, {}), `${r.professional.name} shortlisted.`)}>{r.status === "SHORTLISTED" ? "Remove shortlist" : "Shortlist"}</button>}
               <button type="button" className="pd-btn pd-btn-sm" onClick={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id].slice(-3)))}>{picked.includes(r.id) ? "Selected" : "Compare"}</button>
               <Link href={`/jobs/${r.referral.id}#job-messages`} className="pd-btn pd-btn-sm">Message</Link>
               {(open || r.handoff.stage === "GAP_REOPENED") && <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => { setReviewed(false); setProposing(r); }}>Propose to participant</button>}

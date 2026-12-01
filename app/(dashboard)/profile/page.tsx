@@ -14,6 +14,7 @@ import { UserRole } from "@/lib/types";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { inp as twInp, lbl as twLbl } from "@/components/jobs/post/shared";
 import { ParticipantProfilePage } from "@/components/participant/ParticipantAccountPages";
+import { WorkerProfileSteps } from "@/components/worker/WorkerProfileSteps";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -81,7 +82,8 @@ function TagToggleGroup({ label, options, value, onChange }: {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ProfileRoute() {
-  const { activeRole } = useAuth();
+  const { activeRole, user } = useAuth();
+  if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED") return <WorkerProfileSteps />;
   return activeRole === "PARTICIPANT" ? <ParticipantProfilePage /> : <ProfilePage />;
 }
 

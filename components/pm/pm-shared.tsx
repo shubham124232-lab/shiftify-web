@@ -6,23 +6,21 @@ import { X } from "lucide-react";
 import { Portal } from "@/components/ui/portal";
 
 export const PM_PERMISSIONS: { key: string; label: string }[] = [
-  { key: "VIEW", label: "View approved case and admin details" },
-  { key: "SOURCE", label: "Source providers and workers" },
-  { key: "REVIEW_PROPOSE", label: "Review responses and propose options" },
-  { key: "MESSAGE", label: "Message professionals" },
-  { key: "SHARE_INFO", label: "Share necessary information" },
-  { key: "RECORD_OUTCOMES", label: "Record outcomes and close referrals" },
+  { key: "VIEW", label: "View approved case and administration details" },
+  { key: "SOURCE", label: "Post sourcing requests and invite professionals" },
+  { key: "REVIEW_PROPOSE", label: "Review and propose provider options" },
+  { key: "MESSAGE", label: "Message about authorised referrals" },
+  { key: "SHARE_INFO", label: "Share necessary referral information with consent" },
+  { key: "RECORD_OUTCOMES", label: "Record connection outcomes and close referrals" },
 ];
 export const permLabel = (k: string) => PM_PERMISSIONS.find((p) => p.key === k)?.label ?? k;
-
-export const FUNDING_ROUTES = ["Plan-managed", "Self-managed", "NDIA-managed", "Private", "Unknown"];
-export const AUTHORISING_ROLES = ["Participant", "Nominee", "Guardian", "Support Coordinator (authorised)", "Other verified representative"];
 
 export interface PmCaseRow {
   connectionId: string; connectionStatus: string; initiatedBy: string;
   participant: { id: string; name: string; suburb: string | null };
   caseId: string | null; permissionStatus: string; approvedPermissions: string[]; requestedPermissions: string[];
   fundingRoute: string | null; openReferrals: number; archived: boolean;
+  managed?: boolean; needs?: string | null; authorityReviewAt?: string | null;
 }
 
 export interface Readiness { agreement?: string | null; billingStatus?: string | null; billingRoute?: string | null; billingContact?: string | null; documentsReviewed?: boolean; handoverContact?: string | null }
@@ -93,59 +91,84 @@ export interface CaseDetails {
 export const AGE_GROUPS = ["Adult", "Child / young person"];
 export const CASE_FILE_TYPES = ["Authority / consent", "Service agreement record", "Administration note", "Other"];
 
-/** Case form shared by "Add or connect" and "Edit permissions". */
-export interface CaseForm { email?: string; preferredName: string; area: string; fundingRoute: string; authorisingRole: string; authorisingPerson: string; sourcingAuthority: boolean; permissions: string[]; details?: CaseDetails }
-export const emptyCaseForm = (): CaseForm => ({ email: "", preferredName: "", area: "", fundingRoute: "Plan-managed", authorisingRole: "Participant", authorisingPerson: "", sourcingAuthority: false, permissions: ["VIEW", "MESSAGE"], details: {} });
+/** Plan Manager demo case form ("Connect an existing participant", "Add an authorised participant case", "Update participant case"). */
+export type CaseMode = "existing" | "managed";
+export const CASE_FUNDING = ["Plan-managed", "Mixed — confirm plan-managed component"];
+export const CASE_AUTHORITY = ["Participant", "Nominee", "Guardian", "Authorised representative", "Parent / family representative"];
+export interface CaseForm {
+  name: string; contact: string; suburb: string; postcode: string; age: string; funding: string; authority: string; authoriser: string;
+  coordinator: string; coordinatorEmail: string; billingContact: string; needs: string; preferences: string; supportSummary: string;
+  permissions: string[]; authorityConfirmed: boolean; consent: boolean;
+}
+export const emptyCaseForm = (): CaseForm => ({
+  name: "", contact: "", suburb: "", postcode: "", age: "Adult", funding: "Plan-managed", authority: "Participant", authoriser: "",
+  coordinator: "", coordinatorEmail: "", billingContact: "", needs: "", preferences: "", supportSummary: "",
+  permissions: PM_PERMISSIONS.map((p) => p.key), authorityConfirmed: false, consent: false,
+});
 
-export function CaseFields({ form, set, withEmail }: { form: CaseForm; set: (f: CaseForm) => void; withEmail?: boolean }) {
-  const up = (k: keyof CaseForm, v: unknown) => set({ ...form, [k]: v });
-  const d = form.details ?? {};
-  const upD = (k: keyof CaseDetails, v: string) => set({ ...form, details: { ...d, [k]: v } });
+/** The body the Backend case endpoints take (connect, managed, update). */
+export function caseBody(f: CaseForm, mode: CaseMode) {
+  const details: CaseDetails = { contactEmail: f.contact.trim() || undefined, postcode: f.postcode.trim(), ageGroup: f.age, coordinatorName: f.coordinator.trim(),
+    coordinatorEmail: f.coordinatorEmail.trim() || undefined, billingContact: f.billingContact.trim(), serviceNeeds: f.needs.trim(), preferences: f.preferences.trim(), supportSummary: f.supportSummary.trim() };
+  const managed = mode === "managed";
+  const permissions = managed ? PM_PERMISSIONS.map((p) => p.key) : f.permissions;
+  return {
+    email: f.contact.trim(), preferredName: f.name.trim(), area: f.suburb.trim(), postcode: f.postcode.trim(), ageGroup: f.age, fundingRoute: f.funding,
+    authorisingRole: managed ? f.authority : "Participant", authorisingPerson: managed ? f.authoriser.trim() : "",
+    // Requesting "Post sourcing requests" records the sourcing authority the participant is asked to approve.
+    sourcingAuthority: managed || permissions.includes("SOURCE"), permissions, authorityConfirmed: f.authorityConfirmed, consent: f.consent, details,
+  };
+}
+
+/** What stops the demo form from saving, or null. */
+export function caseFormError(f: CaseForm, mode: CaseMode, editing = false): string | null {
+  if (!f.name.trim()) return "Enter the preferred name.";
+  if (mode === "existing" && !editing && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.contact.trim())) return "Enter the participant or representative email.";
+  if (!f.suburb.trim()) return "Enter the suburb.";
+  if (!/^\d{4}$/.test(f.postcode.trim())) return "Enter a four-digit postcode.";
+  if (mode === "managed" && !f.authoriser.trim()) return "Enter the authorising person.";
+  if (mode === "existing" && f.permissions.length === 0) return "Choose at least one permission.";
+  if (mode === "managed" && !f.authorityConfirmed) return "Confirm you have current, explicit authority.";
+  if (!f.consent) return "Confirm the participant or authorised representative can review and withdraw access.";
+  return null;
+}
+
+export function CaseFields({ form, set, mode }: { form: CaseForm; set: (f: CaseForm) => void; mode: CaseMode }) {
+  const up = <K extends keyof CaseForm>(k: K, v: CaseForm[K]) => set({ ...form, [k]: v });
+  const text = (k: keyof CaseForm, label: string, type = "text", required = false) => (
+    <label className="pd-form-field">{label}{required ? " *" : ""}<input type={type} required={required} value={form[k] as string} onChange={(e) => up(k, e.target.value as never)} /></label>
+  );
+  const pick = (k: keyof CaseForm, label: string, options: string[]) => (
+    <label className="pd-form-field">{label}<select value={form[k] as string} onChange={(e) => up(k, e.target.value as never)}>{options.map((o) => <option key={o}>{o}</option>)}</select></label>
+  );
+  const area = (k: keyof CaseForm, label: string, hint?: string) => (
+    <label className="pd-form-field">{label}<textarea rows={2} value={form[k] as string} onChange={(e) => up(k, e.target.value as never)} />{hint && <small className="font-normal text-[#69707e]">{hint}</small>}</label>
+  );
+  const check = (checked: boolean, onChange: (v: boolean) => void, label: string) => (
+    <label className="pd-checkline"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{label}</label>
+  );
   return (
     <>
-      {withEmail && (
-        <label className="pd-form-field">Participant email *
-          <input type="email" value={form.email ?? ""} onChange={(e) => up("email", e.target.value)} placeholder="name@example.com" />
-          <small className="font-normal text-[#69707e]">We send a permission request. Status stays Pending until the participant or a verified representative approves.</small>
-        </label>
-      )}
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <label className="pd-form-field">Preferred name<input value={form.preferredName} onChange={(e) => up("preferredName", e.target.value)} /></label>
-        <label className="pd-form-field">Area (suburb)<input value={form.area} onChange={(e) => up("area", e.target.value)} /></label>
-        <label className="pd-form-field">Funding route
-          <select value={form.fundingRoute} onChange={(e) => up("fundingRoute", e.target.value)}>{FUNDING_ROUTES.map((f) => <option key={f}>{f}</option>)}</select>
-        </label>
-        <label className="pd-form-field">Authorising role
-          <select value={form.authorisingRole} onChange={(e) => up("authorisingRole", e.target.value)}>{AUTHORISING_ROLES.map((f) => <option key={f}>{f}</option>)}</select>
-        </label>
+        {text("name", "Preferred name", "text", true)}
+        {text("contact", "Participant / representative email", "email", mode === "existing")}
+        {text("suburb", "Suburb", "text", true)}
+        {text("postcode", "Postcode", "text", true)}
+        {pick("age", "Age group", AGE_GROUPS)}
+        {pick("funding", "Funding route", CASE_FUNDING)}
+        {mode === "managed" && pick("authority", "Authority provided by", CASE_AUTHORITY)}
+        {mode === "managed" && text("authoriser", "Authorising person", "text", true)}
+        {text("coordinator", "Coordinator / support contact")}
+        {text("coordinatorEmail", "Coordinator email", "email")}
+        {text("billingContact", "Private billing contact", "email")}
+        {area("needs", "Service sourcing needs")}
+        {area("preferences", "Participant preferences")}
+        {area("supportSummary", "Approved support summary and source", "Record participant/coordinator-provided capability needs. Do not create a clinical assessment.")}
       </div>
-      <label className="pd-form-field">Authorising person (if not the participant)<input value={form.authorisingPerson} onChange={(e) => up("authorisingPerson", e.target.value)} /></label>
-      <div className="grid gap-x-4 sm:grid-cols-2">
-        <label className="pd-form-field">Postcode<input inputMode="numeric" maxLength={4} value={d.postcode ?? ""} onChange={(e) => upD("postcode", e.target.value.replace(/\D/g, ""))} /></label>
-        <label className="pd-form-field">Age group
-          <select value={d.ageGroup ?? ""} onChange={(e) => upD("ageGroup", e.target.value)}><option value="">Select…</option>{AGE_GROUPS.map((a) => <option key={a}>{a}</option>)}</select>
-        </label>
-        {!withEmail && <label className="pd-form-field">Participant / representative email<input type="email" value={d.contactEmail ?? ""} onChange={(e) => upD("contactEmail", e.target.value)} /></label>}
-        <label className="pd-form-field">Private billing contact<input value={d.billingContact ?? ""} onChange={(e) => upD("billingContact", e.target.value)} /></label>
-        <label className="pd-form-field">Coordinator / support contact<input value={d.coordinatorName ?? ""} onChange={(e) => upD("coordinatorName", e.target.value)} /></label>
-        <label className="pd-form-field">Coordinator email<input type="email" value={d.coordinatorEmail ?? ""} onChange={(e) => upD("coordinatorEmail", e.target.value)} /></label>
-      </div>
-      <label className="pd-form-field">Service sourcing needs<textarea rows={2} value={d.serviceNeeds ?? ""} onChange={(e) => upD("serviceNeeds", e.target.value)} /></label>
-      <label className="pd-form-field">Participant preferences<textarea rows={2} value={d.preferences ?? ""} onChange={(e) => upD("preferences", e.target.value)} /></label>
-      <label className="pd-form-field">Approved support summary and source<textarea rows={2} value={d.supportSummary ?? ""} onChange={(e) => upD("supportSummary", e.target.value)} /></label>
-      <label className="pd-checkline"><input type="checkbox" checked={form.sourcingAuthority} onChange={(e) => up("sourcingAuthority", e.target.checked)} />
-        The participant or authorised person has given explicit sourcing authority. Plan management alone does not confer clinical or sourcing authority.</label>
-      <p className="m-0 mb-2 text-sm font-semibold text-[#17181d]">Permissions to request</p>
-      <div className="mb-2 grid gap-1 sm:grid-cols-2">
-        {PM_PERMISSIONS.map((p) => (
-          <label key={p.key} className="flex items-center gap-2 text-sm text-[#17181d]">
-            <input type="checkbox" checked={form.permissions.includes(p.key)} disabled={p.key === "SOURCE" && !form.sourcingAuthority}
-              onChange={(e) => up("permissions", e.target.checked ? [...form.permissions, p.key] : form.permissions.filter((x) => x !== p.key))} />
-            {p.label}
-          </label>
-        ))}
-      </div>
-      <p className="m-0 text-xs text-[#69707e]">Staff can request permission changes but cannot approve their own access. Revocation or expiry removes private access and new sourcing.</p>
+      {mode === "existing"
+        ? PM_PERMISSIONS.map((p) => <div key={p.key}>{check(form.permissions.includes(p.key), (v) => up("permissions", v ? [...form.permissions, p.key] : form.permissions.filter((x) => x !== p.key)), p.label)}</div>)
+        : check(form.authorityConfirmed, (v) => up("authorityConfirmed", v), "I have current, explicit authority for sourcing and the information recorded here.")}
+      {check(form.consent, (v) => up("consent", v), "I understand that the participant or authorised representative can review and withdraw access.")}
     </>
   );
 }

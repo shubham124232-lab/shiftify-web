@@ -1,15 +1,16 @@
 "use client";
 
-// Plan Manager dashboard (client guide, 5 Nov 2026): slim Basic status strip, four linked counts, open referral needs
-// by timing, needs-attention items, a public service-area map link and pending participant connections.
+// Plan Manager demo "My Dashboard": slim Basic status strip, four linked counts, open referral needs by timing, then
+// Needs your action, Active referrals, Recent responses | Find providers nearby (map), Upcoming follow-ups, Participant connections.
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { FolderOpen, ClipboardList, Inbox, ShieldCheck, MapPin } from "lucide-react";
+import { FolderOpen, ClipboardList, Inbox, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { SetupBanner } from "@/components/dashboard/setup-banner";
 import { TimingCards, TierBadge } from "@/components/provider/timing";
 import { DISPLAY_CLS, STAGE_LABEL, type PmCaseRow, type PmReferral, type PmResponse } from "@/components/pm/pm-shared";
+import { AddParticipantFlow } from "@/components/pm/PmCaseFlows";
 
 export default function PlanManagerDashboard() {
   const { user } = useAuth();
@@ -20,10 +21,13 @@ export default function PlanManagerDashboard() {
   const [tier, setTier] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<{ jobId: string; title: string; followUpAt: string }[] | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
+  const loadCases = () => api.get<{ cases: PmCaseRow[] }>("/pm/cases").then((r) => setCases(r.cases ?? [])).catch(() => setCases([]));
   useEffect(() => {
     const fail = (e: unknown) => setError(e instanceof Error ? e.message : "Some dashboard data could not load");
-    api.get<{ cases: PmCaseRow[] }>("/pm/cases").then((r) => setCases(r.cases ?? [])).catch((e) => { fail(e); setCases([]); });
+    void loadCases();
     api.get<{ referrals: PmReferral[] }>("/pm/workspace/referrals").then((r) => setRefs(r.referrals ?? [])).catch((e) => { fail(e); setRefs([]); });
     api.get<{ responses: PmResponse[] }>("/pm/workspace/responses").then((r) => setResps(r.responses ?? [])).catch(() => setResps([]));
     api.get<{ followUps: { jobId: string; title: string; followUpAt: string }[] }>("/pm/workspace/follow-ups").then((r) => setFollowUps(r.followUps ?? [])).catch(() => setFollowUps([]));
@@ -33,14 +37,16 @@ export default function PlanManagerDashboard() {
   const open = useMemo(() => (refs ?? []).filter((r) => r.status === "OPEN"), [refs]);
   const shown = open.filter((r) => !tier || r.urgency === tier).slice(0, 6);
   const activeCases = (cases ?? []).filter((c) => c.permissionStatus === "APPROVED" && !c.archived).length;
-  const pendingCases = (cases ?? []).filter((c) => c.permissionStatus === "PENDING" || c.connectionStatus === "PENDING");
-  const newResponses = (resps ?? []).filter((r) => r.status === "INTERESTED" && r.handoff.stage === "RESPONSE").length;
+  // Demo "Participant connections": cases whose participant access is not approved yet.
+  const pendingCases = (cases ?? []).filter((c) => c.permissionStatus !== "APPROVED" && !c.archived);
+  const newList = (resps ?? []).filter((r) => r.status === "INTERESTED" && r.handoff.stage === "RESPONSE").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const newResponses = newList.length;
+  const upcoming = (followUps ?? []).filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000));
   // Connected referrals with post-connection checklist items still open (they never block the connection).
   const readiness = (resps ?? []).filter((r) => r.handoff.stage === "CONNECTED" && r.missing.length > 0);
-  const attention = [
-    ...readiness.map((r) => ({ key: r.id, text: `${STAGE_LABEL[r.handoff.stage]} — ${r.professional.name}`, sub: r.referral.title, href: `/pm/handoffs?app=${r.id}` })),
-    ...(refs ?? []).filter((r) => r.display === "Service gap").map((r) => ({ key: r.id, text: "Service gap", sub: r.title, href: "/pm/gaps" })),
-  ].slice(0, 6);
+  // Demo "Needs your action": service gaps, then connections not yet connected.
+  const gaps = (refs ?? []).filter((r) => r.display === "Service gap" || r.display === "Gap reopened");
+  const inProgress = (resps ?? []).filter((r) => r.handoff.stage !== "RESPONSE" && r.handoff.stage !== "CONNECTED" && r.handoff.stage !== "PROFESSIONAL_ACCEPTED");
   if (!user) return null;
 
   const active = sub?.status === "ACTIVE";
@@ -64,6 +70,7 @@ export default function PlanManagerDashboard() {
         </div>
       )}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {notice && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {counts.map((c) => (
@@ -75,64 +82,116 @@ export default function PlanManagerDashboard() {
         ))}
       </div>
 
+      <section className="pd-panel">
+        <div className="pd-panel-head"><h2>Open referral needs</h2><Link href="/referrals" className="text-sm font-semibold text-[#c91355]">View referrals</Link></div>
+        <div className="p-5 pb-0"><TimingCards value={tier} onChange={setTier} count={(k) => open.filter((r) => !k || r.urgency === k).length} /></div>
+        {refs === null ? <div className="pd-quiet-empty">Loading…</div> : shown.length === 0 ? (
+          <div className="pd-empty"><h3>No open referrals in this timing</h3><p>Timing lanes show authorised open referrals, not worker assignments.</p></div>
+        ) : (
+          <div style={{ padding: "8px 0" }}>{shown.map((r: PmReferral) => (
+                <article key={r.id} className="pd-request-row">
+                  <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
+                    <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
+                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
+                  <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
+                </article>
+              ))}</div>
+        )}
+      </section>
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section className="pd-panel">
-          <div className="pd-panel-head"><h2>Open referral needs</h2><Link href="/referrals" className="text-sm font-semibold text-[#c91355]">View referrals</Link></div>
-          <div className="p-5 pb-0"><TimingCards value={tier} onChange={setTier} count={(k) => open.filter((r) => !k || r.urgency === k).length} /></div>
-          {refs === null ? <div className="pd-quiet-empty">Loading…</div> : shown.length === 0 ? (
-            <div className="pd-empty"><h3>No open referrals in this timing</h3><p>Timing lanes show authorised open referrals, not worker assignments.</p><Link href="/referrals/post" className="pd-btn pd-btn-primary">Post Referral Request</Link></div>
-          ) : (
-            <div style={{ padding: "8px 0" }}>{shown.map((r) => (
-              <article key={r.id} className="pd-request-row">
-                <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}<strong>{r.title}</strong></div>
-                  <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span><span>{r.responses} response{r.responses === 1 ? "" : "s"}</span></div></div>
-                <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-md">Manage</Link></div>
-              </article>
-            ))}</div>
-          )}
-        </section>
+        <div>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Needs your action</h2><Link href="/pm/gaps" className="pd-btn pd-btn-sm">Service gaps</Link></div>
+            {gaps.length + inProgress.length === 0 ? <div className="pd-quiet-empty">Your portfolio is up to date.</div> : (
+              <div style={{ padding: "8px 0" }}>
+                {gaps.map((r: PmReferral) => (
+                <article key={r.id} className="pd-request-row">
+                  <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
+                    <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
+                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
+                  <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
+                </article>
+              ))}
+                {inProgress.map((h) => (
+                  <article key={h.id} className="pd-request-row">
+                    <div><span className="pd-badge pd-badge-urgent">{STAGE_LABEL[h.handoff.stage] ?? h.handoff.stage}</span>
+                      <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{h.professional.name}</h3>
+                      <div className="pd-row-meta"><span>{h.referral.title}</span></div>
+                      <div className="pd-row-meta"><span>Agreement: {h.handoff.readiness?.agreement || "Not requested"} · Billing route: {h.handoff.readiness?.billingRoute || "Not recorded"}</span></div></div>
+                    <div className="pd-row-end"><Link href={`/pm/handoffs?app=${h.id}`} className="pd-btn pd-btn-sm">Open connection</Link></div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Active referrals</h2><Link href="/referrals" className="pd-btn pd-btn-sm">View all</Link></div>
+            {refs === null ? <div className="pd-quiet-empty">Loading…</div> : open.length === 0 ? <div className="pd-quiet-empty">Nothing to show yet.</div> : (
+              <div style={{ padding: "8px 0" }}>{open.slice(0, 3).map((r: PmReferral) => (
+                <article key={r.id} className="pd-request-row">
+                  <div><div className="pd-row-title"><span className={DISPLAY_CLS[r.display] ?? "pd-badge"}>{r.display}</span><TierBadge urgency={r.urgency} />{r.isRecurring && <span className="pd-badge">Recurring</span>}</div>
+                    <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{r.title}</h3>
+                    <div className="pd-row-meta">{r.participantShort && <span>{r.participantShort}</span>}<span>{r.suburb}</span><span>{new Date(r.scheduledStartAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+                    <div className="pd-row-meta"><span>{r.responses} response{r.responses === 1 ? "" : "s"} · {r.category}</span></div></div>
+                  <div className="pd-row-end"><Link href={`/jobs/${r.id}`} className="pd-btn pd-btn-sm">Manage</Link></div>
+                </article>
+              ))}</div>
+            )}
+          </section>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Recent responses</h2><Link href="/pm/responses" className="pd-btn pd-btn-sm">Review responses</Link></div>
+            {resps === null ? <div className="pd-quiet-empty">Loading…</div> : newList.length === 0 ? <div className="pd-quiet-empty">Nothing to show yet.</div> : (
+              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{newList.slice(0, 2).map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <div><strong className="block text-sm text-[#17181d]">{r.professional.name}</strong><span className="text-xs text-[#69707e]">{r.referral.title}{r.proposedRate ? ` · $${Number(r.proposedRate).toFixed(2)}/hr` : ""}</span></div>
+                  <Link href={`/pm/responses?referral=${r.referral.id}`} className="pd-btn pd-btn-sm">Review</Link>
+                </li>
+              ))}</ul>
+            )}
+          </section>
+        </div>
 
         <div>
           <section className="pd-panel">
-            <div className="pd-panel-head"><h2>Needs attention</h2></div>
-            {attention.length === 0 ? <div className="pd-quiet-empty">Nothing needs attention right now.</div> : (
-              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{attention.map((a) => (
-                <li key={a.key + a.text} className="px-5 py-3"><Link href={a.href} className="block"><strong className="block text-sm text-[#17181d]">{a.text}</strong><span className="text-xs text-[#69707e]">{a.sub}</span></Link></li>
+            <div className="pd-panel-head"><h2>Find providers nearby</h2></div>
+            <div className="px-5 pb-5">
+              <div className="relative overflow-hidden rounded-lg border border-[#e4e6ed]">
+                <iframe title="Public professional service area map" loading="lazy" referrerPolicy="no-referrer" className="block h-56 w-full border-0"
+                  src="https://www.openstreetmap.org/export/embed.html?bbox=150.895%2C-33.885%2C151.115%2C-33.745&amp;layer=mapnik&amp;marker=-33.815%2C151.005" />
+                <a href="https://www.openstreetmap.org/#map=12/-33.815/151.005" target="_blank" rel="noopener noreferrer" className="absolute right-2 top-2 rounded bg-white px-2 py-1 text-xs font-semibold text-[#c91355] shadow">Open map ↗</a>
+              </div>
+              <p className="m-0 mt-2 text-xs text-[#69707e]">Public suburb centre only. No participant locations or live professional tracking. The list remains available if the map cannot load.</p>
+              <Link href="/workers/available" className="pd-btn pd-btn-sm mt-3">Browse local providers</Link>
+            </div>
+          </section>
+          <section className="pd-panel">
+            <div className="pd-panel-head"><h2>Upcoming follow-ups</h2><Link href="/pm/follow-ups" className="pd-btn pd-btn-sm">Calendar</Link></div>
+            {followUps === null ? <div className="pd-quiet-empty">Loading…</div> : upcoming.length === 0 ? <div className="pd-quiet-empty">Schedule follow-ups from a connection record.</div> : (
+              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{upcoming.slice(0, 4).map((f) => (
+                <li key={f.jobId} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <div><strong className="block text-sm text-[#17181d]">{f.title}</strong><span className="text-xs text-[#69707e]">{new Date(f.followUpAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+                  <Link href={`/referrals?record=${f.jobId}`} className="pd-btn pd-btn-sm">Open</Link>
+                </li>
               ))}</ul>
             )}
           </section>
           <section className="pd-panel">
-            <div className="pd-panel-head"><h2>Recent responses</h2><Link href="/pm/responses" className="text-sm font-semibold text-[#c91355]">Responses</Link></div>
-            {resps === null ? <div className="pd-quiet-empty">Loading…</div> : resps.length === 0 ? <div className="pd-quiet-empty">No responses yet.</div> : (
-              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{[...resps].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 2).map((r) => (
-                <li key={r.id} className="px-5 py-3"><Link href={`/pm/responses?referral=${r.referral.id}`} className="block"><strong className="block text-sm text-[#17181d]">{r.professional.name}</strong><span className="text-xs text-[#69707e]">{r.referral.title}</span></Link></li>
-              ))}</ul>
-            )}
-          </section>
-          <section className="pd-panel">
-            <div className="pd-panel-head"><h2>Upcoming follow-ups</h2><Link href="/pm/follow-ups" className="text-sm font-semibold text-[#c91355]">Calendar</Link></div>
-            {followUps === null ? <div className="pd-quiet-empty">Loading…</div> : followUps.filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000)).length === 0 ? <div className="pd-quiet-empty">No follow-ups scheduled.</div> : (
-              <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{followUps.filter((f) => new Date(f.followUpAt) >= new Date(Date.now() - 86_400_000)).slice(0, 4).map((f) => (
-                <li key={f.jobId} className="px-5 py-3"><Link href={`/referrals?record=${f.jobId}`} className="block"><strong className="block text-sm text-[#17181d]">{f.title}</strong><span className="text-xs text-[#69707e]">{new Date(f.followUpAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span></Link></li>
-              ))}</ul>
-            )}
-          </section>
-          <section className="pd-panel">
-            <div className="pd-panel-head"><h2>Pending participant connections</h2><Link href="/pm/cases" className="text-sm font-semibold text-[#c91355]">Cases</Link></div>
-            {pendingCases.length === 0 ? <div className="pd-quiet-empty">No pending connections.</div> : (
+            <div className="pd-panel-head"><h2>Participant connections</h2><button type="button" className="pd-btn pd-btn-sm" onClick={() => setAdding(true)}>Add participant</button></div>
+            {pendingCases.length === 0 ? <div className="pd-quiet-empty">Connections are up to date.</div> : (
               <ul className="m-0 list-none divide-y divide-[#eef0f4] p-0">{pendingCases.slice(0, 5).map((c) => (
-                <li key={c.connectionId} className="flex items-center justify-between px-5 py-3 text-sm"><span className="text-[#17181d]">{c.participant.name}{c.participant.suburb ? ` · ${c.participant.suburb}` : ""}</span><span className="pd-badge pd-badge-urgent">Pending</span></li>
+                <li key={c.connectionId} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <div><strong className="block text-sm text-[#17181d]">{c.participant.name}</strong><span className="text-xs text-[#69707e]">{c.permissionStatus === "PENDING" ? "Pending" : c.permissionStatus === "REVOKED" ? "Revoked" : c.permissionStatus === "DECLINED" ? "Declined" : "Not requested"} permission request</span></div>
+                  <Link href={`/pm/cases/${c.participant.id}`} className="pd-btn pd-btn-sm">View</Link>
+                </li>
               ))}</ul>
             )}
-          </section>
-          <section className="pd-panel pd-panel-pad">
-            <MapPin className="h-5 w-5 text-[#c91355]" strokeWidth={1.7} />
-            <h2 className="m-0 mt-2 text-base font-extrabold text-[#17181d]">Service area</h2>
-            <p className="m-0 mt-1 text-sm text-[#69707e]">Public suburb markers only. Centres and distances are illustrative.</p>
-            <div className="pd-buttons mt-3"><Link href="/live-dashboard" className="pd-btn pd-btn-sm">Live Shiftboard</Link><Link href="/workers/available" className="pd-btn pd-btn-sm">Find providers</Link></div>
           </section>
         </div>
       </div>
+      {adding && <AddParticipantFlow onClose={() => setAdding(false)} onSaved={(text) => { setAdding(false); setNotice(text); void loadCases(); }} />}
     </div>
   );
 }

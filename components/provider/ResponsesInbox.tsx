@@ -154,7 +154,7 @@ function IntakeDialog({ thread, me, admins, onClose, onSaved }: { thread: Thread
             <span className="pd-badge pd-badge-blue">{kindLabel}</span>
             <span className={`pd-badge ${(STATUS_LABELS[thread.status] ?? thread.status) === "New" ? "pd-badge-pink" : ""}`}>{STATUS_LABELS[thread.status] ?? thread.status}</span>
           </div>
-          <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{thread.listingTitle ?? "Direct enquiry"}</h3>
+          <h3 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{thread.listingTitle ?? "Direct enquiry"}</h3>
           <p className="pd-small pd-muted" style={{ margin: "4px 0 16px" }}>{thread.other}</p>
           <p className="pd-notice" style={{ whiteSpace: "pre-wrap", margin: "0 0 20px" }}>{root.body}</p>
           <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">

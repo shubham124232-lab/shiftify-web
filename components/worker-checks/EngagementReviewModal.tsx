@@ -34,7 +34,7 @@ export function EngagementReviewModal({ workerId, jobId, defaultParty, onClose, 
     <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#e4e6ed] bg-white" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-[#e4e6ed] px-6 py-4">
-          <h2 className="m-0 text-lg font-extrabold text-[#17181d]">Engagement suitability review</h2>
+          <h2 className="m-0 text-lg font-semibold text-[#17181d]">Engagement suitability review</h2>
           <button type="button" className="text-sm font-semibold text-slate-500" onClick={onClose}>Close</button>
         </div>
         <div className="space-y-4 px-6 py-5 text-sm">

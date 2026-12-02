@@ -435,7 +435,7 @@ function ProfilePage() {
 
           {activeRole === UserRole.COORDINATOR && (
             <div className="rounded-xl border border-[#e4e6ed] bg-white">
-              <div className="border-b border-[#e4e6ed] px-6 py-4"><h2 className="m-0 text-base font-extrabold text-[#17181d]">Professional profile</h2></div>
+              <div className="border-b border-[#e4e6ed] px-6 py-4"><h2 className="m-0 text-base font-semibold text-[#17181d]">Professional profile</h2></div>
               <div className="grid grid-cols-1 gap-x-6 gap-y-4 p-6 md:grid-cols-2 [&_label]:!mb-1.5 [&_label]:!text-[13px] [&_label]:!font-medium [&_label]:!text-[#17181d]">
                 <Field label="Full name *"><input className={twInp} value={name} onChange={e => setName(e.target.value)} /></Field>
                 <Field label="Work email *"><div className={`${twInp} flex items-center bg-slate-50 text-slate-600`}>{email || "—"}</div></Field>
@@ -488,7 +488,7 @@ function ProfilePage() {
                 {success && <span className="ml-3 text-[13px] text-slate-600">Saved successfully</span>}
                 {error && <span className="ml-3 text-[13px] text-[var(--td-pink)]">{error}</span>}
               </div>
-              <div className="border-t border-[#e4e6ed] px-6 pt-4"><h2 className="m-0 text-base font-extrabold text-[#17181d]">Verification &amp; compliance</h2></div>
+              <div className="border-t border-[#e4e6ed] px-6 pt-4"><h2 className="m-0 text-base font-semibold text-[#17181d]">Verification &amp; compliance</h2></div>
             </div>
           )}
 
@@ -843,10 +843,10 @@ function ProfilePage() {
           <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setPreviewOpen(false)}>
             <div className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-base font-extrabold text-slate-900">Public coordinator profile</h3>
+                <h3 className="text-base font-semibold text-slate-900">Public coordinator profile</h3>
                 <button type="button" aria-label="Close" className="text-xl leading-none text-slate-500" onClick={() => setPreviewOpen(false)}>×</button>
               </div>
-              <p className="mt-4 text-lg font-extrabold text-slate-900">{name || user.name}</p>
+              <p className="mt-4 text-lg font-semibold text-slate-900">{name || user.name}</p>
               {businessName && <p className="text-sm text-slate-600">{businessName}</p>}
               {coordLevel && <p className="text-sm text-slate-600">{{ SUPPORT_CONNECTION: "Level 1 — Support Connection", SUPPORT_COORDINATION: "Level 2 — Support Coordination", SPECIALIST_SUPPORT_COORD: "Level 3 — Specialist Support Coordination" }[coordLevel] ?? coordLevel}</p>}
               {acceptingEnq && <p className="mt-2 text-sm font-semibold text-emerald-700">Accepting participant enquiries</p>}

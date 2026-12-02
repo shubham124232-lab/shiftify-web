@@ -87,8 +87,8 @@ export function WorkerMembership() {
   const card = (eyebrow: string, title: string, price: ReactNode, items: string[], action: ReactNode, featured = false) => (
     <section className={`rounded-xl border bg-white p-5 ${featured ? "border-[#c91355]" : "border-[#e4e6ed]"}`}>
       <span className="text-xs font-bold uppercase tracking-wide text-[#c91355]">{eyebrow}</span>
-      <h2 className="m-0 mt-1 text-lg font-extrabold text-[#17181d]">{title}</h2>
-      <div className="mt-1 text-2xl font-extrabold text-[#17181d]">{price}</div>
+      <h2 className="m-0 mt-1 text-lg font-semibold text-[#17181d]">{title}</h2>
+      <div className="mt-1 text-2xl font-semibold text-[#17181d]">{price}</div>
       <ul className="my-3 space-y-1 pl-5 text-sm text-[#555a68]">{items.map((i) => <li key={i}>{i}</li>)}</ul>
       {action}
     </section>

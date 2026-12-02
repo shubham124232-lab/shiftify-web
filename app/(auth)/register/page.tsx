@@ -97,7 +97,7 @@ function WizardStep({ role, stepIndex, totalSteps, onSave, onBack }: WizardStepP
             <i className={`bi ${config.icon}`} style={{color:'var(--clr-primary)',fontSize:18}} />
           </div>
           <div>
-            <h2 style={{margin:0,fontSize:17,fontWeight:800,fontFamily:'var(--font-display)',color:'var(--clr-text)',letterSpacing:-0.3}}>{config.title}</h2>
+            <h2 style={{margin:0,fontSize:17,fontWeight: 600,fontFamily:'var(--font-display)',color:'var(--clr-text)',letterSpacing:-0.3}}>{config.title}</h2>
             <p style={{margin:'2px 0 0',fontSize:12,color:'var(--clr-muted)'}}>{config.description}</p>
           </div>
         </div>
@@ -689,7 +689,7 @@ function RegisterPageInner() {
                   className={`auth-role-card${sel ? ' is-sel' : ''}`}>
                   <span className="auth-role-card__icon"><i className={`bi ${card.icon}`} aria-hidden="true" /></span>
                   <span style={{flex:1,minWidth:0}}>
-                    <span style={{display:'block',fontSize:15,fontWeight:800,color:'var(--clr-text)',letterSpacing:-0.25}}>{card.label}</span>
+                    <span style={{display:'block',fontSize:15,fontWeight: 600,color:'var(--clr-text)',letterSpacing:-0.25}}>{card.label}</span>
                     <span style={{display:'block',fontSize:12,color:'var(--clr-muted)',marginTop:2,lineHeight:1.35}}>{card.tagline}</span>
                   </span>
                   <span className="auth-role-card__radio"><i className="bi bi-check-lg" aria-hidden="true" /></span>
@@ -718,7 +718,7 @@ function RegisterPageInner() {
                   className={`auth-role-card${sel ? ' is-sel' : ''}`}>
                   <span className="auth-role-card__icon"><i className={`bi ${g.icon}`} aria-hidden="true" /></span>
                   <span style={{flex:1,minWidth:0}}>
-                    <span style={{display:'block',fontSize:15,fontWeight:800,color:'var(--clr-text)',letterSpacing:-0.25}}>{g.title}</span>
+                    <span style={{display:'block',fontSize:15,fontWeight: 600,color:'var(--clr-text)',letterSpacing:-0.25}}>{g.title}</span>
                     <span style={{display:'block',fontSize:12,color:'var(--clr-muted)',marginTop:2,lineHeight:1.35}}>{g.text}</span>
                   </span>
                   <span className="auth-role-card__radio"><i className="bi bi-check-lg" aria-hidden="true" /></span>
@@ -881,7 +881,7 @@ function RegisterPageInner() {
                 <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between'}}>
                   <label style={lbl}>Password</label>
                   {password.length > 0 && (
-                    <span style={{fontSize:10.5,fontWeight:800,color:strength.color,marginBottom:5}}>{strength.label}</span>
+                    <span style={{fontSize:10.5,fontWeight: 600,color:strength.color,marginBottom:5}}>{strength.label}</span>
                   )}
                 </div>
                 <div style={{position:'relative'}}>
@@ -981,7 +981,7 @@ function RegisterPageInner() {
               <button key={g.href} type="button" onClick={() => goToGoal(g)} className="auth-role-card" style={{textAlign:'left'}}>
                 <span className="auth-role-card__icon"><i className={`bi ${g.icon}`} aria-hidden="true" /></span>
                 <span style={{flex:1,minWidth:0}}>
-                  <span style={{display:'block',fontSize:15,fontWeight:800,color:'var(--clr-text)'}}>{g.title}</span>
+                  <span style={{display:'block',fontSize:15,fontWeight: 600,color:'var(--clr-text)'}}>{g.title}</span>
                   <span style={{display:'block',fontSize:12,color:'var(--clr-muted)',marginTop:2}}>{g.text}</span>
                 </span>
               </button>
@@ -1035,11 +1035,11 @@ function RegisterPageInner() {
                     <button key={plan.id} type="button" onClick={() => setSelectedPlan(plan.id)}
                       style={{display:'flex',alignItems:'center',gap:14,width:'100%',padding:16,borderRadius:'var(--card-radius)',border:sel?'2px solid var(--clr-primary)':'1.5px solid var(--clr-border)',background:sel?'rgba(194,24,91,0.04)':'#fff',cursor:'pointer',textAlign:'left',transition:'all 0.18s',position:'relative',overflow:'hidden'}}>
                       {plan.popular && (
-                        <div style={{position:'absolute',top:10,right:12,background:'var(--clr-primary)',color:'#fff',fontSize:9,fontWeight:800,borderRadius:100,padding:'2px 8px',textTransform:'uppercase',letterSpacing:0.5}}>Popular</div>
+                        <div style={{position:'absolute',top:10,right:12,background:'var(--clr-primary)',color:'#fff',fontSize:9,fontWeight: 600,borderRadius:100,padding:'2px 8px',textTransform:'uppercase',letterSpacing:0.5}}>Popular</div>
                       )}
                       <div style={{flex:1}}>
                         <div style={{fontSize:13,fontWeight:700,color:'var(--clr-text)',marginBottom:2}}>{planLabel(plan)}</div>
-                        <div style={{fontFamily:'var(--font-display)',fontSize:24,fontWeight:800,color:sel?'var(--clr-primary)':'var(--clr-text)',lineHeight:1}}>
+                        <div style={{fontFamily:'var(--font-display)',fontSize:24,fontWeight: 600,color:sel?'var(--clr-primary)':'var(--clr-text)',lineHeight:1}}>
                           ${planPrice(plan).toFixed(2)}<span style={{fontSize:12,fontWeight:500,color:'var(--clr-muted)'}}>{plan.period ?? '/mo'}</span>
                         </div>
                         {(plan.features?.length ?? 0) > 0 && (
@@ -1070,7 +1070,7 @@ function RegisterPageInner() {
                               <div style={{fontSize:11,color:'var(--clr-muted)',marginTop:2}}>{addOn.features?.join(' · ')}</div>
                             )}
                           </div>
-                          <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:800,color:'var(--clr-primary)',flexShrink:0}}>
+                          <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight: 600,color:'var(--clr-primary)',flexShrink:0}}>
                             +${planPrice(addOn).toFixed(2)}{addOn.period ?? '/mo'}
                           </div>
                         </label>
@@ -1107,7 +1107,7 @@ function RegisterPageInner() {
                   <div style={{fontSize:12,color:'var(--clr-muted)',marginTop:2}}>Billed monthly — cancel anytime</div>
                 </div>
                 <div style={{textAlign:'right'}}>
-                  <div style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight:800,color:'var(--clr-primary)'}}>
+                  <div style={{fontFamily:'var(--font-display)',fontSize:20,fontWeight: 600,color:'var(--clr-primary)'}}>
                     ${planPrice(selectedPlanData).toFixed(2)}
                   </div>
                   <div style={{fontSize:11,color:'var(--clr-muted)'}}>{selectedPlanData.period ?? '/mo'}</div>
@@ -1202,7 +1202,7 @@ function RegisterPageInner() {
             <div style={{width:60,height:60,borderRadius:18,background:'var(--td-pink)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 20px'}}>
               <i className="bi bi-phone-fill" style={{color:'#fff',fontSize:26}} />
             </div>
-            <h2 style={{fontFamily:'var(--font-display)',fontSize:22,fontWeight:800,color:'var(--clr-text)',textAlign:'center',marginBottom:6,letterSpacing:-0.4}}>{role === UserRole.SUPPORT_WORKER ? 'Verify your account' : 'Verify your phone'}</h2>
+            <h2 style={{fontFamily:'var(--font-display)',fontSize:22,fontWeight: 600,color:'var(--clr-text)',textAlign:'center',marginBottom:6,letterSpacing:-0.4}}>{role === UserRole.SUPPORT_WORKER ? 'Verify your account' : 'Verify your phone'}</h2>
             <p style={{fontSize:13,color:'var(--clr-muted)',textAlign:'center',marginBottom:24,lineHeight:1.5}}>
               {role === UserRole.SUPPORT_WORKER ? 'Enter the verification code we sent you. ' : ''}We sent a 6-digit code to <strong>{phone}</strong>
             </p>

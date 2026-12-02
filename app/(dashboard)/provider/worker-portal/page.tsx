@@ -85,7 +85,7 @@ export default function ProviderWorkerPortalPage() {
             <div className="pd-card-header" style={{ marginBottom: 24 }}>
               <span className="pd-avatar pd-avatar-lg">{initials(who)}</span>
               <div>
-                <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Hello, {first}</h2>
+                <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Hello, {first}</h2>
                 <span className="pd-small pd-muted">Your offers, assignments and assignment messages.</span>
               </div>
             </div>

@@ -134,7 +134,7 @@ export default function ParticipantsPage() {
                 <div className="flex items-center gap-3">
                   <Avatar name={p.name} />
                   <div className="min-w-0">
-                    <p className="truncate text-base font-extrabold text-[#17181d]">{shortName(p.name)}</p>
+                    <p className="truncate text-base font-semibold text-[#17181d]">{shortName(p.name)}</p>
                     <p className="text-xs text-slate-500">
                       {p.suburb ? `${p.suburb}${p.state ? `, ${p.state}` : ""}` : (p.email ?? p.phone ?? "No location")}
                     </p>

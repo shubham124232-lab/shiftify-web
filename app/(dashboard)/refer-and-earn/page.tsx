@@ -60,7 +60,7 @@ export default function CoordinatorReferAndEarnPage() {
             <Panel title={W ? "Your progress" : data.rewardUnlocked ? `Next month of ${PLAN} free unlocked` : `Invite ${data.target} professionals. Get your next month of ${PLAN} free.`}>
               <p className="text-sm text-slate-600">One combined counter across Providers, Independent Support Workers and Support Coordinators.</p>
               <p className="mt-4 flex items-baseline gap-2">
-                <span className="text-[30px] font-extrabold leading-none text-[#17181d]">{data.rewardUnlocked ? data.target : towards}</span>
+                <span className="text-[30px] font-semibold leading-none text-[#17181d]">{data.rewardUnlocked ? data.target : towards}</span>
                 <span className="text-sm font-semibold text-slate-500">/ {data.target} qualifying registrations</span>
               </p>
               <div className="mt-3 h-1 w-full max-w-md rounded-full bg-slate-100">

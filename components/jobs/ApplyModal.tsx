@@ -91,7 +91,7 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
             A call is available only if the initiator chose to share a number. You can withdraw interest at any time from the request.
           </p>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => { onSuccess(); setTimeout(() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" }), 600); }}>Message</Button>
+            <Button variant="outline" data-messaging-ui onClick={() => { onSuccess(); setTimeout(() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" }), 600); }}>Message</Button>
             <Button onClick={onSuccess}>View full details</Button>
           </div>
         </div>

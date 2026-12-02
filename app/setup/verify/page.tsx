@@ -100,7 +100,7 @@ export default function VerifyPage() {
         <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--clr-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <i className="bi bi-heart-pulse-fill" style={{ color: '#fff', fontSize: 18 }} />
         </div>
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: 'var(--clr-primary)', letterSpacing: -0.5 }}>Shiftify</span>
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 600, color: 'var(--clr-primary)', letterSpacing: -0.5 }}>Shiftify</span>
       </Link>
 
       <div className="card-shiftify" style={{ maxWidth: 420, width: '100%', padding: '36px 32px' }}>
@@ -110,7 +110,7 @@ export default function VerifyPage() {
           <i className="bi bi-phone-fill" style={{ color: 'var(--clr-primary)', fontSize: 24 }} />
         </div>
 
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 800, color: 'var(--clr-text)', textAlign: 'center', letterSpacing: -0.5, marginBottom: 8 }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 600, color: 'var(--clr-text)', textAlign: 'center', letterSpacing: -0.5, marginBottom: 8 }}>
           Verify your phone
         </h1>
         <p style={{ fontSize: 14, color: 'var(--clr-muted)', textAlign: 'center', lineHeight: 1.5, marginBottom: 28 }}>

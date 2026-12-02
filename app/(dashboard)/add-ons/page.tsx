@@ -70,7 +70,7 @@ export default function AddOnsPage() {
             return (
               <section key={p.id} className={`flex flex-col rounded-xl border ${isOwned ? "border-[#c91355]" : BORDER} bg-white p-6`}>
                 <h2 className="text-base">{c.name}</h2>
-                <p className="mt-1 font-display text-[29px] font-extrabold leading-tight">{money(p.amountAud)}<span className="text-xs font-normal text-[#69707e]"> / month</span></p>
+                <p className="mt-1 font-display text-[29px] font-semibold leading-tight">{money(p.amountAud)}<span className="text-xs font-normal text-[#69707e]"> / month</span></p>
                 <p className="mt-3 flex-1 text-sm leading-relaxed text-[#17181d]">{c.blurb}</p>
                 <p className="mt-3 text-sm text-[#69707e]">{annual ? `Annual: ${money(annual.amountAud)}. ` : ""}Requires Pro.{c.note}</p>
                 <div className="mt-5">

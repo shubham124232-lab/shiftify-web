@@ -53,7 +53,7 @@ export default function WorkerProfilePreviewPage() {
             <div className="p-6">
               <div className="flex items-center gap-4">
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#fff0f5] text-xl font-bold text-[#c91355]">{initials}</span>
-                <div><h2 className="m-0 text-lg font-extrabold text-[#17181d]">{name}</h2><p className="m-0 text-sm text-[#69707e]">{p.suburb ?? "Suburb not set"}{p.travelRadiusKm ? ` · ${p.travelRadiusKm} km` : ""}</p></div>
+                <div><h2 className="m-0 text-lg font-semibold text-[#17181d]">{name}</h2><p className="m-0 text-sm text-[#69707e]">{p.suburb ?? "Suburb not set"}{p.travelRadiusKm ? ` · ${p.travelRadiusKm} km` : ""}</p></div>
               </div>
               {p.bio && <p className="m-0 mt-4 text-sm text-[#17181d]">{p.bio}</p>}
               <div className="mt-3 flex flex-wrap gap-1.5">{(p.servicesOffered ?? []).map((s) => <span key={s} className="pd-badge">{JOB_CATEGORIES.find((c) => c.value === s)?.label ?? s}</span>)}</div>

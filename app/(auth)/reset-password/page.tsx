@@ -59,7 +59,7 @@ function ResetPasswordContent() {
         <i className="bi bi-shield-lock-fill" style={{ fontSize: 22, color: 'var(--clr-primary)' }} />
       </div>
 
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 800, color: 'var(--clr-text)', letterSpacing: -0.5, marginBottom: 6 }}>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 600, color: 'var(--clr-text)', letterSpacing: -0.5, marginBottom: 6 }}>
         Set a new password
       </h1>
       <p style={{ fontSize: 14, color: 'var(--clr-muted)', marginBottom: 28 }}>

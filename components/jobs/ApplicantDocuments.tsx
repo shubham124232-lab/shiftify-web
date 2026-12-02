@@ -3,7 +3,7 @@
 // The account that posted a request opens an applicant's uploaded documents here. Shiftify does not verify
 // documents; the server sends the disclaimer and only allows access while the application is active.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -28,6 +28,8 @@ export function ApplicantDocuments({ jobId, applicationId, count }: { jobId: str
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<{ disclaimer: string; documents: ApplicantDoc[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const openingRef = useRef(false);
   const base = `/jobs/${jobId}/applications/${applicationId}/documents`;
 
   async function toggle() {
@@ -39,6 +41,9 @@ export function ApplicantDocuments({ jobId, applicationId, count }: { jobId: str
   }
 
   async function openFile(documentId: string) {
+    if (openingRef.current) return; // synchronous guard: a fast double-click must not open two tabs
+    openingRef.current = true;
+    setOpening(documentId);
     setError(null);
     // The tab is opened before the request so the browser does not block it as a popup.
     const tab = window.open("", "_blank");
@@ -50,6 +55,9 @@ export function ApplicantDocuments({ jobId, applicationId, count }: { jobId: str
     } catch (e) {
       tab?.close();
       setError(e instanceof Error ? e.message : "Could not open the document.");
+    } finally {
+      openingRef.current = false;
+      setOpening(null);
     }
   }
 
@@ -83,7 +91,7 @@ export function ApplicantDocuments({ jobId, applicationId, count }: { jobId: str
                         ].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    <Button size="sm" variant="outline" onClick={() => void openFile(d.id)}>Open</Button>
+                    <Button size="sm" variant="outline" disabled={opening !== null} aria-busy={opening === d.id} onClick={() => void openFile(d.id)}>{opening === d.id ? "Opening…" : "Open"}</Button>
                   </li>
                 ))}
               </ul>

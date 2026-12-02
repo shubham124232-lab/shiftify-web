@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <>
       <Header />
       <main className="container-xl" style={{ maxWidth: 760, margin: '0 auto', padding: '56px 20px 80px' }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 800, color: 'var(--clr-text)', marginBottom: 8 }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 600, color: 'var(--clr-text)', marginBottom: 8 }}>
           Privacy Policy
         </h1>
         <p style={{ fontSize: 13, color: 'var(--clr-muted)', marginBottom: 32 }}>

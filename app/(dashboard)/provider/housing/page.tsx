@@ -177,9 +177,9 @@ export default function ProviderHousingPage() {
                 {l.isFeatured && <span className="pd-badge pd-badge-orange">Featured</span>}
                 <span className={`pd-badge ${STATUS_BADGE[l.status] ?? ""}`}>{STATUS_LABEL[l.status] ?? l.status}</span>
               </div>
-              <h3 style={{ margin: "0 0 16px", fontSize: 20, fontWeight: 800 }}>{l.title}</h3>
+              <h3 style={{ margin: "0 0 16px", fontSize: 20, fontWeight: 600 }}>{l.title}</h3>
               {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><strong style={{ fontWeight: 600 }}>{v}</strong></div>)}
-              {features.length > 0 && (<><h3 style={{ margin: "16px 0 8px", fontSize: 16, fontWeight: 800 }}>Property features</h3><div className="pd-tags">{features.map((f) => <span key={f} className="pd-badge">{f}</span>)}</div></>)}
+              {features.length > 0 && (<><h3 style={{ margin: "16px 0 8px", fontSize: 16, fontWeight: 600 }}>Property features</h3><div className="pd-tags">{features.map((f) => <span key={f} className="pd-badge">{f}</span>)}</div></>)}
               <div className="pd-detail-block" style={{ marginTop: 16 }}><h3>Support arrangement</h3><p>{l.supportModel || d.rosterArrangement || "—"}</p></div>
               <div className="pd-detail-block"><h3>Suitability and intake</h3><p>{d.compatibility || l.description || "—"}</p></div>
               <p className="pd-notice">A promoted listing does not imply SDA enrolment, NDIS registration, funding eligibility or suitability. Exact address and resident details stay private.</p>

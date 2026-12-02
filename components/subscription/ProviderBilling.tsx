@@ -106,7 +106,7 @@ export function ProviderBilling() {
         <div className="pd-billing-summary">
           <div>
             <div className="pd-eyebrow">Current access</div>
-            <h2 style={{ margin: "5px 0 0", fontSize: 20, fontWeight: 800 }}>{shortName(base.plan.name)} · {isAnnual(base.plan.key) ? "annual" : "monthly"}</h2>
+            <h2 style={{ margin: "5px 0 0", fontSize: 20, fontWeight: 600 }}>{shortName(base.plan.name)} · {isAnnual(base.plan.key) ? "annual" : "monthly"}</h2>
             <div className="pd-small pd-muted">{failedPreview ? `Payment issue · demo grace period · ${day(base.currentPeriodEnd)}` : cancelled ? `Paid through ${day(base.currentPeriodEnd)} · will not renew` : `Paid through ${day(base.currentPeriodEnd)}`}</div>
           </div>
           <div>
@@ -119,7 +119,7 @@ export function ProviderBilling() {
         <div className="pd-billing-summary">
           <div>
             <div className="pd-eyebrow">Current access</div>
-            <h2 style={{ margin: "5px 0 0", fontSize: 20, fontWeight: 800 }}>Pay-As-You-Go</h2>
+            <h2 style={{ margin: "5px 0 0", fontSize: 20, fontWeight: 600 }}>Pay-As-You-Go</h2>
             {allowance?.applies && allowance.limit != null && (
               <div className="pd-small pd-muted">{Math.max(0, allowance.limit - (allowance.used ?? 0))} introductory actions remaining</div>
             )}
@@ -154,7 +154,7 @@ export function ProviderBilling() {
 
       <div className="pd-page-head" id="plans">
         <div>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Choose the right organisation capacity</h2>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Choose the right organisation capacity</h2>
           <p>Unlimited genuine Provider posts and responses, plus Direct Connect, in every paid plan.</p>
         </div>
         <div className="pd-toggle">
@@ -264,8 +264,8 @@ export function ProviderBilling() {
         <ModalShell title="Payment settings" onClose={() => setDialog(null)}>
           <div className="pd-modal-body">
             <div className="space-y-4">
-              <div><p className="m-0 text-base font-extrabold text-slate-900">Billing contact</p><p className="m-0 mt-2 text-base text-slate-500">{[userName, org].filter(Boolean).join(" · ") || "Organisation owner"}</p></div>
-              <div><p className="m-0 text-base font-extrabold text-slate-900">Payment issue preview</p><p className="m-0 mt-2 text-base text-slate-500">Use the access-state preview to review payment failure and preserved confirmed-work access.</p></div>
+              <div><p className="m-0 text-base font-semibold text-slate-900">Billing contact</p><p className="m-0 mt-2 text-base text-slate-500">{[userName, org].filter(Boolean).join(" · ") || "Organisation owner"}</p></div>
+              <div><p className="m-0 text-base font-semibold text-slate-900">Payment issue preview</p><p className="m-0 mt-2 text-base text-slate-500">Use the access-state preview to review payment failure and preserved confirmed-work access.</p></div>
             </div>
           </div>
           <div className="pd-modal-foot">
@@ -330,7 +330,7 @@ function CheckoutDialog({ plan, contact, org, initialCode, onClose, onConfirm }:
         <p className="m-0 font-semibold text-slate-900">{shortName(plan.name)} Provider plan · {yearly ? "annual" : "monthly"}</p>
         <div className="rounded-xl border border-brand-100 bg-brand-50/40 px-5 py-4">
           <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total AUD</p>
-          <p className="m-0 mt-1 text-3xl font-extrabold text-slate-900">{money(due)}</p>
+          <p className="m-0 mt-1 text-3xl font-semibold text-slate-900">{money(due)}</p>
           {quote && quote.discountAud > 0 && (
             <p className="m-0 mt-1 text-sm font-semibold text-emerald-700">{quote.offer?.label} · was {money(quote.listAmountAud)}. Renewals at full price.</p>
           )}

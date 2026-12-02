@@ -177,7 +177,7 @@ function SubscriptionPage() {
             <div style={{ width: 56, height: 56, background: 'rgba(183,37,88,0.08)', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <i className="bi bi-gift-fill" style={{ color: 'var(--clr-primary)', fontSize: 24 }} />
             </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: 'var(--clr-text)', margin: '0 0 10px' }}>Free for Participants</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: 'var(--clr-text)', margin: '0 0 10px' }}>Free for Participants</h2>
             <p style={{ fontSize: 14, color: 'var(--clr-muted)', lineHeight: 1.7, maxWidth: 360, margin: '0 auto' }}>
               Shiftify is completely free for participants and authorised representatives. Post support requests, browse workers and providers, and manage your bookings at no cost.
             </p>
@@ -231,8 +231,8 @@ function SubscriptionPage() {
           <p className="text-xs font-bold uppercase tracking-[1px] text-[#69707e]">
             {kind === 'BASE' ? 'Core membership' : 'Optional · requires Pro'}
           </p>
-          <p className="mt-2 text-xl font-extrabold text-[#17181d]">{short(plan)}</p>
-          <p className="mt-1 text-[32px] font-extrabold leading-tight text-[#17181d]">
+          <p className="mt-2 text-xl font-semibold text-[#17181d]">{short(plan)}</p>
+          <p className="mt-1 text-[32px] font-semibold leading-tight text-[#17181d]">
             {money(plan.amountAud)}
             <span className="text-xs font-normal text-[#69707e]"> / {isAnnual(plan.key) ? 'year' : 'month'}</span>
           </p>
@@ -298,7 +298,7 @@ function SubscriptionPage() {
         </p>
 
         <Panel title="Pay as you go" action={<WsOutline href="/jobs/post">Start support request</WsOutline>}>
-          <p className="text-base font-extrabold text-[#17181d]">Shift Pass · {money(allowance?.shiftPassPriceAud ?? 19.99)}</p>
+          <p className="text-base font-semibold text-[#17181d]">Shift Pass · {money(allowance?.shiftPassPriceAud ?? 19.99)}</p>
           <p className="mt-1 text-sm text-[#69707e]">Publish one new participant support request after the free actions are used. Request responses, messaging and resulting support management remain accessible.</p>
         </Panel>
 
@@ -320,7 +320,7 @@ function SubscriptionPage() {
 
         <div className="rounded-xl border border-[#e4e6ed] bg-white p-6">
           <p className="text-xs font-bold uppercase tracking-[1px] text-[#69707e]">Speed tools · separate optional add-on</p>
-          <h2 className="m-0 mt-2 text-[22px] font-extrabold text-[#17181d]">Shift Blast SMS</h2>
+          <h2 className="m-0 mt-2 text-[22px] font-semibold text-[#17181d]">Shift Blast SMS</h2>
           <p className="mt-2 text-[13px] text-[#17181d]">Send an active request to selected eligible Support Workers, Providers or both.</p>
           <div className="mt-2 flex flex-wrap gap-2"><Chip tone={{ bg: "#fff0f5", color: "#c91355" }}>Pro subscribers</Chip><Chip tone="blue">Packages &amp; rates to be decided</Chip></div>
           <p className="mt-2 text-[13px] text-[#69707e]">Separate from the existing Speed add-on. No Speed purchase is required. Ordinary matching continues without SMS.</p>
@@ -358,7 +358,7 @@ function SubscriptionPage() {
           <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setManageOpen(false)}>
             <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-base font-extrabold text-slate-900">Manage renewal</h3>
+                <h3 className="text-base font-semibold text-slate-900">Manage renewal</h3>
                 <button type="button" aria-label="Close" className="text-xl leading-none text-slate-500" onClick={() => setManageOpen(false)}>×</button>
               </div>
               <p className="mt-3 text-sm text-slate-600">Changes take effect at the end of the paid period. Access continues until then, and existing requests, messages and confirmed support stay accessible.</p>
@@ -413,7 +413,7 @@ function SubscriptionPage() {
           {base ? (
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: 'var(--clr-text)', marginBottom: 4 }}>{base.plan.name}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 600, color: 'var(--clr-text)', marginBottom: 4 }}>{base.plan.name}</div>
                 <div style={{ fontSize: 14, color: 'var(--clr-muted)' }}>
                   {isFree(base.plan) ? 'Free' : `${money(base.plan.amountAud)}/${isAnnual(base.plan.key) ? 'year' : 'month'}`}
                 </div>
@@ -505,7 +505,7 @@ function SubscriptionPage() {
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--clr-text)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         {plan.name}
-                        {isCurrent && <span style={{ background: 'rgba(183,37,88,0.1)', color: 'var(--clr-primary)', fontSize: 10, fontWeight: 800, borderRadius: 100, padding: '2px 8px' }}>Current</span>}
+                        {isCurrent && <span style={{ background: 'rgba(183,37,88,0.1)', color: 'var(--clr-primary)', fontSize: 10, fontWeight: 600, borderRadius: 100, padding: '2px 8px' }}>Current</span>}
                       </div>
                       <div style={{ fontSize: 13, color: 'var(--clr-muted)', marginTop: 3 }}>
                         {isFree(plan) ? 'Free' : `${money(plan.amountAud)}/${isAnnual(plan.key) ? 'year' : 'month'}`}

@@ -92,7 +92,7 @@ function CheckoutContent() {
           <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(34,197,94,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
             <i className="bi bi-check-circle-fill" style={{ fontSize: 32, color: '#16a34a' }} />
           </div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 800, color: 'var(--clr-text)', marginBottom: 8 }}>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 600, color: 'var(--clr-text)', marginBottom: 8 }}>
             Payment Successful
           </h1>
           <p style={{ fontSize: 14, color: 'var(--clr-muted)', marginBottom: 28 }}>
@@ -144,7 +144,7 @@ function CheckoutContent() {
           Back to plans
         </Link>
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: 'var(--clr-primary)' }}>Shiftify</span>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: 'var(--clr-primary)' }}>Shiftify</span>
         </div>
         {/* Secure badge */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--clr-muted)' }}>
@@ -167,7 +167,7 @@ function CheckoutContent() {
                   <div style={{ fontSize: 13, color: 'var(--clr-muted)', marginTop: 2 }}>Billed monthly — cancel anytime</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: 'var(--clr-primary)' }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 600, color: 'var(--clr-primary)' }}>
                     ${plan.price.toFixed(2)}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--clr-muted)' }}>AUD{plan.period}</div>

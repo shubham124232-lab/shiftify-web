@@ -239,7 +239,7 @@ function ServiceListingView({ l, onClose, onEdit, onDuplicate }: { l: ServiceLis
           {cats.map((c) => <span key={c} className="pd-badge pd-badge-pink">{c}</span>)}
           <span className={`pd-badge ${STATUS_BADGE[l.status] ?? ""}`}>{STATUS_LABEL[l.status] ?? l.status}</span>
         </div>
-        <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{l.title}</h3>
+        <h3 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{l.title}</h3>
         {!isAutoText(l.description) && <p className="pd-muted" style={{ margin: "8px 0 16px" }}>{l.description}</p>}
         {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
       </div>

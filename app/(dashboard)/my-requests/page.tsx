@@ -181,7 +181,7 @@ export default function MyRequestsPage() {
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, flexShrink: 0 }}>
                         {appCount > 0 && (
                           <div style={{ textAlign: "center", background: "rgba(183,37,88,0.07)", borderRadius: 10, padding: "6px 12px" }}>
-                            <div style={{ fontSize: 18, fontWeight: 800, color: "var(--td-pink)" }}>{appCount}</div>
+                            <div style={{ fontSize: 18, fontWeight: 600, color: "var(--td-pink)" }}>{appCount}</div>
                             <div style={{ fontSize: 10, color: "var(--td-pink)", fontWeight: 600 }}>applicant{appCount !== 1 ? "s" : ""}</div>
                           </div>
                         )}

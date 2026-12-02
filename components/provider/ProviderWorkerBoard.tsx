@@ -249,11 +249,11 @@ export function ProviderWorkerBoard({ mode }: { mode: WorkerBoardMode }) {
               </div>
             </div>
             {profile.services.length > 0 && (
-              <section><h3 className="m-0 text-base font-extrabold text-slate-900">Capabilities</h3>
+              <section><h3 className="m-0 text-base font-semibold text-slate-900">Capabilities</h3>
                 <div className="pd-tags mt-2">{profile.services.map((s) => <span key={s} className="pd-badge">{s}</span>)}</div></section>
             )}
             {!!profile.languages?.length && (
-              <section><h3 className="m-0 text-base font-extrabold text-slate-900">Languages</h3>
+              <section><h3 className="m-0 text-base font-semibold text-slate-900">Languages</h3>
                 <p className="m-0 mt-1 text-sm text-slate-700">{profile.languages.join(", ")}</p></section>
             )}
             <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-slate-100 pt-4 text-sm">

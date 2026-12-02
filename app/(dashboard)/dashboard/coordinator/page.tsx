@@ -136,7 +136,7 @@ export default function CoordinatorDashboard() {
       {/* ── Title row ── */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-extrabold leading-tight text-[#17181d]">My Dashboard</h1>
+          <h1 className="text-[28px] font-semibold leading-tight text-[#17181d]">My Dashboard</h1>
           <p className="mt-1 text-[13px] text-[#69707e]">Keep participant needs, responses and upcoming support in view.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -187,7 +187,7 @@ export default function CoordinatorDashboard() {
               <span className="text-xs text-[#69707e]">{s.label}</span>
               <s.icon className="h-[18px] w-[18px] text-[#c91355]" />
             </div>
-            <div className="mt-3 text-[30px] font-extrabold leading-none text-[#17181d]">{loading ? "…" : s.value}</div>
+            <div className="mt-3 text-[30px] font-semibold leading-none text-[#17181d]">{loading ? "…" : s.value}</div>
             <div className="mt-3 text-[11px] text-[#69707e]">{s.note}</div>
           </div>
         ))}
@@ -220,7 +220,7 @@ export default function CoordinatorDashboard() {
                       <Chip tone={style}>{TIER_LABEL[j.urgency] ?? "Routine"}</Chip>
                       {j.isRecurring && <Chip tone="blue">Recurring</Chip>}
                     </div>
-                    <p className="mt-2 truncate text-[13px] font-extrabold text-[#17181d]">{j.title}</p>
+                    <p className="mt-2 truncate text-[13px] font-semibold text-[#17181d]">{j.title}</p>
                     <p className="mt-[5px] text-[11px] text-[#69707e]">{[who && shortName(who), j.suburb, when(j.scheduledStartAt)].filter(Boolean).join(" · ")}</p>
                     <p className="mt-[5px] text-[11px] text-[#69707e]">
                       {j._count.applications} {j._count.applications === 1 ? "response" : "responses"}{j.category ? ` · ${CATEGORY_LABEL[j.category] ?? j.category}` : ""}
@@ -249,7 +249,7 @@ export default function CoordinatorDashboard() {
                           <Chip tone={tone}>{chip}</Chip>
                           <Chip tone={tierStyle(job.urgency)}>{TIER_LABEL[job.urgency] ?? "Routine"}</Chip>
                         </div>
-                        <p className="mt-2 truncate text-[13px] font-extrabold text-[#17181d]">{job.title}</p>
+                        <p className="mt-2 truncate text-[13px] font-semibold text-[#17181d]">{job.title}</p>
                         <p className="mt-[5px] text-[11px] text-[#69707e]">{[who && shortName(who), job.suburb, when(job.scheduledStartAt)].filter(Boolean).join(" · ")}</p>
                         <p className="mt-[5px] text-[11px] text-[#69707e]">{job._count.applications} {job._count.applications === 1 ? "response" : "responses"}{job.category ? ` · ${CATEGORY_LABEL[job.category] ?? job.category}` : ""}</p>
                       </div>

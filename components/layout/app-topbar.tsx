@@ -123,7 +123,7 @@ export function AppTopbar() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/logo.png" alt="Shiftify" className="h-16 w-24 shrink-0 object-contain sm:w-32" />
         <span className="hidden min-h-[42px] min-w-[180px] max-w-[300px] flex-col justify-center border-l border-[#e4e6ed] pl-6 leading-tight sm:flex">
-          <small className="text-[10px] font-extrabold uppercase tracking-[1px] text-[#8a8d98]">{ws.crumb} workspace</small>
+          <small className="text-[10px] font-semibold uppercase tracking-[1px] text-[#8a8d98]">{ws.crumb} workspace</small>
           <strong className="truncate text-sm text-[#17181d]">{displayName}</strong>
         </span>
         <div className="flex-1" />

@@ -84,7 +84,7 @@ export default function ParticipantFindSupportPage() {
               ))}
             </div>
             <div className="mt-5 rounded-xl border border-[#e4e6ed] p-4">
-              <h3 className="m-0 text-base font-extrabold text-[#17181d]">{t.title}</h3>
+              <h3 className="m-0 text-base font-semibold text-[#17181d]">{t.title}</h3>
               <p className="m-0 mt-1 text-sm text-[#555a68]">{EXPLANATION[t.id]}</p>
               <div className="pd-buttons mt-3">
                 {t.id === "sda" && <><p className="m-0 w-full text-sm text-[#555a68]">To explore SDA options, ask your support coordinator or NDIS contact for help.</p><Link href="/participant/support-team" className="pd-btn pd-btn-sm">My support team</Link><Link href="/help-safety" className="pd-btn pd-btn-sm">Help & safety</Link></>}
@@ -97,7 +97,7 @@ export default function ParticipantFindSupportPage() {
         </section>
 
         <details className="pd-panel pd-panel-pad">
-          <summary className="cursor-pointer text-base font-extrabold text-[#17181d]">Not sure about your funding?</summary>
+          <summary className="cursor-pointer text-base font-semibold text-[#17181d]">Not sure about your funding?</summary>
           <p className="m-0 mt-2 text-sm text-[#555a68]">You can explore even if you are unsure. Different supports have different funding and provider requirements. Check your plan and ask your support coordinator, plan manager or NDIS contact.</p>
         </details>
 

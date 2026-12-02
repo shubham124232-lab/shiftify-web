@@ -265,7 +265,7 @@ export function WizardSidePanel({ tierLabel }: { tierLabel: string }) {
           <span className="h-2 w-2 rounded-full" style={{ background: accent }} aria-hidden="true" />
           {tierLabel}
         </span>
-        <h2 className="mt-5 text-2xl font-extrabold leading-tight lg:text-4xl" style={{ color: "#fff" }}>{headline}</h2>
+        <h2 className="mt-5 text-2xl font-semibold leading-tight lg:text-4xl" style={{ color: "#fff" }}>{headline}</h2>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70 lg:text-base">{sub}</p>
       </div>
       <ul className="relative mt-6 hidden space-y-3 p-0 lg:block" style={{ listStyle: "none" }}>
@@ -622,7 +622,7 @@ export function ShiftPassPrompt({ onPurchased, onDismiss }: { onPurchased: () =>
         <p className="text-sm font-semibold text-slate-800">Choose access for this action</p>
         <p className="text-xs text-slate-500">Your introductory actions have been used. This purchase applies to this action only; resulting applications, messages and confirmed work stay accessible.</p>
         <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-          <p className="text-2xl font-extrabold text-slate-900">{price}</p>
+          <p className="text-2xl font-semibold text-slate-900">{price}</p>
           <p className="text-xs text-slate-500">Provider Shift Pass · one selected action</p>
         </div>
         <div className="flex flex-col gap-2 max-w-xs mx-auto">

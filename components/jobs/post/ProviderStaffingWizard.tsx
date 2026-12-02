@@ -989,7 +989,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
               ]],
             ] as [string, [string, string][]][]).map(([heading, rows]) => (
               <div key={heading} className="mb-6">
-                <h3 className="m-0 mb-2 text-base font-extrabold text-slate-900">{heading}</h3>
+                <h3 className="m-0 mb-2 text-base font-semibold text-slate-900">{heading}</h3>
                 {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
               </div>
             ))}

@@ -1001,7 +1001,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               </dl>
               <div className="flex gap-2.5 flex-wrap">
                 <Button onClick={() => { try { localStorage.setItem(`shiftify_cancel_ack_${job.id}`, "1"); } catch { /* ignore */ } setCancelAck(true); }}>Acknowledge</Button>
-                <Button variant="outline" onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message</Button>
+                <Button variant="outline" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message</Button>
                 <Button variant="outline" onClick={() => router.push("/jobs")}>View other work</Button>
               </div>
             </CardContent>
@@ -1427,7 +1427,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               >
                 {bookmarked ? "★ Saved" : "☆ Save"}
               </Button>
-              <Button variant="ghost" onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Ask a question</Button>
+              <Button variant="ghost" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Ask a question</Button>
               <Button variant="ghost" onClick={() => document.getElementById("job-report")?.scrollIntoView({ behavior: "smooth" })}>Report concern</Button>
               <span className="text-[13px] text-slate-400">{activeRole === "PROVIDER" ? "Confirm your organisation can service this request, choose how you'd deliver it, and introduce your organisation" : "Review, confirm you're available and meet the requirements, and Connect — takes under a minute"}</span>
             </CardContent>
@@ -1710,7 +1710,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               <p className="text-sm text-slate-600 m-0">You confirmed this support when you accepted. Check in when you arrive — checking in is a simple status update and does not use your location.</p>
               <div className="flex gap-2.5 flex-wrap">
                 <Button disabled={acting} onClick={() => jobAction("start")}>Check in</Button>
-                <Button variant="outline" onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message poster</Button>
+                <Button variant="outline" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message poster</Button>
                 <Button variant="outline" onClick={() => document.getElementById("job-report")?.scrollIntoView({ behavior: "smooth" })}>Report issue</Button>
                 <Button variant="ghost" disabled={acting} onClick={() => setShowCancelModal(true)} className="text-red-600">Cancel my confirmed support</Button>
               </div>
@@ -1724,7 +1724,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               <p className="text-sm text-slate-600 m-0">Keep the essential instructions and contact details handy. Your private note stays visible only to you.</p>
               <div className="flex gap-2.5 flex-wrap">
                 <Button disabled={acting} onClick={() => setShowCompletion(true)}>Check out and mark complete</Button>
-                <Button variant="outline" onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message</Button>
+                <Button variant="outline" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message</Button>
                 <Button variant="outline" onClick={() => document.getElementById("job-report")?.scrollIntoView({ behavior: "smooth" })}>Report concern</Button>
               </div>
             </CardContent>

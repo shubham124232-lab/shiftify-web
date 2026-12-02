@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MapPin, Zap, Clock, CalendarDays, Timer, ShieldCheck, RefreshCw, Check, LayoutGrid } from "lucide-react";
+import { MapPin, Zap, Clock, CalendarDays, Timer, ShieldCheck, RefreshCw, Check, LayoutGrid, List } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/jobs/post/shared";
@@ -74,6 +74,10 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
   const [deadline, setDeadline] = useState("");
   const [sort, setSort] = useState("match");
   const [moreFilters, setMoreFilters] = useState(false);
+  // List (rows) is the default; Grid (cards) is the alternative. Remembered on this device.
+  const [view, setView] = useState<"list" | "grid">("list");
+  useEffect(() => { try { if (localStorage.getItem("provider-board-view") === "grid") setView("grid"); } catch { /* storage unavailable */ } }, []);
+  const pickView = (v: "list" | "grid") => { setView(v); try { localStorage.setItem("provider-board-view", v); } catch { /* storage unavailable */ } };
   // Hide / Not suitable is remembered on this device only (no server record yet).
   const [hidden, setHidden] = useState<string[]>([]);
   const [showHidden, setShowHidden] = useState(false);
@@ -151,6 +155,10 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
         <input placeholder="Search service, suburb or request" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search requests" />
         <StatusFilter value={status} onChange={setStatus} />
         <button type="button" className="pd-btn" onClick={() => { clear(); }}><RefreshCw />Clear filters</button>
+        <div className="pd-view-toggle" role="group" aria-label="Layout">
+          <button type="button" className={view === "list" ? "on" : ""} aria-pressed={view === "list"} onClick={() => pickView("list")}><List />List</button>
+          <button type="button" className={view === "grid" ? "on" : ""} aria-pressed={view === "grid"} onClick={() => pickView("grid")}><LayoutGrid />Grid</button>
+        </div>
         {SHOW_EXTRA_FILTERS && <button type="button" onClick={() => setMoreFilters((v) => !v)} className="text-sm font-semibold text-slate-600 hover:text-slate-900">{moreFilters ? "Fewer filters" : "More filters"}</button>}
         {SHOW_EXTRA_FILTERS && moreFilters && <div className="flex w-full flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
           <select className={field} value={poster} onChange={(e) => setPoster(e.target.value)} aria-label="Posted by">
@@ -208,13 +216,14 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
           </div>
         </section>
       ) : (
-        <div className="pd-grid3">
+        <div className={view === "grid" ? "pd-grid3" : "pd-record-list"}>
           {list.map((r) => {
             const u = URGENCY[r.urgency] ?? URGENCY.ROUTINE;
             const isOpen = r.open !== false;
             const saved = mode === "saved" || r.saved !== false;
             return (
-              <article key={r.id} className="pd-record-card">
+              <article key={r.id} className={view === "grid" ? "pd-record-card" : "pd-record-card pd-record-row"} data-urgency={r.urgency.toLowerCase().replace(/_/g, "-")}>
+                <div className="pd-record-main">
                 <div className="pd-tags">
                   <span className={u.cls}>{u.icon}{u.label}</span>
                   <span className="pd-badge pd-badge-blue">{r.posterKind}</span>
@@ -228,6 +237,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
                 </div>
                 <div className="pd-card-body">{when(r.scheduledStartAt)}{r.totalHours ? ` · ${r.totalHours} hours` : ""}</div>
                 <div className="pd-small" style={{ color: "var(--pd-green)", display: "flex", gap: 6, alignItems: "flex-start" }}><Check width={18} height={18} className="shrink-0" />{r.reasons?.[0] ?? "Review service area, capacity and eligibility"}</div>
+                </div>
                 <div className="pd-buttons">
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWhy(r)}>Why this match</button>
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewId(r.id)}>View request</button>
@@ -341,7 +351,7 @@ function OpportunityDetail({ id, row, reasons, saved, onToggleSave, onClose, onR
               <span className="pd-badge pd-badge-blue">{job.postedByRoleLabel ?? row?.posterKind ?? "Poster"}</span>
               <span className="pd-badge">{job.status === "OPEN" ? "Open" : job.status}</span>
             </div>
-            <h2 className="m-0 mt-3 text-xl font-extrabold text-slate-900">{job.title}</h2>
+            <h2 className="m-0 mt-3 text-xl font-semibold text-slate-900">{job.title}</h2>
             <div className="my-5 grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
               {([
                 ["General location", `${job.suburb}${job.state ? `, ${job.state}` : ""}`],

@@ -6,7 +6,7 @@ import { Building2, Plus } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
+import { PlanCapacityDialog } from "@/components/provider/PlanCapacityDialog";
 import { OrgCapacityBar } from "@/components/provider/OrgCapacityBar";
 import { ModalShell, inp } from "@/components/jobs/post/shared";
 import { BRANCH_SERVICE_LINES } from "@/components/provider/branchOptions";
@@ -79,7 +79,7 @@ export default function ProviderBranchesPage() {
 
   function handleError(e: unknown) {
     if (e instanceof ApiError && (e.code === "SUBSCRIPTION_LIMIT" || e.code === "SUBSCRIPTION_REQUIRED")) {
-      setLimitMessage(`${e.message} Need more capacity? Contact Shiftify.`);
+      setLimitMessage(e.message);
     } else {
       setError(e instanceof ApiError ? e.message : "Something went wrong");
     }
@@ -172,7 +172,7 @@ export default function ProviderBranchesPage() {
           </div>
         </div>
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-        {limitMessage && <UpgradePrompt message={limitMessage} />}
+        {limitMessage && <PlanCapacityDialog message={limitMessage} onClose={() => setLimitMessage(null)} />}
         {notice && <div className="pd-notice mb-4">{notice}</div>}
         <OrgCapacityBar kind="branches" refreshKey={refresh} />
 

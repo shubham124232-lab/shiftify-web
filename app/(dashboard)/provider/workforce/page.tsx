@@ -8,7 +8,7 @@ import Link from "next/link";
 import { RefreshCw, ShieldCheck, Users, Plus, LayoutGrid } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
+import { PlanCapacityDialog } from "@/components/provider/PlanCapacityDialog";
 import { OrgCapacityBar } from "@/components/provider/OrgCapacityBar";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { SendInternalOfferFlow } from "@/components/provider/InternalOfferDialogs";
@@ -101,7 +101,7 @@ export default function InternalTeamPage() {
           </div>
         </div>
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-        {limitMessage && <UpgradePrompt message={`${limitMessage} Need more capacity? Contact Shiftify.`} />}
+        {limitMessage && <PlanCapacityDialog message={limitMessage} onClose={() => setLimitMessage(null)} />}
         {notice && <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">{notice}</div>}
         <OrgCapacityBar kind="teamMembers" refreshKey={refresh} />
 

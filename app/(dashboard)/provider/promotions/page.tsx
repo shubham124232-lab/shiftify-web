@@ -7,6 +7,8 @@ import { Star, LayoutGrid } from "lucide-react";
 import { FeaturedShiftFlow, PlatinumSponsorshipFlow, FEATURED_PRICE, PLATINUM_PRICE } from "@/components/provider/PromotionFlows";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { ShiftBlastCard } from "@/components/provider/ShiftBlastCard";
+import { ModalShell } from "@/components/jobs/post/shared";
+import { Button } from "@/components/ui/button";
 
 interface Promotions {
   featuredShifts: { id: string; tier: string; priceAud: number; purchasedAt: string; expiresAt: string; job: { id: string; title: string } }[];
@@ -25,6 +27,7 @@ export default function ProviderPromotionsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [flow, setFlow] = useState<"featured" | "platinum" | null>(null);
   const [org, setOrg] = useState("");
+  const [campaign, setCampaign] = useState<Promotions["platinumCampaigns"][number] | null>(null);
 
   const load = useCallback(() => {
     return api.get<Promotions>("/provider-workspace/promotions")
@@ -94,12 +97,14 @@ export default function ProviderPromotionsPage() {
                 <div key={`p-${c.id}`} className="pd-task-row">
                   <div><strong>Platinum Tile</strong><p>{c.coverage}{c.centreSuburb ? ` (${c.centreSuburb})` : ""}</p></div>
                   <span className="pd-small pd-muted">{fmtDate(c.startsAt)} – {fmtDate(c.endsAt)} · ${c.priceAud.toFixed(2)}</span>
+                  <button type="button" className="pd-btn pd-btn-sm" onClick={() => setCampaign(c)}>View campaign</button>
                 </div>
               ))}
               {data.featuredShifts.map((f) => (
                 <div key={`f-${f.id}`} className="pd-task-row">
                   <div><strong>Featured Shift</strong><p>{f.job.title}</p></div>
                   <span className="pd-small pd-muted">{fmtDate(f.purchasedAt)} – {fmtDate(f.expiresAt)} · ${f.priceAud.toFixed(2)}</span>
+                  <Link href={`/jobs/${f.job.id}`} className="pd-btn pd-btn-sm">View request</Link>
                 </div>
               ))}
               {data.directConnect.map((d) => (
@@ -117,6 +122,19 @@ export default function ProviderPromotionsPage() {
       </div>
       {flow === "featured" && <FeaturedShiftFlow shifts={data?.eligibleShifts ?? []} onClose={() => setFlow(null)} onDone={finish} />}
       {flow === "platinum" && <PlatinumSponsorshipFlow businessName={org} onClose={() => setFlow(null)} onDone={finish} />}
+      {campaign && (
+        <ModalShell title="Platinum campaign" onClose={() => setCampaign(null)}>
+          <div className="pd-modal-body">
+            <h2 style={{ marginTop: 0 }}>{campaign.coverage.charAt(0) + campaign.coverage.slice(1).toLowerCase()} sponsorship</h2>
+            <div className="pd-review-row"><span>Coverage</span><span>{campaign.centreSuburb ?? campaign.coverage}</span></div>
+            <div className="pd-review-row"><span>Period</span><span>{campaign.durationMonths} {campaign.durationMonths === 1 ? "month" : "months"} · {fmtDate(campaign.startsAt)} – {fmtDate(campaign.endsAt)}</span></div>
+            <div className="pd-review-row"><span>Amount</span><strong>${campaign.priceAud.toFixed(2)}</strong></div>
+            <div className="pd-review-row"><span>Status</span><span>{new Date(campaign.endsAt) > new Date() ? "Active" : "Ended"}</span></div>
+            <p className="pd-card-body">Organisation brand placement, labelled Sponsored. Does not imply recommendation or guaranteed enquiries.</p>
+          </div>
+          <div className="pd-modal-foot"><Button variant="outline" onClick={() => setCampaign(null)}>Close</Button></div>
+        </ModalShell>
+      )}
     </>
   );
 }

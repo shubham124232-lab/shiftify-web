@@ -4,7 +4,8 @@
 // Edit mode updates an existing roster member; mobile and email are fixed once the invitation is sent.
 
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { PlanCapacityDialog } from "@/components/provider/PlanCapacityDialog";
 import { Button } from "@/components/ui/button";
 import { ModalShell, inp, lbl, stepLabel } from "@/components/jobs/post/shared";
 import type { WorkforceBranch, WorkforceTeamMember } from "@/components/provider/TeamMembersTab";
@@ -32,6 +33,7 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [capacity, setCapacity] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -72,10 +74,14 @@ export function TeamMemberDialog({ memberId, onClose, onSaved }: { memberId?: st
         });
         onSaved((res?.teamMember?.inviteStatus ?? res?.inviteStatus) === "VERIFIED" ? "Team Member added and auto-approved for testing. In live use they verify their own email before they are active." : "Invitation sent. The team member verifies their own email before they are active.");
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not save the team member"); }
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "SUBSCRIPTION_LIMIT") setCapacity(e.message);
+      else setError(e instanceof Error ? e.message : "Could not save the team member");
+    }
     finally { setBusy(false); }
   }
 
+  if (capacity) return <PlanCapacityDialog message={capacity} onClose={() => setCapacity(null)} />;
   return (
     <ModalShell title={editing ? "Edit internal Team Member" : "Add internal Team Member"} subtitle={editing ? "Edit existing record" : undefined} onClose={onClose}>
       <ol className="pd-steps">

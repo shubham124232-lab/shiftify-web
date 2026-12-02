@@ -128,7 +128,7 @@ export default function ProviderPromotionsPage() {
             <h2 style={{ marginTop: 0 }}>{campaign.coverage.charAt(0) + campaign.coverage.slice(1).toLowerCase()} sponsorship</h2>
             <div className="pd-review-row"><span>Coverage</span><span>{campaign.centreSuburb ?? campaign.coverage}</span></div>
             <div className="pd-review-row"><span>Period</span><span>{campaign.durationMonths} {campaign.durationMonths === 1 ? "month" : "months"} · {fmtDate(campaign.startsAt)} – {fmtDate(campaign.endsAt)}</span></div>
-            <div className="pd-review-row"><span>Amount</span><strong>${campaign.priceAud.toFixed(2)}</strong></div>
+            <div className="pd-review-row"><span>Amount</span><strong>${campaign.priceAud.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
             <div className="pd-review-row"><span>Status</span><span>{new Date(campaign.endsAt) > new Date() ? "Active" : "Ended"}</span></div>
             <p className="pd-card-body">Organisation brand placement, labelled Sponsored. Does not imply recommendation or guaranteed enquiries.</p>
           </div>

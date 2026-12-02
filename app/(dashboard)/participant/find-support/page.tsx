@@ -127,7 +127,7 @@ export default function ParticipantFindSupportPage() {
                       <h3 className="m-0 mt-2 text-[15px] font-bold text-[#17181d]">{name}</h3>
                       <p className="m-0 text-xs text-[#69707e]">{p.kind === "PROVIDER" ? "Provider" : "Support Worker"}{services.length ? ` · ${services.map((s) => SERVICE_LABEL[s] ?? s.replace(/_/g, " ").toLowerCase()).join(" · ")}` : ""}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        <span className={`pd-badge ${p.documentStatus === "COMPLETE" ? "pd-badge-green" : ""}`}>{p.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents need review"}</span>
+                        <span className={`pd-badge ${p.documentStatus === "COMPLETE" ? "pd-badge-green" : ""}`}>{p.documentStatus === "COMPLETE" ? "Documents submitted" : "Documents not submitted"}</span>
                         <span className={`pd-badge ${available ? "pd-badge-routine" : ""}`}>{available ? "Availability to discuss" : "Not currently available"}</span>
                       </div>
                       <p className="m-0 mt-2 text-xs text-[#69707e]">Confirm services, suitability and availability before agreeing support.</p>

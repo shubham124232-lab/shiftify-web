@@ -23,6 +23,8 @@ interface Request {
   _count?: { applications: number };
 }
 
+const PAGE_SIZE = 20;
+
 const STATUS_TABS = [
   { key: "",           label: "All" },
   { key: "DRAFT",      label: "Draft" },
@@ -56,19 +58,35 @@ export default function MyRequestsPage() {
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState<string | null>(null);
   const [tab,      setTab]      = useState("");
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+  const [hasMore,  setHasMore]  = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  // Paged: 20 at a time, filtered and counted by the server, so a long history does not slow the page.
+  const fetchPage = (status: string, offset: number) =>
+    api.get<{ jobs: Request[]; counts?: Record<string, number>; hasMore?: boolean }>(
+      `/jobs/my?limit=${PAGE_SIZE}&offset=${offset}${status ? `&status=${status}` : ""}`);
 
   useEffect(() => {
     setLoading(true);
-    api.get<{ jobs: Request[] }>("/jobs/my")
-      .then(r => setRequests(r.jobs ?? []))
+    fetchPage(tab, 0)
+      .then(r => { setRequests(r.jobs ?? []); setStatusCounts(r.counts ?? {}); setHasMore(!!r.hasMore); })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [tab]);
 
-  const shown = tab ? requests.filter(r => r.status === tab) : requests;
+  const loadMore = () => {
+    setLoadingMore(true);
+    fetchPage(tab, requests.length)
+      .then(r => { setRequests(prev => [...prev, ...(r.jobs ?? [])]); setHasMore(!!r.hasMore); })
+      .catch(e => setError(e.message))
+      .finally(() => setLoadingMore(false));
+  };
+
+  const shown = requests;
 
   const counts = STATUS_TABS.reduce<Record<string, number>>((acc, t) => {
-    acc[t.key] = t.key ? requests.filter(r => r.status === t.key).length : requests.length;
+    acc[t.key] = t.key ? (statusCounts[t.key] ?? 0) : Object.values(statusCounts).reduce((a, b) => a + b, 0);
     return acc;
   }, {});
 
@@ -178,6 +196,11 @@ export default function MyRequestsPage() {
                 </Card>
               );
             })}
+            {hasMore && (
+              <div style={{ textAlign: "center", paddingTop: 4 }}>
+                <Button variant="outline" onClick={loadMore} disabled={loadingMore}>{loadingMore ? "Loading..." : "Load more"}</Button>
+              </div>
+            )}
           </div>
         )}
       </div>

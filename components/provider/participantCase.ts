@@ -5,5 +5,5 @@ export interface ParticipantCase {
 }
 
 export const CASE_STATUS_LABEL: Record<ParticipantCase["status"], string> = {
-  PENDING: "Pending authority", ACTIVE: "Active", WITHDRAWN: "Authority withdrawn", ARCHIVED: "Archived",
+  PENDING: "Pending", ACTIVE: "Active", WITHDRAWN: "Access withdrawn", ARCHIVED: "Archived",
 };

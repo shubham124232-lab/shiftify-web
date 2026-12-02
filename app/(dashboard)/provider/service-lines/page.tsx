@@ -6,6 +6,8 @@ import { LayoutGrid, Plus } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { BRANCH_SERVICE_LINES } from "@/components/provider/branchOptions";
+import { clearDraft, loadDraft, saveDraft } from "@/components/provider/providerDraft";
 import { WizardForm, opts, type StepDef, type Values } from "@/components/provider/listing-wizard/WizardForm";
 
 interface Listing { id: string; status: string; suburb: string; state: string | null; serviceCategory: string | null; serviceCategories: string[] | null }
@@ -114,17 +116,17 @@ function ServiceCapabilityDialog({ category, branches, detail, owners, onClose, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const draftKey = `shiftify_service_line_draft_${category ?? "new"}`;
+  const draftRef = category ?? "new";
 
   useEffect(() => {
     if (detail) return;
-    try { const raw = localStorage.getItem(draftKey); if (raw) { setValues((c) => ({ ...c, ...JSON.parse(raw) })); setNotice("Your saved draft was restored."); } } catch { /* none */ }
-  }, [detail, draftKey]);
+    void loadDraft<Values>("SERVICE_LINE", draftRef).then((d) => { if (d) { setValues((c) => ({ ...c, ...d })); setNotice("Your saved draft was restored."); } });
+  }, [detail, draftRef]);
 
   const steps: StepDef[] = [{
     title: "Service capability", intro: "Registration scope is checked separately from profile entry.",
     fields: [
-      { key: "category", label: "Service category", type: "select", options: JOB_CATEGORIES.map((c) => ({ v: norm(c.value), l: c.label })), required: true },
+      { key: "category", label: "Service category", type: "select", options: [...BRANCH_SERVICE_LINES.map((l) => ({ v: norm(l), l })), ...(category && !BRANCH_SERVICE_LINES.some((l) => norm(l) === category) ? [{ v: category, l: label(category) }] : [])], required: true },
       { key: "branchIds", label: "Branch coverage", type: "checks", options: branches.map((b) => ({ v: b.id, l: b.name })), required: branches.length > 0 },
       { key: "managerUserId", label: "Responsible manager", type: "select", options: owners.map((o) => ({ v: o.id, l: o.name })) },
       { key: "capabilityLimits", label: "Capability and limits", type: "textarea", required: true, placeholder: "Current organisational capability" },
@@ -139,7 +141,7 @@ function ServiceCapabilityDialog({ category, branches, detail, owners, onClose, 
       await api.put(`/provider-org/service-lines/${encodeURIComponent(values.category)}`, {
         capabilityLimits: values.capabilityLimits, competencies: values.competencies, branchIds: values.branchIds, managerUserId: values.managerUserId || null,
       });
-      try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
+      void clearDraft("SERVICE_LINE", draftRef);
       onSaved(category ? "Service capability updated." : "Service line added.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save the service line."); }
     finally { setBusy(false); }
@@ -148,7 +150,7 @@ function ServiceCapabilityDialog({ category, branches, detail, owners, onClose, 
   return (
     <WizardForm
       title="Service capability" steps={steps} values={values} setValues={setValues} onClose={onClose} busy={busy} error={error} notice={notice}
-      onSaveDraft={() => { try { localStorage.setItem(draftKey, JSON.stringify(values)); setNotice("Draft saved on this device."); } catch { setError("Could not save the draft on this device."); } }}
+      onSaveDraft={() => { saveDraft("SERVICE_LINE", values, draftRef).then(() => onSaved("Draft saved.")).catch(() => setError("Could not save the draft.")); }}
       submitLabel="Save and continue" onSubmit={() => void save()} />
   );
 }

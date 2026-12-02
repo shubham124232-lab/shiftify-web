@@ -116,7 +116,7 @@ export default function ProviderHousingPage() {
   function markFilled(l: HousingListing) {
     setConfirm({
       title: "Close filled vacancy", label: "Mark filled",
-      body: `Close this genuine vacancy. Its paid position cannot be transferred to another property. "${l.title}" will no longer be shown to enquirers${l.isFeatured ? " and will leave the Featured queue" : ""}.`,
+      body: "Close this genuine vacancy. Its paid position cannot be transferred to another property.",
       run: () => changeStatus(l.id, "FILLED", "Vacancy marked as filled."),
     });
   }

@@ -140,7 +140,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
     if (!job) return;
     setDialog("direct"); setApproved(false); setTarget(""); setCandidates(null);
     const q = new URLSearchParams({ searchType: "BOTH", service: job.category, limit: "50" });
-    api.get<{ items: Candidate[] }>(`/professional-search?${q}`).then((r) => setCandidates(r.items ?? [])).catch(() => setCandidates([]));
+    api.get<{ items: Candidate[] }>(`/professional-search?${q}`).then((r) => { const items = r.items ?? []; setCandidates(items); if (items[0]) setTarget(items[0].userId); }).catch(() => setCandidates([]));
   }
 
   if (error && !job) return (
@@ -290,7 +290,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
             ? run(() => api.patch(`/jobs/${id}/question-completion`, { note: note.trim() }), "Issue recorded. Completion remains awaiting review.")
             : run(() => api.patch(`/jobs/${id}/cancel`, { reasonCategory: "OTHER", reason: note.trim().slice(0, 500) }), "Arrangement cancelled. Its history remains available.")}>
             {dialog === "question" ? "Save issue" : "Save cancellation"}</button>
-          {dialog === "cancel" && <button type="button" className="pd-btn ml-2" onClick={() => setDialog(null)}>Close</button>}
+          <button type="button" className="pd-btn ml-2" onClick={() => setDialog(null)}>Close</button>
         </Dialog>
       )}
       {dialog === "feedback" && (
@@ -299,13 +299,14 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
           <label className="pd-form-field">Optional private feedback<textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <p className="pd-info-banner">Stored privately. Nothing is automatically published.</p>
           <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => api.post(`/jobs/${id}/reviews`, { rating: Number(rating), privateConcern: note.trim() || undefined }), "Private feedback saved.")}>Save feedback</button>
+          <button type="button" className="pd-btn ml-2" onClick={() => setDialog(null)}>Close</button>
         </Dialog>
       )}
       {dialog === "direct" && (
         <Dialog title="Send direct offer" onClose={() => setDialog(null)}>
           <label className="pd-form-field">Professional
             <select value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">{candidates === null ? "Loading…" : candidates.length ? "Choose a professional" : "No suitable professionals found"}</option>
+              {(candidates === null || candidates.length === 0) && <option value="">{candidates === null ? "Loading…" : "No suitable professionals found"}</option>}
               {(candidates ?? []).map((c) => <option key={c.userId} value={c.userId}>{(c.kind === "PROVIDER" ? c.businessName || c.user.name : c.user.name)} · {c.kind === "PROVIDER" ? "Provider" : "Support Worker"}</option>)}
             </select>
           </label>

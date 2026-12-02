@@ -12,6 +12,7 @@ import { ModalShell, inp } from "@/components/jobs/post/shared";
 import { BRANCH_SERVICE_LINES } from "@/components/provider/branchOptions";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { clearDraft, loadDraft, saveDraft } from "@/components/provider/providerDraft";
 
 export interface BranchRow {
   id: string;
@@ -52,8 +53,8 @@ export default function ProviderBranchesPage() {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
-  // Deactivate asks first; if the Branch still has active work the server refuses and that message is shown in its own popup.
-  const [confirmOff, setConfirmOff] = useState<BranchRow | null>(null);
+  // Deactivate goes straight to the server; if the Branch still has active work it refuses and that is shown in its own popup.
+  const [notice, setNotice] = useState<string | null>(null);
   const [activeWork, setActiveWork] = useState<{ branch: BranchRow; message: string } | null>(null);
   const [transferTo, setTransferTo] = useState("");
   const [people, setPeople] = useState<TeamPerson[]>([]);
@@ -85,13 +86,19 @@ export default function ProviderBranchesPage() {
   }
 
   function startEdit(b: BranchRow | null) {
-    setError(null); setLimitMessage(null);
-    if (!b) { setDraft(EMPTY); setEditing("new"); return; }
+    setError(null); setLimitMessage(null); setNotice(null);
+    if (!b) { setDraft({ ...EMPTY, managerUserId: user?.id ?? "" }); setEditing("new"); void loadDraft<Draft>("BRANCH").then((d) => { if (d) setDraft({ ...EMPTY, ...d }); }); return; }
     setDraft({
       name: b.name, region: b.region ?? "", address: b.address ?? "", timezone: b.timezone ?? "Australia/Sydney",
       managerUserId: b.managerUserId ?? "", serviceLines: b.serviceLines, escalationContact: b.escalationContact ?? "",
     });
     setEditing(b.id);
+    void loadDraft<Draft>("BRANCH", b.id).then((d) => { if (d) setDraft({ ...EMPTY, ...d }); });
+  }
+
+  async function keepDraft() {
+    try { await saveDraft("BRANCH", draft, editing === "new" ? "new" : String(editing)); setEditing(null); setNotice("Draft saved."); }
+    catch (e) { handleError(e); }
   }
 
   const canSave = !!draft.name.trim() && !!draft.region.trim() && draft.serviceLines.length > 0;
@@ -111,6 +118,7 @@ export default function ProviderBranchesPage() {
     try {
       if (editing === "new") await api.post("/provider-org/branches", body);
       else await api.patch(`/provider-org/branches/${editing}`, body);
+      void clearDraft("BRANCH", editing === "new" ? "new" : String(editing));
       setEditing(null);
       setRefresh((n) => n + 1);
       await load();
@@ -122,11 +130,12 @@ export default function ProviderBranchesPage() {
     try {
       await api.patch(`/provider-org/branches/${b.id}`, { isActive, ...(transferToBranchId ? { transferToBranchId } : {}) });
       setActiveWork(null); setTransferTo("");
+      if (!isActive) setNotice("Branch deactivated.");
       await load();
     } catch (e) {
       if (!isActive && e instanceof ApiError && e.code === "BRANCH_HAS_ACTIVE_WORK") setActiveWork({ branch: b, message: e.message });
       else handleError(e);
-    } finally { setBusyId(null); setConfirmOff(null); }
+    } finally { setBusyId(null); }
   }
 
   function startAssign(b: BranchRow) {
@@ -164,6 +173,7 @@ export default function ProviderBranchesPage() {
         </div>
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
         {limitMessage && <UpgradePrompt message={limitMessage} />}
+        {notice && <div className="pd-notice mb-4">{notice}</div>}
         <OrgCapacityBar kind="branches" refreshKey={refresh} />
 
         {editing && (
@@ -186,7 +196,6 @@ export default function ProviderBranchesPage() {
                     {TIMEZONES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
                 <label className={label}>Branch manager
                   <select className={`${inp} mt-1 w-full`} value={draft.managerUserId} onChange={(e) => setDraft({ ...draft, managerUserId: e.target.value })}>
-                    <option value="">No manager set</option>
                     {user && <option value={user.id}>{user.name} (Owner)</option>}
                     {admins.map((a) => <option key={a.id} value={a.user.id}>{a.user.name}</option>)}</select></label>
               </div>
@@ -208,7 +217,7 @@ export default function ProviderBranchesPage() {
                 <input className={`${inp} mt-1 w-full`} value={draft.escalationContact} onChange={(e) => setDraft({ ...draft, escalationContact: e.target.value })} placeholder="Who to call when something goes wrong (name and phone)" /></label>
             </div>
             <div className="pd-modal-foot">
-              <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button variant="outline" disabled={saving} onClick={() => void keepDraft()}>Save draft</Button>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-slate-500">1 of 1</span>
                 <Button disabled={saving || !canSave} onClick={save}>{saving ? "Saving…" : editing === "new" ? "Save and continue" : "Save changes"}</Button>
@@ -217,15 +226,6 @@ export default function ProviderBranchesPage() {
           </ModalShell>
         )}
 
-        {confirmOff && (
-          <ModalShell title={`Deactivate ${confirmOff.name}?`} onClose={() => setConfirmOff(null)}>
-            <div className="px-6 py-5"><p className="m-0 text-sm text-slate-600">Its team and history stay, but you cannot add new Team Members to it until you activate it again.</p></div>
-            <div className="pd-modal-foot">
-              <Button variant="outline" onClick={() => setConfirmOff(null)}>Cancel</Button>
-              <Button disabled={busyId === confirmOff.id} onClick={() => void setActive(confirmOff, false)}>Deactivate Branch</Button>
-            </div>
-          </ModalShell>
-        )}
         {activeWork && (
           <ModalShell title="Branch has active work" onClose={() => { setActiveWork(null); setTransferTo(""); }}>
             <div className="space-y-3 px-6 py-5">
@@ -294,7 +294,7 @@ export default function ProviderBranchesPage() {
                 )}
                 <div className="pd-buttons">
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => startEdit(b)}>Edit Branch</button>
-                  <button type="button" className="pd-btn pd-btn-sm" disabled={busyId === b.id} onClick={() => (b.isActive ? setConfirmOff(b) : void setActive(b, true))}>
+                  <button type="button" className="pd-btn pd-btn-sm" disabled={busyId === b.id} onClick={() => void setActive(b, !b.isActive)}>
                     {b.isActive ? "Deactivate" : "Activate"}
                   </button>
                   <Link href={`/provider/branches/${b.id}`} className="pd-btn pd-btn-sm pd-btn-primary">Open workspace</Link>

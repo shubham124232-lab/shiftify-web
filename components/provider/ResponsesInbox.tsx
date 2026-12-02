@@ -141,7 +141,7 @@ function IntakeDialog({ thread, me, admins, onClose, onSaved }: { thread: Thread
       </div></div>
     );
   }
-  const kindLabel = thread.kind === "HOME_LIVING" ? "Housing enquiry" : thread.kind === "CAPACITY" ? "Capacity enquiry" : "Service enquiry";
+  const kindLabel = thread.kind === "HOME_LIVING" ? "Housing enquiry" : "Service enquiry";
   return (
     <div className="pd-modal-backdrop" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Enquiry and intake" className="pd-modal" onClick={(e) => e.stopPropagation()}>

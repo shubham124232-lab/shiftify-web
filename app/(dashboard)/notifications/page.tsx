@@ -14,6 +14,7 @@ import { WorkerAlertControls } from "@/components/notifications/WorkerAlertContr
 import { ProviderNotificationControls } from "@/components/notifications/ProviderNotificationControls";
 import { WorkspacePage, Panel, Chip, Empty, ErrorNote, OutlineButton } from "@/components/coordinator/workspace-ui";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 import { ParticipantNotificationsPage } from "@/components/participant/ParticipantAccountPages";
 
 interface Notif {
@@ -137,7 +138,7 @@ function NotificationsPage() {
           </div>
         </div>
         {error && <p className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-        {showPrefs && pref && (
+        {PROVIDER_EXTRAS.notificationPreferences && showPrefs && pref && (
           <section className="pd-panel pd-panel-pad">
             <div className="pd-buttons" style={{ marginBottom: 16 }}>
               {CHANNEL_FIELDS.map(f => (
@@ -151,7 +152,7 @@ function NotificationsPage() {
           </section>
         )}
         <section className="pd-panel">
-          <div className="pd-panel-head"><h2>Inbox</h2><button type="button" className="pd-textbtn" onClick={() => setShowPrefs(v => !v)}>{showPrefs ? "Hide preferences" : "Notification preferences"}</button></div>
+          <div className="pd-panel-head"><h2>Inbox</h2>{PROVIDER_EXTRAS.notificationPreferences && <button type="button" className="pd-textbtn" onClick={() => setShowPrefs(v => !v)}>{showPrefs ? "Hide preferences" : "Notification preferences"}</button>}</div>
           {loading ? <div className="pd-quiet-empty">Loading…</div>
             : notifs.length === 0 ? <div className="pd-quiet-empty">No notifications yet</div>
             : notifs.map((n) => (

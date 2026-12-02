@@ -21,7 +21,7 @@ export default function ProviderParticipantsPage() {
   const [branches, setBranches] = useState<BranchOpt[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState("OPEN");
+  const [status, setStatus] = useState("ACTIVE_PENDING");
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -67,7 +67,7 @@ export default function ProviderParticipantsPage() {
         <div className="pd-page-head">
           <div>
             <h1>Participants</h1>
-            <p>Private cases for the people your organisation supports. Staffing can be posted once authority is recorded.</p>
+            <p>Manage the people your organisation supports.</p>
           </div>
           <div className="pd-buttons">
             <button type="button" className="pd-btn pd-btn-primary" onClick={openAdd}><Plus />Add participant</button>
@@ -76,36 +76,39 @@ export default function ProviderParticipantsPage() {
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 
         <div className="mb-5 flex flex-wrap gap-3">
-          <input className={`${inp} w-full sm:w-72`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search participants, service or suburb" aria-label="Search participants" />
-          <select className={`${inp} w-full sm:w-56`} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
-            <option value="OPEN">Open cases</option>
-            <option value="PENDING">Pending authority</option>
-            <option value="ACTIVE">Active</option>
-            <option value="WITHDRAWN">Authority withdrawn</option>
-            <option value="ARCHIVED">Archived</option>
-            <option value="ALL">All cases</option>
-          </select>
+          <label className={label}>Search participants
+            <input className={`${inp} mt-1 w-full sm:w-72`} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+          <label className={label}>Status
+            <select className={`${inp} mt-1 w-full sm:w-56`} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="ACTIVE_PENDING">Active & pending</option>
+              <option value="ACTIVE">Active</option>
+              <option value="PENDING">Pending</option>
+              <option value="WITHDRAWN">Access withdrawn</option>
+              <option value="ARCHIVED">Archived</option>
+              <option value="ALL">All</option>
+            </select></label>
         </div>
 
         {adding && (
-          <ModalShell title="Add participant" subtitle="Creates a pending case. Record authority before posting staffing." onClose={() => setAdding(false)}>
+          <ModalShell title="Add participant" onClose={() => setAdding(false)}>
             <div className="pd-modal-body space-y-4">
               {formError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{formError}</div>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={label}>Display name <span className="text-brand-600">*</span>
-                  <input className={`${inp} mt-1 w-full`} value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. A. Taylor" /></label>
+                  <input className={`${inp} mt-1 w-full`} value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })}  /></label>
                 <label className={label}>Service <span className="text-brand-600">*</span>
                   <select className={`${inp} mt-1 w-full`} value={draft.service} onChange={(e) => setDraft({ ...draft, service: e.target.value })}>
                     {BRANCH_SERVICE_LINES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
                 <label className={label}>Suburb <span className="text-brand-600">*</span>
-                  <input className={`${inp} mt-1 w-full`} value={draft.suburb} onChange={(e) => setDraft({ ...draft, suburb: e.target.value })} placeholder="e.g. Parramatta NSW" /></label>
+                  <input className={`${inp} mt-1 w-full`} value={draft.suburb} onChange={(e) => setDraft({ ...draft, suburb: e.target.value })} /></label>
                 <label className={label}>Branch <span className="text-brand-600">*</span>
                   <select className={`${inp} mt-1 w-full`} value={draft.branchId} onChange={(e) => setDraft({ ...draft, branchId: e.target.value })}>
                     {branches.length === 0 ? <option value="">No active branches</option> : branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
               </div>
+              <p className="m-0 text-sm text-slate-500">Use fictional details. This creates a private pending case, without sending an invitation or granting authority.</p>
             </div>
             <div className="pd-modal-foot">
-              <Button variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setAdding(false)}>Back</Button>
               <Button disabled={saving || !canSave} onClick={() => void save()}>{saving ? "Saving…" : "Save pending case"}</Button>
             </div>
           </ModalShell>
@@ -122,6 +125,8 @@ export default function ProviderParticipantsPage() {
             </div>
           </div>
         ) : (
+          <>
+          <h2 className="mb-3 text-base font-semibold text-slate-900">Participant cases</h2>
           <div className="pd-grid2">
             {cases.map((c) => (
               <article key={c.id} className="pd-record-card">
@@ -131,9 +136,7 @@ export default function ProviderParticipantsPage() {
                   <span className={`pd-badge ${STATUS_BADGE[c.status]}`}>{CASE_STATUS_LABEL[c.status]}</span>
                 </div>
                 <p className="pd-card-body">
-                  {c.service}<br />
-                  {c.suburb}<br />
-                  Branch: {c.branch ?? "Not set"} · Owner: {c.owner ?? "Not set"}
+                  {[c.service, c.branch ?? "No branch", c.owner ?? "No owner"].join(" · ")}
                 </p>
                 <div className="pd-buttons">
                   <Link href={`/provider/participants/${c.id}`} className="pd-btn pd-btn-sm pd-btn-primary">Open case</Link>
@@ -141,6 +144,7 @@ export default function ProviderParticipantsPage() {
               </article>
             ))}
           </div>
+          </>
         )}
       </div>
     </div>

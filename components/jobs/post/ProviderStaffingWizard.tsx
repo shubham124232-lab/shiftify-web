@@ -340,7 +340,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         if (!c.canPost) { setError("New linked staffing is blocked until current authority is recorded."); return; }
         setProviderCaseId(c.id); setCaseName(c.name);
         if (c.branchId) setBranchId(c.branchId);
-        setTitle((t) => t || `${c.service} for ${c.name}`);
+        setTitle((t) => t || `${c.service} support`);
         const m = c.suburb.match(/^(.*?)[\s,]*(\d{4})?\s*$/);
         setPublicLoc(c.suburb); setSuburb((m?.[1] ?? c.suburb).trim()); setPostcode(m?.[2] ?? "");
       })

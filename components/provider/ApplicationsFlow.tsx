@@ -34,7 +34,7 @@ interface Applicant {
   };
 }
 
-export type ApplicationsScreen = "manage" | "sent" | "replacement" | "applications" | "compare" | "offer" | "profile" | "team" | "offers" | "activity" | "direct" | "cancel" | "cancelled";
+export type ApplicationsScreen = "manage" | "sent" | "replacement" | "applications" | "compare" | "offer" | "profile" | "team" | "teamIntro" | "offers" | "activity" | "direct" | "cancel" | "cancelled";
 
 interface TeamMember { key: string; name: string; branch: string | null; status: string; skills?: string[] }
 
@@ -229,7 +229,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               setNotice(null); setError(null);
               if (key === "Overview") setTab("Overview");
               else if (key === "Applications") setScreen("applications");
-              else if (key === "Internal team") setScreen("team");
+              else if (key === "Internal team") setScreen("teamIntro");
               else if (key === "Offers & confirmed") setScreen("offers");
               else if (key === "Messages") { onClose(); router.push(`/messages?job=${job.id}`); }
               else if (key === "Activity") setScreen("activity");
@@ -344,6 +344,23 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
     );
   }
 
+  // ── Internal availability (the tab's first step; the demo asks before listing the team) ──
+  if (screen === "teamIntro") {
+    return (
+      <Modal title="Internal availability" onClose={onClose}
+        footer={<>
+          <Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>
+          <Button onClick={() => setScreen("team")}>Request availability</Button>
+        </>}>
+        <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
+        <div className="mt-4 rounded-xl border border-slate-200 p-6 text-center">
+          <p className="m-0 text-base font-extrabold text-slate-900">No internal availability check</p>
+          <p className="m-0 mt-1 text-sm text-slate-500">Check eligible team members for this request.</p>
+        </div>
+      </Modal>
+    );
+  }
+
   // ── Select internal team ──────────────────────────────────────────────────
   if (screen === "team") {
     return (
@@ -388,7 +405,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
       <Modal title="Offers and confirmed workers" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>}>
         {Err}{Ok}
         <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
-        {staffing && <p className="m-0 mt-1 text-sm text-slate-500">{staffing.filled} of {staffing.workersRequired} slot{staffing.workersRequired === 1 ? "" : "s"} filled. A valid worker acceptance confirms the booking — credentials and overlapping work are checked when they accept.</p>}
+        {staffing && offered.length > 0 && <p className="m-0 mt-1 text-sm text-slate-500">{staffing.filled} of {staffing.workersRequired} slot{staffing.workersRequired === 1 ? "" : "s"} filled. A valid worker acceptance confirms the booking — credentials and overlapping work are checked when they accept.</p>}
         {offered.length === 0 ? (
           <div className="mt-4 rounded-xl border border-slate-200 p-6 text-center">
             <p className="m-0 text-base font-extrabold text-slate-900">No offers</p>
@@ -439,7 +456,6 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
     return (
       <Modal title="Request activity" onClose={onClose} footer={<Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>}>
         <p className="m-0 text-base font-extrabold text-slate-900">{job.title}</p>
-        <p className="m-0 mt-1 text-sm text-slate-500">Applications, offers and confirmations on this request. Internal team checks are under Team Availability.</p>
         <ul className="m-0 mt-4 list-none divide-y divide-slate-100 p-0">
           {events.map((e) => (
             <li key={e.id} className="py-3"><p className="m-0 text-sm text-slate-800">{e.text}</p><p className="m-0 mt-0.5 text-xs text-slate-400">{e.at.toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p></li>

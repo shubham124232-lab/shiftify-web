@@ -82,3 +82,8 @@ export const PM_EXTRAS: {
   /** The earlier full Plan Manager business profile form and the shared Settings page. */
   legacyAccountPages: false,
 };
+
+// Messaging (inbox, chat icons, per-job message threads) is hidden everywhere for now. Code, routes and Backend stay;
+// set to true and redeploy to bring it back. When false: nav/top-bar links and in-page Message links are hidden, /messages
+// redirects to the dashboard (see app/globals.css [data-messaging="off"]).
+export const MESSAGING_ENABLED = false;

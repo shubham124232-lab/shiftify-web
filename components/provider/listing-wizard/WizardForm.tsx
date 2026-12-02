@@ -68,7 +68,7 @@ export function WizardReview({ steps, values }: { steps: StepDef[]; values: Valu
         const rows = st.fields.map((f): [string, string] => [f.label, show(f)]).filter(([, v]) => v);
         return rows.length === 0 ? null : (
           <div key={st.title} className="mb-6">
-            <h3 className="m-0 mb-2 text-base font-extrabold text-slate-900">{st.title}</h3>
+            <h3 className="m-0 mb-2 text-base font-semibold text-slate-900">{st.title}</h3>
             {rows.map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
           </div>
         );

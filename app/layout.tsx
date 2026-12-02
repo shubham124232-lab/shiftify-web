@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { MESSAGING_ENABLED } from '@/lib/feature-flags';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import BootstrapClient from '@/components/ui/BootstrapClient';
 import ScrollEffects from '@/components/ui/ScrollEffects';
@@ -22,12 +23,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-AU">
+    <html lang="en-AU" data-messaging={MESSAGING_ENABLED ? undefined : "off"}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@300;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Poppins:wght@300;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>

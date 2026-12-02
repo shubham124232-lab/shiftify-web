@@ -215,7 +215,7 @@ export function WorkspacePage({ title, description, actions, participantView, ch
     <div className="container-page space-y-6 py-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-extrabold leading-tight text-[#17181d]">{title}</h1>
+          <h1 className="text-[28px] font-semibold leading-tight text-[#17181d]">{title}</h1>
           <p className="mt-1 text-[13px] text-[#69707e]">{description}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -238,7 +238,7 @@ export function Panel({ title, action, children, bodyClassName = "p-5" }: { titl
       <section className={`rounded-xl border ${BORDER} bg-white`}>
         {title && (
           <header className={`flex items-center justify-between gap-3 border-b ${BORDER} px-5 py-[17px]`}>
-            <h2 className="text-base font-extrabold leading-[1.35] tracking-normal text-[#17181d]">{title}</h2>
+            <h2 className="text-base font-semibold leading-[1.35] tracking-normal text-[#17181d]">{title}</h2>
             {action}
           </header>
         )}
@@ -315,7 +315,7 @@ export function StatCard({ label, value, href }: { label: string; value: ReactNo
   const body = (
     <>
       <p className="text-xs text-[#69707e]">{label}</p>
-      <p className="mt-2 font-display text-[30px] font-extrabold leading-none text-[#17181d]">{value}</p>
+      <p className="mt-2 font-display text-[30px] font-semibold leading-none text-[#17181d]">{value}</p>
     </>
   );
   const cls = `block rounded-xl border ${BORDER} bg-white p-6`;
@@ -425,7 +425,7 @@ export function RequestRow({ urgency, chips, title, meta, detail, actions }: { u
     <div className="flex items-center justify-between gap-4 py-4">
       <div className="min-w-0">
         <div className="flex flex-wrap gap-1.5">{chips}</div>
-        <p className="mt-2 truncate text-sm font-extrabold text-[#17181d]">{title}</p>
+        <p className="mt-2 truncate text-sm font-semibold text-[#17181d]">{title}</p>
         {meta && <p className="mt-[5px] text-xs text-[#69707e]">{meta}</p>}
         {detail && <p className="mt-[5px] text-xs text-[#69707e]">{detail}</p>}
       </div>

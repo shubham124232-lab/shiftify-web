@@ -150,7 +150,7 @@ export function CoordinatorMessages() {
           <div className="flex min-h-[480px] flex-col">
             <div className={`flex items-center justify-between gap-3 border-b ${BORDER} px-5 py-3`}>
               <div className="min-w-0">
-                <p className="truncate text-base font-extrabold text-[#17181d]">{current?.title ?? "Select a conversation"}</p>
+                <p className="truncate text-base font-semibold text-[#17181d]">{current?.title ?? "Select a conversation"}</p>
               </div>
               {current && (
                 <div className="flex gap-2">

@@ -89,16 +89,16 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
             {u && <span className={u.cls}>{u.icon}{u.label}</span>}
             <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${confirmed ? "bg-emerald-50 text-emerald-700" : "bg-[#f1f3f7] text-[#66717f]"}`}>{job.staffing?.displayStatus ?? (job.status === "OPEN" ? "Live" : (STATUS[job.status] ?? job.status))}</span>
           </div>
-          <h3 className="m-0 mt-3 text-xl font-extrabold text-[#17181d]">{job.title}</h3>
+          <h3 className="m-0 mt-3 text-xl font-semibold text-[#17181d]">{job.title}</h3>
           <p className="m-0 mt-1 text-sm text-[#69707e]">{job.suburb}{job.state ? ` · ${job.state}` : ""}</p>
           <div className="mt-5 grid gap-6 md:grid-cols-[1fr_331px]">
             <div className="space-y-5">
-              <section><h3 className="m-0 text-base font-extrabold text-[#17181d]">Support required</h3><p className="m-0 mt-1.5 text-base text-[#69707e]">{job.description || catLabel(job.category)}</p></section>
+              <section><h3 className="m-0 text-base font-semibold text-[#17181d]">Support required</h3><p className="m-0 mt-1.5 text-base text-[#69707e]">{job.description || catLabel(job.category)}</p></section>
               {skills.length > 0 && (
-                <section className="border-t border-slate-100 pt-4"><h3 className="m-0 text-base font-extrabold text-[#17181d]">Essential worker requirements</h3>
+                <section className="border-t border-slate-100 pt-4"><h3 className="m-0 text-base font-semibold text-[#17181d]">Essential worker requirements</h3>
                   <div className="mt-2 flex flex-wrap gap-2">{skills.map((k) => <span key={k} className="rounded-md bg-[#f1f3f7] px-2.5 py-1 text-xs font-bold text-[#66717f]">{k}</span>)}</div></section>
               )}
-              <section className="border-t border-slate-100 pt-4"><h3 className="m-0 text-base font-extrabold text-[#17181d]">Safety and handover</h3><p className="m-0 mt-1.5 text-base text-[#69707e]">{job.riskSafetyNotes || "Review agreed routine and environmental notes."}</p></section>
+              <section className="border-t border-slate-100 pt-4"><h3 className="m-0 text-base font-semibold text-[#17181d]">Safety and handover</h3><p className="m-0 mt-1.5 text-base text-[#69707e]">{job.riskSafetyNotes || "Review agreed routine and environmental notes."}</p></section>
               <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#667085]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                 <span>Exact address, care notes and escalation details remain private{confirmed ? " until confirmation, then shared with the confirmed worker" : ""}.</span>

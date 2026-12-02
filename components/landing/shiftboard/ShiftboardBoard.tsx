@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { ChevronDown, House } from 'lucide-react';
+import { ChevronDown, House, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PUBLIC_SORT_OPTIONS } from '@/lib/constants/job-filters';
 import { useGeolocation } from '@/lib/hooks/useGeolocation';
@@ -73,6 +73,7 @@ export function ShiftboardBoard() {
   const [loading, setLoading] = useState(true);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sideHidden, setSideHidden] = useState(false);
   const geo = useGeolocation();
 
   const patchFilters = useCallback((patch: Partial<ShiftboardFilters>) => {
@@ -105,7 +106,7 @@ export function ShiftboardBoard() {
 
   return (
     <section className="sf-sb">
-      <div className="sf-sb-layout">
+      <div className={`sf-sb-layout${sideHidden ? ' sf-sb-layout--wide' : ''}`}>
         <header className="sf-sb-intro">
           <h1>Live Shiftboard</h1>
           <p>Explore support opportunities by timing, location and the work that suits you.</p>
@@ -115,7 +116,7 @@ export function ShiftboardBoard() {
           <PlatinumBusinesses />
         </div>
 
-        <LiveClock className="sf-sb-clock" />
+        {!sideHidden && <LiveClock className="sf-sb-clock" />}
 
         <FiltersSidebar
           filters={filters}
@@ -129,6 +130,11 @@ export function ShiftboardBoard() {
         />
 
         <div className="sf-sb-main">
+          {sideHidden && (
+            <button type="button" className="sf-sb-outline-btn sf-sb-rail-hide sf-sb-rail-hide--show" onClick={() => setSideHidden(false)} aria-controls="sf-sb-side" aria-expanded="false">
+              <PanelRightOpen aria-hidden="true" /> Show map &amp; saved search
+            </button>
+          )}
           <p className="sf-sb-notice">
             <span className="sf-sb-notice-icon"><House aria-hidden="true" strokeWidth={2} /></span>
             Exact addresses and personal details are shared only after confirmation.
@@ -197,7 +203,10 @@ export function ShiftboardBoard() {
           </ul>
         </div>
 
-        <div className="sf-sb-side">
+        {!sideHidden && <div className="sf-sb-side" id="sf-sb-side">
+          <button type="button" className="sf-sb-outline-btn sf-sb-rail-hide" onClick={() => setSideHidden(true)} aria-controls="sf-sb-side" aria-expanded="true">
+            <PanelRightClose aria-hidden="true" /> Hide
+          </button>
           <div className="sf-sb-card sf-sb-map-card" id="sf-sb-map-card">
             <div className="sf-sb-card-head">
               <h2>Shifts near you</h2>
@@ -214,7 +223,7 @@ export function ShiftboardBoard() {
             />
           </div>
           <SaveSearchCard filters={filters} onApply={setFilters} />
-        </div>
+        </div>}
       </div>
 
       <ShiftboardTabBar

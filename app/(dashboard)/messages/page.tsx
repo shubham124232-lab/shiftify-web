@@ -4,6 +4,8 @@ import { PmMessages } from "@/components/pm/PmMessages";
 import { useEffect, useRef, useState } from "react";
 import { Send, LayoutGrid } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { MESSAGING_ENABLED } from "@/lib/feature-flags";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -181,6 +183,9 @@ function ProviderMessages() {
 
 export default function MessagesPage() {
   const { activeRole, user } = useAuth();
+  const router = useRouter();
+  useEffect(() => { if (!MESSAGING_ENABLED) router.replace("/dashboard"); }, [router]);
+  if (!MESSAGING_ENABLED) return null;
   if (activeRole === "COORDINATOR") return <CoordinatorMessages />;
   // Plan Manager demo split-view messages.
   if (activeRole === "PLAN_MANAGER") return <PmMessages />;

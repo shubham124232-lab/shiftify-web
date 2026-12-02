@@ -46,7 +46,7 @@ export function WorkerNearbyCard() {
         </div>
         <div>
           <span className="text-xs font-bold uppercase tracking-wide text-[#c91355]">{suburb || "Your area"} &amp; surrounds</span>
-          <h3 className="m-0 mt-1 text-lg font-extrabold text-[#17181d]">Explore shifts near you</h3>
+          <h3 className="m-0 mt-1 text-lg font-semibold text-[#17181d]">Explore shifts near you</h3>
           <p className="m-0 mt-1 text-sm text-[#69707e]">Choose your suburb, distance, service and timing to find relevant requests.</p>
           <div className="mt-3 rounded-lg border border-[#e4e6ed] p-3">
             {!job ? <p className="m-0 text-sm text-[#69707e]">{job === undefined ? "Loading…" : "No nearby requests right now."}</p> : (

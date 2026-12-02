@@ -92,12 +92,12 @@ export default function AuthLayout({ children, mode = 'login', variant = 'split'
           <div style={{ position: 'absolute', width: 180, height: 180, background: 'rgba(255,255,255,0.04)', borderRadius: '50%', top: '45%', left: '70%', pointerEvents: 'none' }} />
 
           <div style={{ position: 'relative', zIndex: 1, width: '100%' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 100, padding: '7px 16px', fontSize: 12, fontWeight: 800, letterSpacing: 0.5, textTransform: 'uppercase', color: '#fff', marginBottom: 28 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 100, padding: '7px 16px', fontSize: 12, fontWeight: 600, letterSpacing: 0.5, textTransform: 'uppercase', color: '#fff', marginBottom: 28 }}>
               <span style={{ width: 7, height: 7, background: '#fff', borderRadius: '50%', animation: 'blink 1.5s infinite' }} />
               Independent Support Platform
             </div>
 
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(26px, 2.8vw, 38px)', fontWeight: 800, lineHeight: 1.15, letterSpacing: -1, color: '#fff', marginBottom: 16 }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(26px, 2.8vw, 38px)', fontWeight: 600, lineHeight: 1.15, letterSpacing: -1, color: '#fff', marginBottom: 16 }}>
               Support, <span style={{ color: '#FFCDD2' }}>right where</span> it&apos;s needed
             </h2>
             <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.78)', lineHeight: 1.75, fontWeight: 500, marginBottom: 36, maxWidth: 360 }}>
@@ -123,7 +123,7 @@ export default function AuthLayout({ children, mode = 'login', variant = 'split'
             <div style={{ display: 'flex', gap: 24, padding: '20px 22px', background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 16, marginBottom: 20 }}>
               {stats.map((s) => (
                 <div key={s.lbl} style={{ textAlign: 'center', flex: 1 }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{s.num}</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 600, color: '#fff', lineHeight: 1 }}>{s.num}</div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.60)', fontWeight: 600, marginTop: 4 }}>{s.lbl}</div>
                 </div>
               ))}

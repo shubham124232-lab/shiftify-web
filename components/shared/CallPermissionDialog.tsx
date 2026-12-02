@@ -10,7 +10,7 @@ export function CallPermissionDialog({ phone, onClose }: { phone: string; onClos
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Call permission">
         <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="m-0 text-lg font-extrabold text-[#17181d]">Call permission</h2>
+            <h2 className="m-0 text-lg font-semibold text-[#17181d]">Call permission</h2>
             <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-[#69707e]"><X size={18} /></button>
           </div>
           <p className="pd-info-banner">The initiator has allowed phone sharing after consent.</p>

@@ -5,7 +5,7 @@ import "../../shiftboard.css";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
@@ -61,6 +61,7 @@ export default function LiveDashboardPage() {
   const [sortBy, setSortBy] = useState("urgency");
   const [filters, setFilters] = useState<LiveDashboardFilters>(DEFAULT_LIVE_FILTERS);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [railHidden, setRailHidden] = useState(false);
   const canApply = ["SUPPORT_WORKER", "PROVIDER"].includes(activeRole ?? "");
 
   // Search as you type, without a request per keystroke.
@@ -142,7 +143,7 @@ export default function LiveDashboardPage() {
   return (
     <div className="sf-home sf-sb-app">
       <section className="sf-sb sf-sb--app">
-        <div className="sf-sb-layout">
+        <div className={`sf-sb-layout${railHidden ? " sf-sb-layout--wide" : ""}`}>
           <header className="sf-sb-intro">
             <h1>Live Dashboard</h1>
             <p>Real-time support requests from across the platform. Find the right shift, when it suits you.</p>
@@ -155,6 +156,11 @@ export default function LiveDashboardPage() {
             </div>
 
             <div className="sf-sb-main">
+              {railHidden && (
+                <button type="button" className="sf-sb-outline-btn sf-sb-rail-hide sf-sb-rail-hide--show" onClick={() => setRailHidden(false)} aria-controls="sf-sb-rail" aria-expanded="false">
+                  <PanelRightOpen aria-hidden="true" /> Show filters &amp; map
+                </button>
+              )}
               {upgradeMessage && <div className="sf-sb-banner"><UpgradePrompt message={upgradeMessage} /></div>}
               {error && <p className="sf-sb-error" role="alert">{error}</p>}
 
@@ -247,7 +253,10 @@ export default function LiveDashboardPage() {
           </div>
 
           {/* Right rail: filters (closed until clicked) above the map. */}
-          <div className="sf-sb-rail">
+          {!railHidden && <div className="sf-sb-rail" id="sf-sb-rail">
+            <button type="button" className="sf-sb-outline-btn sf-sb-rail-hide" onClick={() => setRailHidden(true)} aria-controls="sf-sb-rail" aria-expanded="true">
+              <PanelRightClose aria-hidden="true" /> Hide
+            </button>
             <LiveFilterCard filters={filters} onChange={patchFilters} onReset={resetFilters} />
 
             <div className="sf-sb-card sf-sb-map-card" id="sf-sb-map-card">
@@ -259,7 +268,7 @@ export default function LiveDashboardPage() {
               </div>
               <ShiftboardMap jobs={pins} center={mapCenter} hasLocation={false} radiusKm={25} expanded={mapExpanded} />
             </div>
-          </div>
+          </div>}
         </div>
       </section>
     </div>

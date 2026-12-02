@@ -4,9 +4,9 @@
 // Support Worker Connect window. Six steps in the approved demo's popup: Serviceability, Capability and coverage,
 // Commercial and delivery, Provider introduction, Supporting evidence, Review.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { ModalShell, ShiftPassPrompt, stepLabel } from "@/components/jobs/post/shared";
+import { ModalShell, ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { cn } from "@/lib/utils";
 
 interface JobSummary {
@@ -107,6 +107,8 @@ export function ProviderRespondModal({
   // Step 6 — review
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // A ref, not just state: a fast double click lands before React re-renders the disabled button.
+  const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [limitBlocked, setLimitBlocked] = useState(false);
   const [allowance, setAllowance] = useState<{ applies: boolean; remaining: number; limit: number } | null>(null);
@@ -200,7 +202,8 @@ export function ProviderRespondModal({
   }
 
   async function submit() {
-    if (!confirmed) return;
+    if (!confirmed || inFlight.current) return;
+    inFlight.current = true;
     setSubmitting(true);
     setError(null);
     setLimitBlocked(false);
@@ -242,7 +245,8 @@ export function ProviderRespondModal({
     } catch (err: unknown) {
       if (err instanceof ApiError && err.code === "SUBSCRIPTION_LIMIT") setLimitBlocked(true);
       else setError((err as { message?: string })?.message ?? "Could not submit your response.");
-    } finally {
+      // Only a failed attempt unlocks the form; on success the popup closes, so it stays locked until then.
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -292,11 +296,11 @@ export function ProviderRespondModal({
   const lastStep = STEPS.length - 1;
 
   return (
-    <ModalShell title="Respond as Provider" onClose={onClose}>
-      <ol className="pd-steps">
-        {STEPS.map((s, i) => <li key={s} className={cn("pd-step", step === i && "active", step > i && "done")}>{i + 1}. {stepLabel(s)}</li>)}
+    <ModalShell title="Respond as Provider" onClose={() => { if (!inFlight.current) onClose(); }}>
+      <ol className="pd-steps pd-steps-dots">
+        {STEPS.map((s, i) => <li key={s} className={cn("pd-step", step === i && "active", step > i && "done")} title={s} aria-label={`Step ${i + 1}: ${s}`} aria-current={step === i ? "step" : undefined}>{i + 1}</li>)}
       </ol>
-      <div className="pd-modal-body">
+      <div className="pd-modal-body" aria-busy={submitting} style={submitting ? { opacity: 0.55, filter: "blur(1px)", pointerEvents: "none" } : undefined}>
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
         {draftSaved && !error && <div className="pd-notice mb-4">Draft saved on this device. It reopens here the next time you respond to this request.</div>}
         {limitBlocked && <ShiftPassPrompt onPurchased={() => { setLimitBlocked(false); void submit(); }} onDismiss={() => setLimitBlocked(false)} />}
@@ -379,7 +383,7 @@ export function ProviderRespondModal({
             </div>
             {reviewSections.map(([heading, rows]) => (
               <div key={heading} className="mb-6">
-                <h3 className="m-0 mb-2 text-base font-extrabold text-slate-900">{heading}</h3>
+                <h3 className="m-0 mb-2 text-base font-semibold text-slate-900">{heading}</h3>
                 {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="pd-review-row"><span>{k}</span><span>{v}</span></div>)}
               </div>
             ))}
@@ -400,8 +404,8 @@ export function ProviderRespondModal({
 
       <div className="pd-modal-foot">
         <div className="pd-buttons">
-          <button type="button" className="pd-btn pd-btn-sm" onClick={saveDraft}>Save draft</button>
-          {step > 0 && <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setError(null); setStep(s => s - 1); }}>Back</button>}
+          <button type="button" className="pd-btn pd-btn-sm" onClick={saveDraft} disabled={submitting}>Save draft</button>
+          {step > 0 && <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setError(null); setStep(s => s - 1); }} disabled={submitting}>Back</button>}
         </div>
         <div className="pd-buttons">
           <span className="pd-muted text-xs">{step + 1} of {STEPS.length}</span>

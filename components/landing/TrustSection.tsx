@@ -53,7 +53,7 @@ export default function TrustSection() {
                       <i className={`bi ${item.icon}`} />
                     </div>
                     <div>
-                      <h3 style={{ fontSize: 15, fontWeight: 800, marginBottom: 5, color: 'var(--clr-text)' }}>{item.title}</h3>
+                      <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 5, color: 'var(--clr-text)' }}>{item.title}</h3>
                       <p style={{ fontSize: 13, color: 'var(--clr-muted)', margin: 0, lineHeight: 1.6 }}>{item.desc}</p>
                     </div>
                   </div>

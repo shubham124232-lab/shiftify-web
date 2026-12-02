@@ -72,7 +72,7 @@ export default function SetupPlanPage() {
           <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--clr-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <i className="bi bi-heart-pulse-fill" style={{ color: '#fff', fontSize: 16 }} />
           </div>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: 'var(--clr-primary)', letterSpacing: -0.5 }}>Shiftify</span>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: 'var(--clr-primary)', letterSpacing: -0.5 }}>Shiftify</span>
         </Link>
 
         {/* Steps */}
@@ -105,7 +105,7 @@ export default function SetupPlanPage() {
       {/* Body */}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '48px 20px' }}>
 
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(24px, 4vw, 34px)', fontWeight: 800, color: 'var(--clr-text)', letterSpacing: -0.5, textAlign: 'center', marginBottom: 8 }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(24px, 4vw, 34px)', fontWeight: 600, color: 'var(--clr-text)', letterSpacing: -0.5, textAlign: 'center', marginBottom: 8 }}>
           Choose your plan
         </h1>
         <p style={{ fontSize: 14, color: 'var(--clr-muted)', textAlign: 'center', marginBottom: 40 }}>
@@ -142,7 +142,7 @@ export default function SetupPlanPage() {
                     style={{ position: 'relative', padding: 28, cursor: 'pointer', border: selected ? '2px solid var(--clr-primary)' : plan.popular ? '2px solid var(--clr-primary)' : undefined, overflow: 'hidden' }}
                   >
                     {plan.popular && !selected && (
-                      <div style={{ position: 'absolute', top: 14, right: 14, background: 'var(--clr-primary)', color: '#fff', fontSize: 10, fontWeight: 800, borderRadius: 100, padding: '3px 10px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                      <div style={{ position: 'absolute', top: 14, right: 14, background: 'var(--clr-primary)', color: '#fff', fontSize: 10, fontWeight: 600, borderRadius: 100, padding: '3px 10px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                         Most Popular
                       </div>
                     )}
@@ -154,7 +154,7 @@ export default function SetupPlanPage() {
 
                     <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--clr-text)', marginBottom: 6 }}>{plan.label}</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 20 }}>
-                      <span style={{ fontFamily: 'var(--font-display)', fontSize: 36, fontWeight: 800, color: selected || plan.popular ? 'var(--clr-primary)' : 'var(--clr-text)' }}>
+                      <span style={{ fontFamily: 'var(--font-display)', fontSize: 36, fontWeight: 600, color: selected || plan.popular ? 'var(--clr-primary)' : 'var(--clr-text)' }}>
                         ${plan.price.toFixed(2)}
                       </span>
                       <span style={{ fontSize: 13, color: 'var(--clr-muted)' }}>{plan.period}</span>
@@ -197,7 +197,7 @@ export default function SetupPlanPage() {
                             <div style={{ fontSize: 12, color: 'var(--clr-muted)', marginTop: 2 }}>{addOn.features.join(' · ')}</div>
                           )}
                         </div>
-                        <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 800, color: 'var(--clr-primary)', flexShrink: 0 }}>
+                        <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600, color: 'var(--clr-primary)', flexShrink: 0 }}>
                           +${addOn.price.toFixed(2)}{addOn.period}
                         </div>
                       </label>

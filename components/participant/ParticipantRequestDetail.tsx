@@ -15,6 +15,7 @@ import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { shiftText } from "@/lib/schedule";
 import { undoable } from "@/lib/undoable";
 import { HandoffActions } from "@/components/pm/HandoffActions";
+import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
@@ -28,7 +29,7 @@ interface Job {
 interface Application {
   id: string; applicantUserId: string; status: string; applicantRole?: string; introduction?: string | null; proposedRate?: number | string | null;
   applicationData?: Record<string, unknown> | null;
-  applicant: { id: string; name: string; providerProfile?: { businessName?: string | null } | null };
+  applicant: { id: string; name: string; providerProfile?: { businessName?: string | null } | null; documents?: unknown[] };
 }
 interface Message { id: string; senderId: string; senderName: string; body: string; createdAt: string }
 interface ActivityEvent { type: string; at: string; name: string | null }
@@ -220,6 +221,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
                     <Row k="Proposed arrival" v={str(a.applicationData?.earliestArrivalAt) ? date(str(a.applicationData?.earliestArrivalAt)) : date(job.scheduledStartAt)} />
                     <Row k="Proposed rate" v={a.proposedRate ? `${money(a.proposedRate)}/hr` : job.budgetPerHour ? `${money(job.budgetPerHour)}/hr` : "—"} />
                     <p className="m-0 mt-2 text-xs text-[#69707e]">{str(a.applicationData?.terms) || "Discuss agreed prerequisites before confirmation."}</p>
+                    {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
                     {stage === "Responses received" && (
                       <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy}
                         onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), isProvider ? "Offer sent to the Provider." : "Offer sent to the support worker.")}>

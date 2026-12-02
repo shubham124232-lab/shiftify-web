@@ -76,7 +76,7 @@ export default function HeroSection() {
                 24/7
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--td-pink)', background: 'color-mix(in srgb, var(--td-pink) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--td-pink) 25%, transparent)', padding: '6px 14px', borderRadius: 100 }}>
-                <span style={{ fontSize: 18, fontWeight: 800 }}>0%</span>
+                <span style={{ fontSize: 18, fontWeight: 600 }}>0%</span>
                 Platform Commission
               </span>
             </div>

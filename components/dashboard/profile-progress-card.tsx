@@ -17,7 +17,7 @@ export function ProfileProgressCard() {
       <CardContent className="pt-5">
         <h3 className="text-base font-bold text-slate-900">Complete your profile</h3>
         <p className="mt-1 text-sm text-slate-500">Optional · Add details once and save time later</p>
-        <p className="mt-4 text-2xl font-extrabold text-slate-900">{pct}% complete</p>
+        <p className="mt-4 text-2xl font-semibold text-slate-900">{pct}% complete</p>
         <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
           <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
         </div>

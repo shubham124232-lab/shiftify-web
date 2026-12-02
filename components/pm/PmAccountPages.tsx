@@ -73,7 +73,7 @@ export function PmOrganisationProfile() {
       </div>
       {dialog === "preview" && (
         <PmModal title="Public Plan Manager profile" onClose={() => setDialog(null)} footer={null}>
-          <h2 className="m-0 text-lg font-extrabold text-[#17181d]">{f.organisation || "Organisation"}</h2>
+          <h2 className="m-0 text-lg font-semibold text-[#17181d]">{f.organisation || "Organisation"}</h2>
           <p className="m-0 mt-2 text-sm text-[#17181d]">{f.intro}</p>
           <p className="m-0 mt-2 text-xs text-[#69707e]">{[f.suburb, f.languages].filter(Boolean).join(" · ")}</p>
           {f.newParticipants && <span className="pd-badge pd-badge-green mt-2 inline-block">Accepting participant enquiries</span>}

@@ -36,7 +36,7 @@ function useWorkerProfile() {
 function BasicGate({ what }: { what: string }) {
   return (
     <section className="pd-panel pd-panel-pad">
-      <h2 className="m-0 text-base font-extrabold">Included in Basic</h2>
+      <h2 className="m-0 text-base font-semibold">Included in Basic</h2>
       <p className="m-0 mt-1 text-sm text-[#555a68]">{what} is included in Basic with no separate add-on.</p>
       <Link href="/subscription" className="pd-btn pd-btn-primary mt-3">View membership</Link>
     </section>
@@ -68,7 +68,7 @@ export function WorkerScheduleList() {
       <div className="ws-page">
         {msg && <p className={`mb-4 rounded-md border px-4 py-3 text-sm ${msg.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>{msg.text}</p>}
         <section className="pd-panel pd-panel-pad">
-          <h2 className="m-0 mb-2 text-base font-extrabold">Available Now</h2>
+          <h2 className="m-0 mb-2 text-base font-semibold">Available Now</h2>
           <span className={`pd-badge ${now ? "pd-badge-green" : ""}`}>{now ? `On until ${until(p?.availableNowUntil)}` : "Off"}</span>
           <p className="m-0 mt-2 text-sm text-[#69707e]">Immediate availability expires at the chosen time.</p>
           <Link href="/worker/available-now" className="pd-btn pd-btn-sm mt-3">Manage</Link>
@@ -215,7 +215,7 @@ export function WorkerAvailableNow() {
       <div className="ws-page">
         {msg && <p className={`mb-4 rounded-md border px-4 py-3 text-sm ${msg.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>{msg.text}</p>}
         {!loading && !basic ? (
-          <section className="pd-panel pd-panel-pad"><h2 className="m-0 text-base font-extrabold">Included with Shiftify Basic</h2>
+          <section className="pd-panel pd-panel-pad"><h2 className="m-0 text-base font-semibold">Included with Shiftify Basic</h2>
             <p className="m-0 mt-1 text-sm text-[#555a68]">Available Now lets eligible users know you can work immediately. It is included in Basic, with no separate fee or paid ranking.</p>
             <Link href="/subscription" className="pd-btn pd-btn-primary mt-3">View Basic membership</Link></section>
         ) : (

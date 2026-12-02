@@ -60,8 +60,8 @@ export function PmMembership() {
         {!loaded ? <div className="pd-quiet-empty">Loading…</div> : <div className="mb-5 grid gap-4 lg:grid-cols-2">
           <section className="rounded-xl border border-[#c91355] bg-white p-5">
             <span className="text-xs font-bold uppercase tracking-wide text-[#c91355]">Plan Manager membership</span>
-            <h2 className="m-0 mt-1 text-lg font-extrabold text-[#17181d]">Basic</h2>
-            <div className="mt-1 text-2xl font-extrabold text-[#17181d]">${price}<small className="text-sm font-normal text-[#69707e]"> / month incl. GST</small></div>
+            <h2 className="m-0 mt-1 text-lg font-semibold text-[#17181d]">Basic</h2>
+            <div className="mt-1 text-2xl font-semibold text-[#17181d]">${price}<small className="text-sm font-normal text-[#69707e]"> / month incl. GST</small></div>
             <ul className="my-3 space-y-1 pl-5 text-sm text-[#555a68]">
               {["Unlimited genuine participant and professional connections", "Authorised participant cases and referral sourcing", "Provider network, responses and messaging", "Relevant shared activity from connected users", "Agreement and billing-contact readiness"].map((i) => <li key={i}>{i}</li>)}
             </ul>

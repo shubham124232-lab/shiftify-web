@@ -295,7 +295,7 @@ export default function PostReferralPage() {
           </nav>
 
           <section className="pd-panel pd-panel-pad">
-            <div className="mb-4 flex items-center justify-between"><h2 className="m-0 text-lg font-extrabold text-[#17181d]">{step + 1}. {STEPS[step]}</h2><small className="text-[#69707e]">{step + 1} / 4</small></div>
+            <div className="mb-4 flex items-center justify-between"><h2 className="m-0 text-lg font-semibold text-[#17181d]">{step + 1}. {STEPS[step]}</h2><small className="text-[#69707e]">{step + 1} / 4</small></div>
 
             {step === 0 && (cases === null ? <p className="text-sm text-[#69707e]">Loading cases…</p> : eligible.length === 0 ? (
               <div className="pd-empty"><h3>No case with sourcing authority</h3><p>A participant must approve the Source permission before you can post a referral for them.</p><Link href="/pm/cases" className="pd-btn pd-btn-primary">Add participant</Link></div>

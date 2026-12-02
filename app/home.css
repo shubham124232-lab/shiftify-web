@@ -71,7 +71,7 @@
 .sf-eyebrow {
   display: block;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 2.4px;
   text-transform: uppercase;
   color: var(--sf-muted);
@@ -461,7 +461,7 @@
   align-items: center;
   gap: 9px;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 2.2px;
   text-transform: uppercase;
   color: rgba(255,255,255,.9);
@@ -485,7 +485,7 @@
 .sf-hero-title {
   font-family: var(--font-display);
   font-size: clamp(38px, 5.2vw, 62px);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.04;
   letter-spacing: -2.4px;
   margin: 0 0 20px;
@@ -547,7 +547,7 @@
 }
 .sf-board-region {
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.8px;
   color: var(--sf-muted);
   border: 1px solid var(--sf-line);
@@ -560,7 +560,7 @@
   align-items: center;
   gap: 7px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: var(--sf-muted);
@@ -695,7 +695,7 @@
   gap: 6px;
   color: var(--row-accent);
   font-size: 9.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: .5px;
   line-height: 1.15;
   text-transform: uppercase;
@@ -1043,7 +1043,7 @@
   margin-bottom: 14px;
   font-family: var(--font-display);
   font-size: 62px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: .78;
   color: color-mix(in srgb, var(--sf-pink) 85%, transparent);
   pointer-events: none;
@@ -1079,7 +1079,7 @@
   background: color-mix(in srgb, var(--sf-pink) 10%, var(--sf-white));
   color: var(--sf-pink);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.6px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -1108,7 +1108,7 @@
 .sf-story-who {
   margin: 0;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--sf-muted);
@@ -1221,7 +1221,7 @@
   position: absolute;
   top: 24px; right: 30px;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.2px;
   text-transform: uppercase;
   color: #fff;
@@ -1248,7 +1248,7 @@
 }
 .sf-plan-price {
   font-family: var(--font-display);
-  font-size: 42px; font-weight: 800; letter-spacing: -1.6px; line-height: 1.05;
+  font-size: 42px; font-weight: 600; letter-spacing: -1.6px; line-height: 1.05;
   color: var(--sf-ink); margin: 0;
 }
 .sf-plan-price small { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--sf-muted); margin-left: 3px; }
@@ -1417,7 +1417,7 @@
   align-items: center;
   gap: 9px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 2.6px;
   text-transform: uppercase;
   color: var(--sf-live);
@@ -1629,7 +1629,7 @@
 .sf-footer-brand img { height: 60px; width: auto; display: block; }
 .sf-footer-tag { font-size: 14.5px; line-height: 1.6; margin: 0 0 18px; }
 .sf-footer h4 {
-  font-size: 17.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase;
+  font-size: 17.5px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase;
   color: #fff; margin: 0 0 16px;
 }
 .sf-home .sf-footer a { display: block; font-size: 15px; color: rgba(255,255,255,.66); padding: 7px 0; transition: color .2s ease; }
@@ -2218,7 +2218,7 @@
 .sf-cmp tbody th {
   padding: 22px 20px;
   font-size: 11.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.6px;
   text-transform: uppercase;
   color: var(--sf-muted);
@@ -2242,7 +2242,7 @@
 .sf-cmp-start { font-weight: 700; }
 .sf-cmp-dash { color: color-mix(in srgb, var(--sf-pink) 55%, var(--sf-white)); font-weight: 700; }
 .sf-cmp-price { display: block; }
-.sf-cmp-price strong { font-size: 16px; font-weight: 800; color: var(--sf-heading); }
+.sf-cmp-price strong { font-size: 16px; font-weight: 600; color: var(--sf-heading); }
 .sf-cmp-price strong.is-pass { color: var(--sf-pink); }
 .sf-cmp-price em { font-style: normal; font-size: 13px; color: var(--sf-muted); }
 .sf-cmp-price small { display: block; margin-top: 2px; font-size: 12px; color: var(--sf-muted); line-height: 1.4; }
@@ -2250,7 +2250,7 @@
   display: block;
   margin: 8px 0;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--sf-pink) 60%, var(--sf-white));
@@ -2279,7 +2279,7 @@
   color: var(--sf-pink);
   font-family: var(--font-body);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.2px;
   text-transform: uppercase;
 }
@@ -2319,7 +2319,7 @@
   margin: -6px 0 12px;
   font-family: var(--font-display);
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--sf-pink);
 }
 .sf-mkt-body { margin: 0; font-size: 14px; line-height: 1.6; color: var(--sf-soft); }
@@ -2333,7 +2333,7 @@
 }
 .sf-mkt-row + .sf-mkt-row { border-top: 1px dashed var(--sf-line-soft); }
 .sf-mkt-row dt { display: flex; align-items: center; gap: 8px; color: var(--sf-soft); }
-.sf-mkt-row dd { margin: 0; font-weight: 800; color: var(--sf-heading); white-space: nowrap; }
+.sf-mkt-row dd { margin: 0; font-weight: 600; color: var(--sf-heading); white-space: nowrap; }
 /* Featured Shift rows get their lane dot. */
 .sf-mkt-row[class*='is-'] dt::before {
   content: '';
@@ -2445,7 +2445,7 @@
   display: inline-block;
   margin-right: 10px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.4px;
   color: var(--sf-line);
   vertical-align: 1px;
@@ -2459,7 +2459,7 @@
   border: 1px solid var(--sf-line-soft);
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.3px;
   text-transform: uppercase;
   color: var(--sf-muted);
@@ -2519,7 +2519,7 @@
   background: color-mix(in srgb, var(--sf-pink) 30%, var(--sf-ink));
   font-family: var(--font-body, inherit);
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: #fff;
@@ -2786,7 +2786,7 @@
   display: block;
   margin-bottom: 8px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 2px;
   text-transform: uppercase;
   color: rgba(255, 255, 255, .6);
@@ -2951,7 +2951,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--sf-pink) 10%, var(--sf-white));
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--sf-pink);
@@ -3115,7 +3115,7 @@
   background: var(--sf-pink);
   color: #fff;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.1px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -3137,7 +3137,7 @@
   color: var(--sf-muted);
   min-width: 0;
 }
-.sf-lb-meta b { font-weight: 800; color: var(--sf-heading); }
+.sf-lb-meta b { font-weight: 600; color: var(--sf-heading); }
 .sf-lb-meta em { font-style: normal; color: var(--sf-line); }
 
 .sf-lb-title {
@@ -3200,7 +3200,7 @@
   gap: 12px;
   margin: 16px 0 10px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.6px;
   text-transform: uppercase;
   color: var(--sf-muted);
@@ -3257,7 +3257,7 @@
   display: block;
   margin-bottom: 6px;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 2.2px;
   text-transform: uppercase;
   color: var(--sf-muted);
@@ -3327,7 +3327,7 @@
 
 .sf-ft-heading {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.8px;
   text-transform: uppercase;
   color: var(--sf-heading);
@@ -3446,7 +3446,7 @@
   color: rgba(255, 255, 255, .9);
 }
 .sf-ticker-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.sf-ticker-item b { font-weight: 800; }
+.sf-ticker-item b { font-weight: 600; }
 .sf-ticker-item em { font-style: normal; color: rgba(255, 255, 255, .35); }
 
 @media (prefers-reduced-motion: reduce) {

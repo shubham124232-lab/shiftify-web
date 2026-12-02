@@ -350,7 +350,7 @@ export default function FindDirectlyPage() {
       {inviteMode && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setInviteMode(null)}>
           <div className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-extrabold text-[#17181d]">How would you like to connect with {inviteMode.result.user.name}?</h3>
+            <h3 className="text-base font-semibold text-[#17181d]">How would you like to connect with {inviteMode.result.user.name}?</h3>
             {actionMessage && <p className="mt-2 text-sm text-emerald-700">{actionMessage}</p>}
             <div className="mt-4 space-y-4">
               <div>
@@ -392,7 +392,7 @@ export default function FindDirectlyPage() {
       {messageMode && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setMessageMode(null)}>
           <div className="w-full max-w-md rounded-xl border border-[#e4e6ed] bg-white p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-extrabold text-[#17181d]">
+            <h3 className="text-base font-semibold text-[#17181d]">
               Message {messageMode.result.kind === "PROVIDER" ? (messageMode.result.businessName ?? messageMode.result.user.name) : messageMode.result.user.name}
             </h3>
             <p className="mb-3 mt-1 text-xs text-slate-500">A one-off note before any request connects you — they&apos;ll see it in their messages.</p>

@@ -121,7 +121,7 @@ export function OrganisationProfile() {
           </div>
           <div className="pd-detail-block"><h3>Coverage</h3><p>{(p.serviceAreas ?? []).join(" · ") || "Not set"}</p></div>
           <div className="pd-detail-block"><h3>Languages and communication</h3><p>{(p.languages ?? []).join(", ") || "Not set"}</p></div>
-          <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800 }}>Funding accepted</h3>
+          <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>Funding accepted</h3>
           <p className="pd-card-body" style={{ margin: "0 0 24px" }}>{(p.fundingAccepted ?? []).join(", ") || "Not set"}</p>
           <button type="button" className="pd-btn pd-btn-primary" onClick={() => setDialog("public")}>Preview public profile</button>
         </section>
@@ -308,7 +308,7 @@ function PublicPreview({ p, name, badge, onClose }: { p: Profile; name: string; 
           <div><p className="m-0 text-xl font-bold text-slate-900">{name}</p>{badge && <p className="m-0 text-sm text-slate-500">{badge}</p>}</div>
         </div>
         <p className="m-0 text-base text-slate-600">{p.businessDescription}</p>
-        <h3 className="m-0 text-base font-extrabold text-slate-900">Services and areas</h3>
+        <h3 className="m-0 text-base font-semibold text-slate-900">Services and areas</h3>
         <p className="m-0 text-base text-slate-600">{(p.coreServices ?? []).map(svcLabel).join(", ")}<br />{(p.serviceAreas ?? []).join(" · ")}</p>
         {p.displayPublicPhone && p.primaryContactPhone && <p className="m-0 text-sm text-slate-600">Phone: {p.primaryContactPhone}</p>}
         <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#667085]">No private ABN evidence, staff files, Participant information or exact assignment addresses are included in this public preview.</p>

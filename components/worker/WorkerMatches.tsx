@@ -78,10 +78,10 @@ export function WorkerMatches() {
             return (
               <article key={j.id} className="rounded-xl border border-[#e4e6ed] bg-white p-4">
                 <TierBadge urgency={j.urgency} />
-                <h2 className="m-0 mt-2 text-base font-extrabold text-[#17181d]">{label(j.category)}</h2>
+                <h2 className="m-0 mt-2 text-base font-semibold text-[#17181d]">{label(j.category)}</h2>
                 <p className="m-0 text-sm text-[#555a68]">{j.suburb} · {when(j)}</p>
                 <p className="m-0 text-sm text-[#555a68]">{j.estimatedHours ? `${Number(j.estimatedHours)} hours · ` : ""}{j.isRecurring ? "Recurring" : "One-time"}{j.postedByRoleLabel ? ` · ${j.postedByRoleLabel}` : ""}</p>
-                <p className="m-0 mt-2 text-lg font-extrabold text-[#17181d]">{j.budgetPerHour ? `$${Number(j.budgetPerHour)}` : "Rate to discuss"}{j.budgetPerHour && <small className="text-xs font-normal text-[#69707e]"> / hour · posted rate</small>}</p>
+                <p className="m-0 mt-2 text-lg font-semibold text-[#17181d]">{j.budgetPerHour ? `$${Number(j.budgetPerHour)}` : "Rate to discuss"}{j.budgetPerHour && <small className="text-xs font-normal text-[#69707e]"> / hour · posted rate</small>}</p>
                 {reqs.length > 0 && <p className="m-0 mt-1 text-sm text-[#555a68]">{reqs.join("; ")}</p>}
                 <details className="mt-2"><summary className="cursor-pointer text-xs text-[#69707e]">Profile match details</summary>
                   <p className="m-0 mt-1 text-xs text-[#555a68]">{met.length ? `Matches: ${met.join(", ")}.` : "Service not yet listed in your profile."} Essential checks and current evidence must still be reviewed.</p></details>

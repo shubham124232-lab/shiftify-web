@@ -207,7 +207,7 @@ export default function ProviderShiftBlastPage() {
             {step === 2 && (
               <div className="space-y-4">
                 <div>
-                  <strong className="block text-base font-extrabold">{chosen.title}</strong>
+                  <strong className="block text-base font-semibold">{chosen.title}</strong>
                   <p className="m-0 text-base">{chosen.suburb} · {fmtDay(chosen.scheduledStartAt)} · {fmtTime(chosen.scheduledStartAt)}</p>
                 </div>
                 <label className="block text-sm font-semibold">Matching radius
@@ -256,7 +256,7 @@ export default function ProviderShiftBlastPage() {
             )}
             {step === 4 && (
               <div className="space-y-4">
-                <div><strong className="block text-base font-extrabold">{chosen.title}</strong></div>
+                <div><strong className="block text-base font-semibold">{chosen.title}</strong></div>
                 <div>
                   <div className="pd-review-row"><span>Selected audience</span><b>{picked.length} eligible Support Workers</b></div>
                   <div className="pd-review-row"><span>Area</span><b>{chosen.suburb} · within {radius} km</b></div>

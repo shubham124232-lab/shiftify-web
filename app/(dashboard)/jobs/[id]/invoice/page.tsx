@@ -139,7 +139,7 @@ export default function CreateInvoicePage() {
             <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--td-grey)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", fontSize: 28 }}>
               ✅
             </div>
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--td-ink-800)", marginBottom: 8 }}>Invoice sent successfully</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 600, color: "var(--td-ink-800)", marginBottom: 8 }}>Invoice sent successfully</h2>
             <p style={{ fontSize: 14, color: "var(--td-muted-dark)", marginBottom: 28, lineHeight: 1.6 }}>
               The plan manager has been notified and will see the full job details, who performed the work, and the time taken.
             </p>

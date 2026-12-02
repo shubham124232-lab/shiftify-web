@@ -23,7 +23,7 @@ export default function FinalCTASection() {
               Available 24/7 — Emergency Team On Standby
             </div>
 
-            <h2 id="cta-heading" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(32px, 5vw, 56px)', fontWeight: 800, lineHeight: 1.1, marginBottom: 20, letterSpacing: -1.5 }}>
+            <h2 id="cta-heading" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(32px, 5vw, 56px)', fontWeight: 600, lineHeight: 1.1, marginBottom: 20, letterSpacing: -1.5 }}>
               Support When Every<br />Minute Matters
             </h2>
 
@@ -36,7 +36,7 @@ export default function FinalCTASection() {
               <a
                 href="#emergency-form"
                 className="btn-emergency"
-                style={{ borderRadius: 14, padding: '16px 32px', fontSize: 17, fontWeight: 800, border: '2px solid color-mix(in srgb, var(--td-white) 25%, transparent)' }}
+                style={{ borderRadius: 14, padding: '16px 32px', fontSize: 17, fontWeight: 600, border: '2px solid color-mix(in srgb, var(--td-white) 25%, transparent)' }}
                 aria-label="Get Emergency Support — immediate response"
               >
                 <span style={{ width: 10, height: 10, background: 'var(--td-white)', borderRadius: '50%', animation: 'blink 1s infinite', flexShrink: 0 }} aria-hidden="true" />

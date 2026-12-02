@@ -308,7 +308,7 @@ export function CoordinatorPostWizard() {
   const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const Section = ({ title: t, children }: { title: string; children: ReactNode }) => (
     <section className="space-y-5 border-t border-[#e4e6ed] pt-6 first:border-0 first:pt-0">
-      <h3 className="m-0 text-[15px] font-extrabold text-[#17181d]">{t}</h3>
+      <h3 className="m-0 text-[15px] font-semibold text-[#17181d]">{t}</h3>
       {children}
     </section>
   );
@@ -516,7 +516,7 @@ export function CoordinatorPostWizard() {
                 <p className="m-0 text-xs text-[#69707e]">Full names, exact addresses, contact details, clinical plans, funding identifiers and internal notes are not published. Detailed instructions are shared privately after authority and professional eligibility checks.</p>
                 <div className={`rounded-lg border ${BORDER} p-4`}>
                   <p className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#69707e]">Public board preview</p>
-                  <p className="mt-2 text-sm font-extrabold text-[#17181d]">{title || "Request title"}</p>
+                  <p className="mt-2 text-sm font-semibold text-[#17181d]">{title || "Request title"}</p>
                   <p className="mt-1 text-xs text-slate-500">{identity === "ANONYMOUS" ? "Participant" : shortName(participantName)} · {suburb || "Suburb"} · {TIER_LABEL[tier]}</p>
                   <p className="mt-1 text-xs text-slate-500">{serviceLabel}{tasks.length ? ` · ${tasks.join(", ")}` : ""}</p>
                   <p className="mt-2 text-xs text-slate-500">Essential support requirements shared on review.</p>

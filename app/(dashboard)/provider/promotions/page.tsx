@@ -81,7 +81,7 @@ export default function ProviderPromotionsPage() {
           </article>
         </div>
 
-        <h2 style={{ margin: "24px 0 13px", fontSize: 20, fontWeight: 800 }}>Campaigns and Featured Shifts</h2>
+        <h2 style={{ margin: "24px 0 13px", fontSize: 20, fontWeight: 600 }}>Campaigns and Featured Shifts</h2>
         <section className="pd-panel">
           <div className="pd-panel-head"><h2>Current activity</h2></div>
           {!data ? (

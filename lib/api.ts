@@ -254,6 +254,56 @@ type Envelope<T> = { data: T };
 // data. Any write clears the table so a refetch after a change is never answered by a request that started before it.
 const inFlightGets = new Map<string, Promise<unknown>>();
 
+// Double-click guard for every button in every role: an identical write (same method, URL, JSON body and user) that is still in
+// flight is not sent again. The second caller waits for, and gets, the first call's result. Uploads (FormData/Blob) and calls with
+// custom options are never shared, and once the call settles the next identical write goes through normally.
+const inFlightWrites = new Map<string, Promise<unknown>>();
+
+// Global busy lock: while any user-triggered write is running, <body data-writing> is set (after a short delay so quick calls do
+// not flicker) and globals.css dims and disables the buttons in the page and in dialogs. Background calls are excluded.
+let activeWrites = 0;
+let writingTimer: ReturnType<typeof setTimeout> | undefined;
+const BACKGROUND_WRITE = /\/(read|read-all|heartbeat|seen|presence)\/?(\?|$)/;
+function trackWrite(url: string): () => void {
+  if (typeof document === 'undefined' || BACKGROUND_WRITE.test(url)) return () => {};
+  activeWrites += 1;
+  if (activeWrites === 1) writingTimer = setTimeout(() => { document.body.dataset.writing = '1'; }, 120);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    activeWrites -= 1;
+    if (activeWrites <= 0) {
+      activeWrites = 0;
+      clearTimeout(writingTimer);
+      delete document.body.dataset.writing;
+    }
+  };
+}
+
+function write<T>(method: 'post' | 'patch' | 'put' | 'delete', url: string, body?: unknown, config?: AxiosRequestConfig): Promise<T> {
+  inFlightGets.clear();
+  const send = () => {
+    const release = trackWrite(url);
+    const p = (method === 'delete'
+      ? http.delete<Envelope<T>>(url, config)
+      : http[method]<Envelope<T>>(url, body, config)).then((r) => r.data.data);
+    p.then(release, release);
+    return p;
+  };
+  const plainBody = body === undefined || body === null || (typeof body === 'object' && Object.getPrototypeOf(body) === Object.prototype) || Array.isArray(body);
+  if (!plainBody || (config && Object.keys(config).length > 0)) return send();
+  const key = `${method}|${getApiToken() ?? ''}|${url}|${body === undefined ? '' : JSON.stringify(body)}`;
+  let shared = inFlightWrites.get(key) as Promise<T> | undefined;
+  if (!shared) {
+    shared = send();
+    inFlightWrites.set(key, shared);
+    const clear = () => { if (inFlightWrites.get(key) === shared) inFlightWrites.delete(key); };
+    shared.then(clear, clear);
+  }
+  return shared.then((d) => (d !== null && typeof d === 'object' ? structuredClone(d) : d));
+}
+
 export const api = {
   get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     // Only plain GETs (optional params) are shared; anything with a signal, headers or other options goes straight through.
@@ -270,25 +320,20 @@ export const api = {
     return shared.then((d) => (d !== null && typeof d === "object" ? structuredClone(d) : d));
   },
   post<T>(url: string, body?: unknown, config?: AxiosRequestConfig) {
-    inFlightGets.clear();
-    return http.post<Envelope<T>>(url, body, config).then((r) => r.data.data);
+    return write<T>('post', url, body, config);
   },
   patch<T>(url: string, body?: unknown, config?: AxiosRequestConfig) {
-    inFlightGets.clear();
-    return http.patch<Envelope<T>>(url, body, config).then((r) => r.data.data);
+    return write<T>('patch', url, body, config);
   },
   delete<T>(url: string, config?: AxiosRequestConfig) {
-    inFlightGets.clear();
-    return http.delete<Envelope<T>>(url, config).then((r) => r.data.data);
+    return write<T>('delete', url, undefined, config);
   },
   /** alias — some agent-written pages use api.del */
   del<T>(url: string, config?: AxiosRequestConfig) {
-    inFlightGets.clear();
-    return http.delete<Envelope<T>>(url, config).then((r) => r.data.data);
+    return write<T>('delete', url, undefined, config);
   },
   /** alias — some agent-written pages use api.put */
   put<T>(url: string, body?: unknown, config?: AxiosRequestConfig) {
-    inFlightGets.clear();
-    return http.put<Envelope<T>>(url, body, config).then((r) => r.data.data);
+    return write<T>('put', url, body, config);
   },
 };

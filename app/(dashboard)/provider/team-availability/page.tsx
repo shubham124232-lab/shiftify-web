@@ -206,7 +206,7 @@ export default function ProviderTeamAvailabilityPage() {
                 </div>
               </div>
               {profile.skills && profile.skills.length > 0 && (
-                <section><h3 className="m-0 text-base font-extrabold text-slate-900">Capabilities</h3>
+                <section><h3 className="m-0 text-base font-semibold text-slate-900">Capabilities</h3>
                   <div className="pd-tags mt-2">{profile.skills.map((k) => <span key={k} className="pd-badge">{k}</span>)}</div></section>
               )}
               <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-slate-100 pt-4 text-sm">

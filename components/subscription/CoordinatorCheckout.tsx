@@ -66,7 +66,7 @@ export function CoordinatorCheckout({ plan, label, onClose, onDone }: { plan: Pl
         <p className="m-0 font-semibold text-slate-900">{label} · {annual ? "annual" : "monthly"}{isAddOn ? " · requires active Pro" : ""}</p>
         <div className="rounded-xl border border-slate-200 px-5 py-4">
           <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total today (AUD, incl. GST)</p>
-          <p className="m-0 mt-1 text-3xl font-extrabold text-slate-900">{money(due)}</p>
+          <p className="m-0 mt-1 text-3xl font-semibold text-slate-900">{money(due)}</p>
           {quote && quote.discountAud > 0 && <p className="m-0 mt-1 font-semibold text-emerald-700">{quote.offer?.label} · was {money(quote.listAmountAud)}. Renewals return to {money(plan.amountAud)}.</p>}
           {quote?.note && <p className="m-0 mt-1 text-slate-600">{quote.note}</p>}
         </div>

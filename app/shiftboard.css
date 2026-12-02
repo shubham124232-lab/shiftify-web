@@ -1642,3 +1642,26 @@ html:has(.sf-sb-preview[open]) { overflow: hidden; }
 .sf-home.sf-dash .text-slate-900 { color: var(--sf-heading); }
 .sf-home.sf-dash .text-slate-700 { color: var(--sf-soft); }
 .sf-home.sf-dash :is(.text-slate-500, .text-slate-400) { color: var(--sf-muted); }
+
+/* ---- Hide / show the right column (Live Dashboard rail, public Shiftboard side) ---- */
+.sf-home .sf-sb-rail-hide { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; white-space: nowrap; font-size: var(--sb-fs-sm); }
+.sf-home .sf-sb-rail-hide svg { width: 16px; height: 16px; }
+.sf-home .sf-sb-rail .sf-sb-rail-hide,
+.sf-home .sf-sb-side .sf-sb-rail-hide { align-self: flex-end; }
+.sf-home .sf-sb-rail-hide--show { align-self: flex-end; margin-left: auto; }
+.sf-home .sf-sb-main > .sf-sb-rail-hide--show { display: flex; }
+.sf-home .sf-sb--app .sf-sb-layout.sf-sb-layout--wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "intro" "col";
+}
+
+/* Public Shiftboard: with the right column hidden, results take its width (desktop layout only). */
+@media (min-width: 1361px) {
+  .sf-home .sf-sb-layout.sf-sb-layout--wide {
+    grid-template-columns: clamp(268px, 18vw, 344px) minmax(0, 1fr);
+    grid-template-areas:
+      "intro   top"
+      "filters main";
+  }
+}
+

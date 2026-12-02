@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MESSAGING_ENABLED } from "@/lib/feature-flags";
 import {
   LayoutDashboard, ClipboardList, FilePlus, Search, Briefcase,
   Users, MessageSquare, UserCheck, BarChart2, Bell, User,
@@ -224,6 +225,7 @@ export function AppSidebar() {
 
   // `compact`: the coordinator "Account & tools" rows — 12px text, no icon, indented.
   function NavLink({ item, onClick, compact = false }: { item: NavItem; onClick?: () => void; compact?: boolean }) {
+    if (!MESSAGING_ENABLED && item.href.startsWith("/messages")) return null;
     if (compact) {
       const active = pathname === item.href || !!pathname?.startsWith(item.href + "/");
       return (
@@ -338,7 +340,7 @@ export function AppSidebar() {
               {nav.groups.map((g) => (
                 <div key={g.title}>
                   {(!collapsed || mobile) ? (
-                    <p className={cn("px-3 uppercase", isProvider ? "m-0 mb-2 text-xs font-extrabold tracking-[1px] text-[#8a8d98]" : "pb-1 pt-1 text-[10px] font-semibold tracking-wider text-slate-400")}>{g.title}</p>
+                    <p className={cn("px-3 uppercase", isProvider ? "m-0 mb-2 text-xs font-semibold tracking-[1px] text-[#8a8d98]" : "pb-1 pt-1 text-[10px] font-semibold tracking-wider text-slate-400")}>{g.title}</p>
                   ) : (
                     <div className="mx-3 mb-1 border-t border-slate-100" />
                   )}

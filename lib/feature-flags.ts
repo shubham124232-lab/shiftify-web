@@ -33,11 +33,17 @@ export const PROVIDER_EXTRAS: {
 export const PARTICIPANT_EXTRAS: {
   publishFromDraftList: boolean;
   legacyRequestPage: boolean;
+  quickScheduleInWizard: boolean;
+  sharePhoneInWizard: boolean;
 } = {
   /** "Publish" straight from the Draft requests list (the demo offers Continue draft and Remove draft). */
   publishFromDraftList: false,
   /** The earlier request page (meet-and-greet, change requests, running late, incidents, pause/extend/rebroadcast). */
   legacyRequestPage: false,
+  /** "Quick schedule" buttons on the posting wizard When step (the Participant demo has none). */
+  quickScheduleInWizard: false,
+  /** "Share my phone number" tick on the posting wizard Where step (the Participant demo has none). */
+  sharePhoneInWizard: false,
 };
 
 // Support Worker extras the Support Worker demo does not show. Same rule: kept, switched off.

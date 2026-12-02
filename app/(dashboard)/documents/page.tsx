@@ -46,13 +46,17 @@ function expiryInfo(expiryDate: string | null): { label: string; bg: string; col
 }
 
 const DOC_TYPES = [
-  { value: "NDIS_SCREENING", label: "Worker Screening Check" },
-  { value: "POLICE_CHECK",   label: "Police Check" },
-  { value: "WWCC",           label: "Working with Children Check" },
-  { value: "FIRST_AID",      label: "First Aid Certificate" },
+  { value: "PHOTO_ID",       label: "Photo ID" },
+  { value: "NDIS_SCREENING", label: "NDIS Worker Screening" },
+  { value: "POLICE_CHECK",   label: "Police check" },
+  { value: "WWCC",           label: "Working With Children Check" },
+  { value: "FIRST_AID",      label: "First Aid" },
+  { value: "CPR",            label: "CPR" },
+  { value: "MANUAL_HANDLING", label: "Manual handling" },
+  { value: "MEDICATION_COMPETENCY", label: "Medication competency" },
+  { value: "QUALIFICATION_CERTIFICATE", label: "Qualification" },
   { value: "PUBLIC_LIABILITY_INSURANCE", label: "Public Liability Insurance" },
-  { value: "QUALIFICATION_CERTIFICATE", label: "Qualification / Certificate" },
-  { value: "OTHER",          label: "Other Document" },
+  { value: "OTHER",          label: "Other" },
 ];
 
 const PROVIDER_DOC_TYPES = [

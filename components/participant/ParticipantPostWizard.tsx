@@ -13,6 +13,7 @@ import { PmModal } from "@/components/pm/pm-shared";
 import { QuickSchedule } from "@/components/shared/QuickSchedule";
 import { TermHelp } from "@/components/shared/TermHelp";
 import { shiftText } from "@/lib/schedule";
+import { PARTICIPANT_EXTRAS } from "@/lib/feature-flags";
 
 const SERVICES: [string, string][] = [
   ["COMMUNITY_ACCESS", "Community Access"], ["PERSONAL_CARE", "Personal Care"], ["DOMESTIC_ASSISTANCE", "Daily Living"],
@@ -242,7 +243,7 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
 
           {step === 1 && (
             <>
-              <QuickSchedule start={d.start} end={d.end} onPick={(v) => up({ ...v, latestArrival: "" })} />
+              {PARTICIPANT_EXTRAS.quickScheduleInWizard && <QuickSchedule start={d.start} end={d.end} onPick={(v) => up({ ...v, latestArrival: "" })} />}
               <div className="grid gap-x-4 sm:grid-cols-3">
                 <label className={field}>Preferred start *<input type="datetime-local" value={d.start} onChange={(e) => up({ start: e.target.value })} /></label>
                 <label className={field}>Finish *<input type="datetime-local" value={d.end} onChange={(e) => up({ end: e.target.value })} /></label>
@@ -271,7 +272,7 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
                 </label>
               </StateDetails>
               <p className="m-0 text-sm text-[#69707e]">The exact location is private until authorised confirmation.</p>
-              <label className="pd-checkline mt-3"><input type="checkbox" checked={d.sharePhone} onChange={(e) => up({ sharePhone: e.target.checked })} />Share my phone number with professionals I shortlist or select. Otherwise they use in-app messages only.</label>
+              {PARTICIPANT_EXTRAS.sharePhoneInWizard && <label className="pd-checkline mt-3"><input type="checkbox" checked={d.sharePhone} onChange={(e) => up({ sharePhone: e.target.checked })} />Share my phone number with professionals I shortlist or select. Otherwise they use in-app messages only.</label>}
             </>
           )}
 

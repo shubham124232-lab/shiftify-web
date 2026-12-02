@@ -13,7 +13,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { Portal } from "@/components/ui/portal";
 import { TierBadge } from "@/components/provider/timing";
 import { WorkerAccessStrip, useWorkerAccess } from "@/components/worker/WorkerAccess";
-import { ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { shiftText } from "@/lib/schedule";
 import { CallPermissionDialog } from "@/components/shared/CallPermissionDialog";
@@ -56,7 +55,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<null | "withdraw" | "late" | "complete" | "meet" | "call">(null);
+  const [dialog, setDialog] = useState<null | "withdraw" | "late" | "complete" | "meet" | "call" | "essential">(null);
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
   const [arrival, setArrival] = useState("");
@@ -85,6 +84,19 @@ export function WorkerRequestDetail({ id }: { id: string }) {
     try { await fn(); setDialog(null); setF({}); setToast(done); await load(); }
     catch (e) { if (e instanceof ApiError && e.code === "SUBSCRIPTION_LIMIT") setLimitBlocked(true); else setError(e instanceof Error ? e.message : "That didn't work"); }
     finally { setBusy(false); }
+  }
+
+  // Worker demo connect(): a worker with no services listed is asked to finish essential details first (the request stays
+  // selected). Invitations and public requests both pass this check; the server still enforces the rest.
+  async function startApply() {
+    try {
+      const { user: u } = await api.get<{ user: { workerProfile?: { servicesOffered?: unknown } | null } }>("/users/me");
+      const services = u.workerProfile?.servicesOffered;
+      if (!Array.isArray(services) || services.length === 0) { setDialog("essential"); return; }
+    } catch { /* the server still checks the profile on submit */ }
+    if (inviteId) { setDisclosure(true); return; }
+    void run(() => api.post(`/jobs/${id}/apply`, { availabilityType: "YES_EXACT", rateResponse: "ACCEPT", introduction: note.trim() || undefined,
+      applicationData: { connectAcknowledgement: true, ...(asksArrival ? { earliestArrivalAt: new Date(arrival).toISOString() } : {}) } }), "Connected. Awaiting initiator decision; support is not yet confirmed.");
   }
 
   if (!job) return <div className="ws-page pt-6">{error ? <><div className="pd-page-head"><div><h1>Record unavailable</h1></div></div><Link href="/dashboard/worker" className="pd-btn pd-btn-primary">Dashboard</Link></> : <div className="pd-quiet-empty">Loading…</div>}</div>;
@@ -215,15 +227,13 @@ export function WorkerRequestDetail({ id }: { id: string }) {
             </>
           ) : (
             <Panel title="Apply for this shift">
-              {limitBlocked && <ShiftPassPrompt onPurchased={() => setLimitBlocked(false)} onDismiss={() => setLimitBlocked(false)} />}
               <label className="pd-checkline"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />I can meet the requirements and agree to share my permitted profile and contact details.</label>
               <details className="my-2 rounded-lg border border-[#e4e6ed] px-3 py-2"><summary className="cursor-pointer text-sm font-semibold">Add an optional note</summary>
                 <label className="pd-form-field mt-2">Short message or question (optional)<textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label></details>
               {asksArrival && <label className="pd-form-field">Earliest feasible arrival *<input type="datetime-local" value={arrival} onChange={(e) => setArrival(e.target.value)} /><small className="font-normal text-[#69707e]">Include preparation and travel time. The poster must agree to any later start.</small></label>}
               <p className="pd-info-banner">Your saved services, experience, document status, availability and rate are shared. No repeated application questionnaire.</p>
               <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !consent || (asksArrival && !(arrival && new Date(arrival) > new Date()))}
-                onClick={() => inviteId ? setDisclosure(true) : run(() => api.post(`/jobs/${id}/apply`, { availabilityType: "YES_EXACT", rateResponse: "ACCEPT", introduction: note.trim() || undefined,
-                  applicationData: { connectAcknowledgement: true, ...(asksArrival ? { earliestArrivalAt: new Date(arrival).toISOString() } : {}) } }), "Connected. Awaiting initiator decision; support is not yet confirmed.")}>{inviteId ? "Accept invitation" : "Submit application"}</button>
+                onClick={() => void startApply()}>{inviteId ? "Accept invitation" : "Submit application"}</button>
               <p className="m-0 mt-2 text-xs text-[#69707e]">{inviteId ? "Invitation action rules are shown before confirmation." : basic ? "Included in Basic membership." : `Uses 1 introductory action on successful submission. ${allowance?.remaining ?? 0} remaining.`}</p>
             </Panel>
           )}
@@ -242,6 +252,18 @@ export function WorkerRequestDetail({ id }: { id: string }) {
           <p className="m-0 mb-3 text-sm">Review your profile-sharing consent before accepting this invitation. No public Connect action is deducted.</p>
           <p className="pd-info-banner">Direct Connect is included in paid Provider plans. This connection does not confirm support.</p>
           <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => { setDisclosure(false); void run(() => api.patch(`/job-invites/${inviteId}/respond`, { action: "ACCEPT", acknowledged: true }), "Connected. Awaiting initiator decision; support is not yet confirmed."); }}>Continue connection</button>
+        </Dialog>
+      )}
+      {limitBlocked && (
+        <Dialog title="Your introductory actions are used" onClose={() => setLimitBlocked(false)}>
+          <p className="m-0 mb-3 text-sm">Choose access for this next public Connect action. Browsing and existing work remain available.</p>
+          <div className="pd-buttons"><Link href="/subscription" className="pd-btn pd-btn-primary">Basic $49.99/month</Link><Link href="/subscription?pass=1" className="pd-btn">Shift Pass $9.99</Link></div>
+        </Dialog>
+      )}
+      {dialog === "essential" && (
+        <Dialog title="Complete essential details first" onClose={() => setDialog(null)}>
+          <p className="m-0 mb-3 text-sm">Add your services and relevant evidence before sharing your profile. Your selected request is preserved.</p>
+          <Link href="/profile" className="pd-btn pd-btn-primary">Complete profile</Link>
         </Dialog>
       )}
       {dialog === "withdraw" && (

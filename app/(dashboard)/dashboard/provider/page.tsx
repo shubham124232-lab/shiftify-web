@@ -24,6 +24,7 @@ import {
   MessageCircle, Check, Zap, X,
 } from "lucide-react";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
+import { readLearning, recordMatchFeedback } from "@/lib/providerLearning";
 import { SCHEDULE_TBC_LABEL, isScheduleTbc, shiftText } from "@/lib/schedule";
 
 // Time until a request starts, e.g. "Starts in 42 min".
@@ -108,7 +109,7 @@ export default function ProviderDashboardPage() {
   const [postOpen, setPostOpen] = useState(false);
   const [nearbyOpen, setNearbyOpen] = useState(false);
   const [whyJob, setWhyJob] = useState<JobSummary | null>(null);
-  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [hiddenIds, setHiddenIds] = useState<string[]>(() => readLearning().hidden);
   const [matchNote, setMatchNote] = useState("");
   const [respondJob, setRespondJob] = useState<JobSummary | null>(null);
   const [detail, setDetail] = useState<{ id: string; own: boolean } | null>(null);
@@ -389,8 +390,8 @@ export default function ProviderDashboardPage() {
                       <p>{`${j.suburb} · Matches your ${categoryLabel(j.category)} service`}</p>
                       <MatchDetails
                         onWhy={() => setWhyJob(j)}
-                        onUseful={() => setMatchNote("Preference recorded for this session.")}
-                        onNotRelevant={() => { setHiddenIds((ids) => [...ids, j.id]); setMatchNote("Suggestion hidden for this session."); }}
+                        onUseful={() => { recordMatchFeedback(j.id, "useful"); setMatchNote("Preference recorded for this session."); }}
+                        onNotRelevant={() => { recordMatchFeedback(j.id, "notRelevant"); setHiddenIds((ids) => [...ids, j.id]); setMatchNote("Suggestion hidden for this session."); }}
                       />
                     </div>
                     <button type="button" className="pd-btn" onClick={() => setDetail({ id: j.id, own: false })}>View request</button>

@@ -70,7 +70,7 @@ export default function WorkerDashboardPage() {
 
   const matched = useMemo(() => data?.matchedJobs ?? [], [data]);
   const lane = matched.filter((j) => !tier || j.urgency === tier).slice(0, 3);
-  const offers = (jobs ?? []).filter((j) => j.status === "ASSIGNED" && !j.workerConfirmedAt && j.ownApplicationStatus === "SELECTED");
+  const offers = (jobs ?? []).filter((j) => j.status === "OFFERED" && j.ownApplicationStatus === "SELECTED");
   const upcoming = (jobs ?? []).filter((j) => (j.status === "ASSIGNED" && !!j.workerConfirmedAt) || j.status === "IN_PROGRESS").slice(0, 2);
   const connections = (jobs ?? []).filter((j) => ["INTERESTED", "SHORTLISTED"].includes(j.ownApplicationStatus ?? "") && j.status === "OPEN").length;
   if (!user) return null;

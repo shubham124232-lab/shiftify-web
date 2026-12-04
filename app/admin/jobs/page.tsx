@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { listAdminJobs, cancelJob, type AdminJob } from "@/lib/api/admin";
 import { shiftText } from "@/lib/schedule";
 
-const STATUSES   = ["", "OPEN", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED", "DRAFT"];
+const STATUSES   = ["", "OPEN", "OFFERED", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED", "DRAFT"];
 const URGENCIES  = ["", "RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
 
 export default function AdminJobsPage() {

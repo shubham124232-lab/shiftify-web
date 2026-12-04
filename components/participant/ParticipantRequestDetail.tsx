@@ -63,6 +63,7 @@ function stageFor(job: Job, apps: Application[]): string {
   const selected = apps.find((a) => a.applicantUserId === job.selectedApplicant?.id);
   switch (job.status) {
     case "OPEN": return apps.some((a) => !["WITHDRAWN", "DECLINED"].includes(a.status)) ? "Responses received" : "Open";
+    case "OFFERED":
     case "ASSIGNED":
       if (job.workerConfirmedAt) return "Confirmed";
       if (job.respondBy && new Date(job.respondBy) <= new Date()) return "Expired";

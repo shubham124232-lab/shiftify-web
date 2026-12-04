@@ -26,9 +26,9 @@ export interface ParticipantJob {
 
 export function stageOf(j: ParticipantJob): string {
   // An offer nobody accepted before the start has expired (same rule as the request page).
-  if (j.status === "ASSIGNED" && ["Offer sent", "Worker offer sent"].includes(j.requestStage ?? "") && new Date(j.scheduledStartAt) <= new Date()) return "Expired";
+  if (["OFFERED", "ASSIGNED"].includes(j.status) && ["Offer sent", "Worker offer sent"].includes(j.requestStage ?? "") && new Date(j.scheduledStartAt) <= new Date()) return "Expired";
   if (j.requestStage) return j.requestStage;
-  return ({ DRAFT: "Draft", OPEN: (j._count?.applications ?? 0) > 0 ? "Responses received" : "Open", ASSIGNED: "Offer sent",
+  return ({ DRAFT: "Draft", OPEN: (j._count?.applications ?? 0) > 0 ? "Responses received" : "Open", OFFERED: "Offer sent", ASSIGNED: "Confirmed",
     IN_PROGRESS: "In progress", COMPLETED: "Completion reported", CONFIRMED: "Completed", CANCELLED: "Cancelled" } as Record<string, string>)[j.status] ?? "Open";
 }
 

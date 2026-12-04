@@ -57,6 +57,7 @@ function PublishButton({ jobId, onDone }: { jobId: string; onDone: () => void })
 
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
   OPEN:         { bg: "var(--td-pink-tint)", color: "var(--td-pink-hover)" },
+  OFFERED:      { bg: "var(--td-grey)", color: "var(--td-ink-700)" },
   ASSIGNED:     { bg: "var(--td-grey)", color: "var(--td-ink-700)" },
   IN_PROGRESS:  { bg: "var(--td-dark-text)", color: "var(--td-white)" },
   CONFIRMED:    { bg: "var(--td-border)", color: "var(--td-dark-text)" },
@@ -122,8 +123,8 @@ export default function MyJobsPage() {
         {/* Status filter pills */}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
           {(canPost
-            ? ["", "OPEN", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED", "DRAFT"]
-            : ["", "OPEN", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED"]
+            ? ["", "OPEN", "OFFERED", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED", "DRAFT"]
+            : ["", "OPEN", "OFFERED", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED"]
           ).map(s => (
             <button
               key={s}

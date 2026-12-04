@@ -30,6 +30,7 @@ const STATUS_TABS = [
   { key: "",           label: "All" },
   { key: "DRAFT",      label: "Draft" },
   { key: "OPEN",       label: "Open" },
+  { key: "OFFERED",    label: "Offer sent" },
   { key: "ASSIGNED",   label: "Assigned" },
   { key: "IN_PROGRESS",label: "In Progress" },
   { key: "COMPLETED",  label: "Completed" },
@@ -40,6 +41,7 @@ const STATUS_TABS = [
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
   DRAFT:        { bg: "var(--td-grey-tint)", color: "var(--td-muted-dark)" },
   OPEN:         { bg: "var(--td-pink-tint)", color: "var(--td-pink-hover)" },
+  OFFERED:      { bg: "var(--td-grey)", color: "var(--td-ink-700)" },
   ASSIGNED:     { bg: "var(--td-grey)", color: "var(--td-ink-700)" },
   IN_PROGRESS:  { bg: "var(--td-dark-text)", color: "var(--td-white)" },
   CONFIRMED:    { bg: "var(--td-border)", color: "var(--td-dark-text)" },

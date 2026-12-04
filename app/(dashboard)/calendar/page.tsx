@@ -89,7 +89,7 @@ function WorkspaceCalendar({ role }: { role: string }) {
                       <Link key={j.id} href={`/jobs/${j.id}`} className="block rounded-md bg-[#fff0f5] p-2 hover:bg-[#ffe1ec]">
                         <span className="block text-[11px] font-bold text-[#c91355]">{shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: TZ }))}</span>
                         <span className="block text-[11px] text-[#c91355]">{j.title}</span>
-                        {role === "SUPPORT_WORKER" && j.status === "ASSIGNED" && !j.workerConfirmedAt && <span className="block text-[10px] text-[#b96608]">Awaiting acceptance</span>}
+                        {role === "SUPPORT_WORKER" && j.status === "OFFERED" && <span className="block text-[10px] text-[#b96608]">Awaiting acceptance</span>}
                         {j.deliveredByName && role !== "SUPPORT_WORKER" && <span className="block text-[11px] text-[#c91355]">{j.deliveredByName}</span>}
                       </Link>
                     ))}
@@ -110,7 +110,7 @@ function WorkspaceCalendar({ role }: { role: string }) {
                 <div style={{ padding: "8px 0" }}>{list.map((j) => (
                   <article key={j.id} className="pd-request-row">
                     <div><strong className="text-[15px] text-[#17181d]">{j.title}</strong><p className="m-0 text-sm text-[#555a68]">{shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: TZ }))}</p></div>
-                    <div className="pd-row-end"><div className="pd-buttons"><span className="pd-badge">{j.status === "ASSIGNED" && !j.workerConfirmedAt ? "Awaiting acceptance" : "Upcoming"}</span><Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-sm">Open</Link></div></div>
+                    <div className="pd-row-end"><div className="pd-buttons"><span className="pd-badge">{j.status === "OFFERED" ? "Awaiting acceptance" : "Upcoming"}</span><Link href={`/jobs/${j.id}`} className="pd-btn pd-btn-sm">Open</Link></div></div>
                   </article>
                 ))}</div>
               );

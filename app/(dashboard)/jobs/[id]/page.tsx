@@ -18,7 +18,7 @@ import { ProviderEligibilityCard } from "@/components/jobs/ProviderEligibilityCa
 import { ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { SAFETY_CHECKLIST } from "@/lib/constants/safety";
 import { RequestDetailsCard } from "@/components/jobs/request-details-card";
-import { URGENCY_STYLE } from "@/lib/constants/job-filters";
+import { URGENCY_STYLE, urgencyLabel } from "@/lib/constants/job-filters";
 import { cn } from "@/lib/utils";
 import { ProviderLiveRequestPanel } from "@/components/jobs/ProviderLiveRequestPanel";
 import { ApplicantOwnerTools } from "@/components/jobs/ApplicantOwnerTools";
@@ -917,7 +917,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               className="inline-flex items-center rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.07em] text-white"
               style={{ background: urg.solid }}
             >
-              {job.urgency.replace("_", " ")}
+              {urgencyLabel(job.urgency)}
             </span>
             <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-700 ring-1 ring-inset ring-slate-200">
               {job.status.replace("_", " ")}

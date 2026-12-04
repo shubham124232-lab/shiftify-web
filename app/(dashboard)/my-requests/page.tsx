@@ -1,5 +1,6 @@
 "use client";
 
+import { urgencyLabel } from "@/lib/constants/job-filters";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -161,7 +162,7 @@ export default function MyRequestsPage() {
                             {req.status.replace("_", " ")}
                           </span>
                           <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600, background: u.bg, color: u.color }}>
-                            {req.urgency.replace("_", " ")}
+                            {urgencyLabel(req.urgency)}
                           </span>
                           <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, background: "var(--td-grey)", color: "var(--td-muted-dark)" }}>
                             {catLabel}

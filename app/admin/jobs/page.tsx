@@ -1,5 +1,6 @@
 "use client";
 
+import { urgencyLabel } from "@/lib/constants/job-filters";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -94,7 +95,7 @@ export default function AdminJobsPage() {
                           j.urgency === "RAPID"  ? "bg-red-100 text-red-700" :
                           j.urgency === "URGENT" ? "bg-orange-100 text-orange-700" :
                           "bg-slate-100 text-slate-600"
-                        }`}>{j.urgency}</span>
+                        }`}>{urgencyLabel(j.urgency)}</span>
                       </td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${

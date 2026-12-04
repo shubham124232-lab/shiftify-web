@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
-import { URGENCY_STYLE, SHIFT_TYPE_LABELS, FUNDING_LABELS } from "@/lib/constants/job-filters";
+import { URGENCY_STYLE, SHIFT_TYPE_LABELS, FUNDING_LABELS, urgencyLabel } from "@/lib/constants/job-filters";
 import { shiftText } from "@/lib/schedule";
 
 export interface Job {
@@ -113,7 +113,7 @@ export function JobCard({ job, canApply, applying, onApply, onView, onToggleSave
           </span>
         )}
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold" style={{ background: urg.bg, color: urg.color }}>
-          {job.urgency.replace("_", " ")}
+          {urgencyLabel(job.urgency)}
         </span>
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
           {catLabel}

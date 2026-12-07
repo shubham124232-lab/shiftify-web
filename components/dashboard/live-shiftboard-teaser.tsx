@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
-import { URGENCY_STYLE } from "@/lib/constants/job-filters";
+import { URGENCY_STYLE, urgencyLabel } from "@/lib/constants/job-filters";
 import { MapPin, Users } from "lucide-react";
 import { shiftText } from "@/lib/schedule";
 
@@ -59,7 +59,7 @@ export function LiveShiftboardTeaser() {
                   <div className="p-3.5 flex-1">
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase" style={{ background: urg.bg, color: urg.color }}>
-                        {j.urgency.replace("_", " ")}
+                        {urgencyLabel(j.urgency)}
                       </span>
                       {j.isOwnRequest && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-100 text-brand-700">

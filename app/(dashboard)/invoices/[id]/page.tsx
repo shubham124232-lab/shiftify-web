@@ -1,5 +1,6 @@
 "use client";
 
+import { urgencyLabel } from "@/lib/constants/job-filters";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -130,7 +131,7 @@ export default function InvoiceDetailPage() {
             <Row label="Job title"         value={<strong>{invoice.job.title}</strong>} />
             <Row label="Description"       value={invoice.job.description ?? <span style={{ color: "var(--td-muted)", fontStyle: "italic" }}>No description provided</span>} />
             <Row label="Service type"      value={catLabel} />
-            <Row label="Urgency"           value={<Badge text={invoice.job.urgency.replace("_", " ")} bg={urg.bg} color={urg.color} />} />
+            <Row label="Urgency"           value={<Badge text={urgencyLabel(invoice.job.urgency)} bg={urg.bg} color={urg.color} />} />
             <Row label="Location"          value={`${invoice.job.suburb}, ${invoice.job.state}${invoice.job.postcode ? ` ${invoice.job.postcode}` : ""}`} />
             <Row label="Scheduled start"   value={shiftText(invoice.job.scheduledStartAt, new Date(invoice.job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "full", timeStyle: "short" }))} />
             {invoice.job.scheduledEndAt && (

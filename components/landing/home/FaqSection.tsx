@@ -26,7 +26,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'What happens if a worker cancels?',
-    a: 'A cancelled shift can be re-posted as a Rapid request in one tap. Eligible workers on live availability nearby may be alerted, and you review the responses and confirm a replacement yourself. A post does not guarantee a response or cover.',
+    a: 'A cancelled shift can be re-posted as a Last Min request in one tap. Eligible workers on live availability nearby may be alerted, and you review the responses and confirm a replacement yourself. A post does not guarantee a response or cover.',
   },
 ];
 

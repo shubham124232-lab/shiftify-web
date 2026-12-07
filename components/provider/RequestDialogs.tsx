@@ -30,7 +30,7 @@ interface JobDetail {
   staffing?: StaffingSummary | null;
 }
 
-const STATUS: Record<string, string> = { OPEN: "Open", CONFIRMED: "Confirmed", COMPLETED: "Completed", CANCELLED: "Cancelled", DRAFT: "Draft", ASSIGNED: "Assigned", IN_PROGRESS: "In progress" };
+const STATUS: Record<string, string> = { OPEN: "Open", CONFIRMED: "Confirmed", COMPLETED: "Completed", CANCELLED: "Cancelled", DRAFT: "Draft", OFFERED: "Offer sent", ASSIGNED: "Confirmed", IN_PROGRESS: "In progress" };
 const URGENCY: Record<string, { label: string; cls: string; icon: React.ReactNode }> = Object.fromEntries(
   PROVIDER_TIERS.map((t) => [t.key, { label: t.label, cls: `pd-badge ${t.badge}`, icon: <t.icon /> }]),
 );

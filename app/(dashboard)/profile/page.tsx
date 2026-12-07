@@ -114,6 +114,10 @@ function ProfilePage() {
   const [abn,            setAbn]            = useState("");
   const [ndisRegistered, setNdisRegistered] = useState(false);
   const [ndisNumber,     setNdisNumber]     = useState("");
+  // Part B: self-declared NDIS registration (supports + expiry), saved only with the declaration tick.
+  const [registeredSupports, setRegisteredSupports] = useState<string[]>([]);
+  const [registrationExpiry, setRegistrationExpiry] = useState("");
+  const [registrationDeclared, setRegistrationDeclared] = useState(false);
   const [acceptingClients, setAcceptingClients] = useState(true);
   const [servicesOffered, setServicesOffered] = useState<string[]>([]);
 
@@ -210,6 +214,9 @@ function ProfilePage() {
         setAbn(p.abn ?? "");
         setNdisRegistered(p.ndisRegistered ?? false);
         setNdisNumber(p.ndisNumber ?? "");
+        setRegisteredSupports(Array.isArray(p.registeredSupports) ? p.registeredSupports : []);
+        setRegistrationExpiry(p.registrationExpiryDate ? String(p.registrationExpiryDate).slice(0, 10) : "");
+        setRegistrationDeclared(!!p.registrationDeclaredAt);
         // Suburb lives on base user for all roles
         setSuburb((u as any).defaultSuburb ?? "");
         setUsername((u as any).username ?? null);
@@ -299,6 +306,9 @@ function ProfilePage() {
         profilePayload.abn            = abn || undefined;
         profilePayload.ndisRegistered = ndisRegistered;
         profilePayload.coreServices   = servicesOffered;
+        profilePayload.registeredSupports     = ndisRegistered ? registeredSupports : [];
+        profilePayload.registrationExpiryDate = ndisRegistered && registrationExpiry ? registrationExpiry : null;
+        profilePayload.registrationDeclaration = registrationDeclared;
       } else if (activeRole === UserRole.COORDINATOR) {
         // coordinator schema uses organisationName, not businessName
         profilePayload.organisationName       = businessName || undefined;
@@ -757,6 +767,28 @@ function ProfilePage() {
                     <input type="checkbox" checked={ndisRegistered} onChange={e => setNdisRegistered(e.target.checked)} />
                     NDIS registered provider
                   </label>
+                )}
+                {activeRole === UserRole.PROVIDER && ndisRegistered && (
+                  <>
+                    <Field label="NDIS registered supports (self-declared)">
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                        {JOB_CATEGORIES.map(c => (
+                          <label key={c.value} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
+                            <input type="checkbox" checked={registeredSupports.includes(c.value)}
+                              onChange={e => setRegisteredSupports(s => e.target.checked ? [...s, c.value] : s.filter(v => v !== c.value))} />
+                            {c.label}
+                          </label>
+                        ))}
+                      </div>
+                    </Field>
+                    <Field label="Registration expiry date (if any)">
+                      <input type="date" style={inp} value={registrationExpiry} onChange={e => setRegistrationExpiry(e.target.value)} />
+                    </Field>
+                    <label style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13, cursor: "pointer" }}>
+                      <input type="checkbox" checked={registrationDeclared} onChange={e => setRegistrationDeclared(e.target.checked)} />
+                      I confirm this registration information is accurate and current.
+                    </label>
+                  </>
                 )}
                 {activeRole === UserRole.PLAN_MANAGER && (
                   <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, cursor: "pointer" }}>

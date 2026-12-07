@@ -7,6 +7,12 @@ export const URGENCY_TABS: { value: string; label: string }[] = [
   { value: "ROUTINE",     label: "Routine" },
 ];
 
+// Display label for a JobUrgency code (RAPID -> "Last Min"). Falls back to the code.
+export function urgencyLabel(code: string | null | undefined): string {
+  if (!code) return "";
+  return URGENCY_TABS.find((t) => t.value === code)?.label ?? code.replace(/_/g, " ");
+}
+
 // `bg`/`color` are a soft chip pair (tinted background + readable ink on it).
 // `solid` is the same tier as a filled surface — use it wherever the urgency
 // colour becomes a background, rail or dot carrying white text, since `color`

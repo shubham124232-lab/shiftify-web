@@ -1,5 +1,6 @@
 "use client";
 
+import { urgencyLabel } from "@/lib/constants/job-filters";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -133,7 +134,7 @@ function PmLoadBoardPage() {
                     <div className="flex items-center gap-3 shrink-0">
                       <span className="text-xs text-slate-400">{r._count.applications} applicant{r._count.applications === 1 ? "" : "s"}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${URGENCY_BADGE[r.urgency] ?? "bg-slate-100 text-slate-500"}`}>
-                        {r.urgency}
+                        {urgencyLabel(r.urgency)}
                       </span>
                       <Link href={`/jobs/${r.id}`}><Button variant="outline" size="sm">View</Button></Link>
                     </div>

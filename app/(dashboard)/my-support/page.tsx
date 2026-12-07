@@ -56,7 +56,7 @@ export default function MySupportPage() {
     if (j.status === "COMPLETED" || j.status === "CONFIRMED") return "COMPLETED";
     // A Provider offer on a multi-worker request stays OPEN until every slot is confirmed.
     if (j.status === "OPEN" && j.ownApplicationStatus === "SELECTED") return "AWAITING";
-    if (j.status === "ASSIGNED" && !j.workerConfirmedAt) return "AWAITING";
+    if (j.status === "OFFERED") return "AWAITING";
     if (j.status === "IN_PROGRESS") return "TODAY";
     if (j.status === "ASSIGNED") return "UPCOMING";
     return null;

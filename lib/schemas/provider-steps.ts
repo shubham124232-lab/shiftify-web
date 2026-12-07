@@ -41,6 +41,9 @@ export const providerStep3Schema = z.object({
   workersCompPolicyNumber:           z.string().optional(),
   workersCompExpiryDate:             z.string().optional(),
   ndisAuditStatus:                   z.string().optional(),
+  registeredSupports:                z.array(z.string()).optional(),
+  registrationExpiryDate:            z.string().optional(),
+  registrationDeclaration:           z.boolean().optional(),
   complianceDeclaration:             z.boolean().optional(),
 });
 

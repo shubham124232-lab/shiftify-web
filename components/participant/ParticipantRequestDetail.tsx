@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { bookingStateLabel } from "@/lib/constants/job-status";
 import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -21,7 +22,7 @@ interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
   scheduledStartAt: string; scheduledEndAt: string | null; addressLine?: string | null; riskSafetyNotes?: string | null;
   fundingType?: string | null; budgetPerHour?: number | string | null; workerConfirmedAt?: string | null; respondBy?: string | null;
-  selectedApplicant?: { id: string; name: string } | null; assignedWorker?: { id: string; name: string } | null;
+  selectedApplicant?: { id: string; name: string } | null; assignedWorker?: { id: string; name: string } | null; bookedWorkerName?: string | null;
   workerPreferences?: Record<string, unknown> | null; responsePreferences?: Record<string, unknown> | null;
   completionRecord?: Record<string, unknown> | null; forParticipant?: { name: string } | null; postedBy: { id: string; name: string };
   _count?: { applications: number };
@@ -182,7 +183,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
       </div>
       {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <div className="mb-2 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} /><span className={`pd-badge ${stage === "Completed" ? "pd-badge-green" : "pd-badge-routine"}`}>{stage}</span></div>
+      <div className="mb-2 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} /><span className={`pd-badge ${stage === "Completed" ? "pd-badge-green" : "pd-badge-routine"}`}>{stage === "Confirmed" ? bookingStateLabel({ status: job.status, workerConfirmedAt: job.workerConfirmedAt, assignedWorkerName: job.bookedWorkerName ?? null }) : stage}</span></div>
       <p className="m-0 mb-3 text-sm text-[#555a68]">{STATUS_HELP[stage] ?? "Review the current arrangement."}</p>
       <div className="mb-5 flex flex-wrap gap-1.5">{STAGES.map((s, i) => (
         <span key={s} className={`rounded-full border px-2.5 py-1 text-xs ${s === stage ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < STAGES.indexOf(stage) ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>

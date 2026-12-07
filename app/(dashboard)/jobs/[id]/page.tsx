@@ -88,6 +88,7 @@ interface JobDetail {
   forParticipantUserId?: string | null;
   // Booking flow v3: Provider eligibility for NDIA-managed work (Part B) and the agreed offer terms (Part C).
   ndiaEligible?: { eligible: boolean; reason: string | null } | null;
+  bookedWorkerName?: string | null;
   myOfferTerms?: OfferTerms | null;
   postcode?: string | null;
   workerConfirmedAt?: string | null;
@@ -958,7 +959,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               {urgencyLabel(job.urgency)}
             </span>
             <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-700 ring-1 ring-inset ring-slate-200">
-              {bookingStateLabel(job)}
+              {bookingStateLabel({ ...job, assignedWorkerName: job.bookedWorkerName ?? null })}
             </span>
             <span className="inline-flex items-center rounded-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-slate-500 ring-1 ring-inset ring-slate-200">
               {catLabel}
@@ -1583,7 +1584,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Service</dt><dd className="m-0 text-slate-800">{catLabel}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Date and time</dt><dd className="m-0 text-slate-800">{shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }))}{job.scheduledEndAt ? ` → ${shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleTimeString("en-AU", { timeStyle: "short" }))}` : ""}</dd></div>
                 {job.totalHours ? <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Duration</dt><dd className="m-0 text-slate-800">{job.totalHours} hours</dd></div> : null}
-                <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Agreed rate</dt><dd className="m-0 text-slate-800">{job.budgetPerHour ? `$${Number(job.budgetPerHour)}/hr` : job.fundingType ? "Applicable NDIS rate for the funding type" : "To be agreed directly"}</dd></div>
+                <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Agreed rate</dt><dd className="m-0 text-slate-800">{(job.myOfferTerms?.rate ?? job.budgetPerHour) ? `$${Number(job.myOfferTerms?.rate ?? job.budgetPerHour)}/hr` : job.fundingType ? "Applicable NDIS rate for the funding type" : "To be agreed directly"}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Travel</dt><dd className="m-0 text-slate-800">{({ NONE: "No travel required", LOCAL: "Local travel", MULTI_STOP: "Multiple stops", PARTICIPANT_TRANSPORT: "Transport of the participant", LONG_DISTANCE: "Long distance" } as Record<string, string>)[job.travelRequired ?? ""] ?? "As discussed"}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Recurrence</dt><dd className="m-0 text-slate-800">{job.isRecurring ? "Recurring support" : "One-time"}</dd></div>
                 <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Address</dt><dd className="m-0 text-slate-800">{job.addressLine ?? "Released once you accept"}</dd></div>

@@ -19,7 +19,7 @@ import { CallPermissionDialog } from "@/components/shared/CallPermissionDialog";
 import { undoable } from "@/lib/undoable";
 import { HandoffActions } from "@/components/pm/HandoffActions";
 
-interface App { id: string; applicantUserId: string; status: string }
+interface App { id: string; applicantUserId: string; status: string; applicationData?: unknown }
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
   scheduledStartAt: string; scheduledEndAt: string | null; totalHours?: number | string | null; isRecurring?: boolean; budgetPerHour?: number | string | null;
@@ -107,8 +107,12 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const asksArrival = job.urgency === "RAPID" || job.urgency === "URGENT";
   const reqs = job.workerPreferences?.requirements ?? [];
   const phone = !!job.contactPreferences?.sharePhone;
-  const rate = job.budgetPerHour ? `$${Number(job.budgetPerHour)}/hour` : "To be agreed";
-  const hours = job.totalHours ? `${Number(job.totalHours)} hours` : "—";
+  // The offer's final terms (rate, hours) win over the posted ones, as accepting copies them to the booking.
+  const offerTerms = (app?.applicationData as { offerTerms?: { rate: number | null; hours: number } } | null | undefined)?.offerTerms;
+  const rateValue = offerTerms?.rate ?? job.budgetPerHour;
+  const rate = rateValue ? `$${Number(rateValue)}/hour` : "To be agreed";
+  const hoursValue = offerTerms?.hours ?? job.totalHours;
+  const hours = hoursValue ? `${Number(hoursValue)} hours` : "—";
   const stageIdx = selected ? (job.workerConfirmedAt ? 4 : 3) : app ? 2 : 0;
   const attended = job.completionRecord?.attendance?.by === me;
   const offerLive = !job.respondBy || new Date(job.respondBy) > new Date();

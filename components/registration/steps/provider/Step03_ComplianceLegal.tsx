@@ -4,6 +4,7 @@ import { useFormContext }       from 'react-hook-form';
 import { useRegistrationStore } from '@/lib/store/registration.store';
 import { listDocuments }        from '@/lib/api/profile';
 import { FileUploadField }      from '../../fields/FileUploadField';
+import { JOB_CATEGORIES }       from '@/lib/constants/categories';
 
 const inputStyle: React.CSSProperties = { width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1.5px solid var(--clr-border)', fontSize: 13, outline: 'none', background: 'var(--td-white)', boxSizing: 'border-box' };
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--clr-text)', marginBottom: 4 };
@@ -95,6 +96,31 @@ export function ProviderStep03_ComplianceLegal() {
             <option value="PENDING">Pending — awaiting audit</option>
             <option value="EXPIRED">Expired</option>
           </select>
+        </div>
+      )}
+
+      {/* NDIS registration, self-declared (Part B). Admins don't verify it; both parties confirm it. */}
+      {ndisRegistered && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div>
+            <p style={sectionTitle}>NDIS registered supports</p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {JOB_CATEGORIES.map(c => (
+                <label key={c.value} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                  <input type="checkbox" value={c.value} {...register('registeredSupports')} />
+                  {c.label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label style={labelStyle}>Registration expiry date (if any)</label>
+            <input type="date" {...register('registrationExpiryDate')} style={inputStyle} />
+          </div>
+          <Toggle
+            label='I confirm this registration information is accurate and current.'
+            name="registrationDeclaration"
+          />
         </div>
       )}
 

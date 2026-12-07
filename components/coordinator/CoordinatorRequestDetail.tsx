@@ -285,7 +285,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
               <p className="m-0 mt-4 text-sm text-slate-600">When {offered.applicant.name.split(" ")[0]} accepts, the booking is confirmed straight away and they get the address and care notes.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => setProfileFor(offered)} className="rounded-lg bg-[#c91355] px-4 py-2 text-sm font-semibold text-white">View profile</button>
-                <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/applications/${offered.id}/withdraw`, {}), "Offer withdrawn.")} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Withdraw offer</button>
+                <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/withdraw-offer`, {}), "Offer withdrawn.")} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Withdraw offer</button>
               </div>
             </Card>
           )}

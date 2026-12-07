@@ -33,7 +33,8 @@ const toLocalInput = (iso: string) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-export function EditDetailsCard({ job, onSaved }: { job: EditableJob; onSaved: () => void }) {
+// buttonLabel and compact let a page show just the button in its own card (the coordinator's Manage box).
+export function EditDetailsCard({ job, onSaved, buttonLabel = "Edit essential details", compact = false }: { job: EditableJob; onSaved: () => void; buttonLabel?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,18 +82,22 @@ export function EditDetailsCard({ job, onSaved }: { job: EditableJob; onSaved: (
 
   if (!open) {
     return (
+      compact ? (
+        <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => setOpen(true)}>{buttonLabel}</Button>
+      ) : (
       <Card>
         <CardContent className="pt-5 flex items-center justify-between gap-4 flex-wrap">
           <p className="text-xs text-slate-500 m-0">Need to correct something? You can change the essential details until a worker or provider is selected.</p>
-          <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Edit essential details</Button>
+          <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{buttonLabel}</Button>
         </CardContent>
       </Card>
+      )
     );
   }
 
   return (
     <Card>
-      <CardHeader><CardTitle>Edit essential details</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{buttonLabel}</CardTitle></CardHeader>
       <CardContent className="flex flex-col gap-3">
         {error && <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">{error}</div>}
         <label className="text-xs font-semibold text-slate-700">Description

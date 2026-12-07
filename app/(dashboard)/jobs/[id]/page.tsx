@@ -37,6 +37,8 @@ import { JobActivity } from "@/components/jobs/JobActivity";
 import { ParticipantRequestDetail } from "@/components/participant/ParticipantRequestDetail";
 import { PARTICIPANT_EXTRAS, WORKER_EXTRAS } from "@/lib/feature-flags";
 import { WorkerRequestDetail } from "@/components/worker/WorkerRequestDetail";
+import { CoordinatorRequestDetail } from "@/components/coordinator/CoordinatorRequestDetail";
+import { COORDINATOR_EXTRAS } from "@/lib/feature-flags";
 import { shiftText } from "@/lib/schedule";
 
 interface Applicant {
@@ -238,6 +240,8 @@ export default function JobDetailPage() {
   if (activeRole === "PARTICIPANT" && !PARTICIPANT_EXTRAS.legacyRequestPage) return <ParticipantRequestDetail id={id} />;
   // Support Worker demo request page for independent workers; Provider staffing offers keep the shared page.
   if (activeRole === "SUPPORT_WORKER" && user?.accountType !== "MANAGED" && !WORKER_EXTRAS.legacyRequestPage) return <WorkerRequestDetail id={id} />;
+  // Support Coordinator request page built to the Option A booking-flow PDF.
+  if (activeRole === "COORDINATOR" && !COORDINATOR_EXTRAS.legacyRequestPage) return <CoordinatorRequestDetail id={id} />;
   return <SharedJobDetailPage />;
 }
 

@@ -5,6 +5,8 @@ import { api } from "@/lib/api";
 
 export interface JobSummary {
   id: string;
+  viewerRelation?: "POSTER" | "DELIVERY" | "APPLIED";
+  viewerCapabilities?: string[];
   title: string;
   category: string;
   urgency: string;

@@ -4,7 +4,8 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
-interface Allowance { applies: boolean; limit: number; used: number; remaining: number; exhausted: boolean }
+// freeTier false = a paid plan, so responding uses no introductory action.
+interface Allowance { applies: boolean; limit: number; used: number; remaining: number; exhausted: boolean; freeTier?: boolean }
 
 export function RespondAllowanceLine() {
   const [allowance, setAllowance] = useState<Allowance | null>(null);
@@ -13,7 +14,7 @@ export function RespondAllowanceLine() {
       .then((r) => setAllowance(r.allowance ?? null))
       .catch(() => setAllowance(null));
   }, []);
-  if (!allowance || !allowance.applies) return null;
+  if (!allowance || !allowance.applies || allowance.freeTier === false) return null;
   const text = allowance.exhausted
     ? "Uses a Shift Pass"
     : `Uses 1 of your free actions (${allowance.remaining} left)`;

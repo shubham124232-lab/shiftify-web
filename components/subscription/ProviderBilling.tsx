@@ -13,6 +13,7 @@ import { Check } from "lucide-react";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { ShiftBlastCard } from "@/components/provider/ShiftBlastCard";
 import { SupportCaseDialog } from "@/components/subscription/SupportCaseDialog";
+import { useSessionCap } from "@/components/provider/ProviderIdentity";
 
 interface ApiPlan { id: string; key: string; name: string; amountAud: number | string; features?: string[]; isAddOn?: boolean }
 interface Sub { id: string; status: string; startedAt: string; currentPeriodEnd: string | null; cancelledAt: string | null; plan: ApiPlan }
@@ -37,6 +38,9 @@ const planLine = (f: string) => f.replace(/\bTeam Members\b/, (m, i, str) => (/[
 export function ProviderBilling() {
   const setUser = useAuthStore((s) => s.updateProfile);
   const userName = useAuthStore((s) => s.user?.name ?? "");
+  const authUser = useAuthStore((s) => s.user);
+  // Owner, or an Administrator with billing access. Others see the plan read-only (the server blocks changes too).
+  const canBill = useSessionCap(authUser?.id, authUser?.activeRole as string | undefined, "BIL");
   const [subs, setSubs] = useState<Sub[]>([]);
   const [plans, setPlans] = useState<ApiPlan[]>([]);
   const [cap, setCap] = useState<Capacity | null>(null);
@@ -99,6 +103,7 @@ export function ProviderBilling() {
         <div className="pd-buttons" />
       </div>
 
+      {!canBill && <p className="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">You can view this organisation&apos;s plan. Billing changes are made by the Owner or an administrator with billing access.</p>}
       {error && <p className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {notice && <p className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
 
@@ -113,7 +118,7 @@ export function ProviderBilling() {
             <strong style={{ fontSize: 16 }}>{money(base.plan.amountAud)}</strong>
             <div className="pd-small pd-muted">per {isAnnual(base.plan.key) ? "year" : "month"}</div>
           </div>
-          {!cancelled && <button type="button" className="pd-btn" disabled={busy === "cancel"} onClick={cancelRenewal}>Cancel future renewal</button>}
+          {!cancelled && canBill && <button type="button" className="pd-btn" disabled={busy === "cancel"} onClick={cancelRenewal}>Cancel future renewal</button>}
         </div>
       ) : (
         <div className="pd-billing-summary">
@@ -178,9 +183,11 @@ export function ProviderBilling() {
               <ul>
                 {lines.map((f) => <li key={f}><Check />{f}</li>)}
               </ul>
-              <button type="button" className="pd-btn pd-btn-primary" disabled={!!busy} onClick={() => (current ? setDialog("settings") : setCheckout(p))}>
-                {current ? `Manage ${shortName(p.name)}` : `Choose ${shortName(p.name)}`}
-              </button>
+              {canBill ? (
+                <button type="button" className="pd-btn pd-btn-primary" disabled={!!busy} onClick={() => (current ? setDialog("settings") : setCheckout(p))}>
+                  {current ? `Manage ${shortName(p.name)}` : `Choose ${shortName(p.name)}`}
+                </button>
+              ) : current ? <span className="pd-badge pd-badge-green">Current plan</span> : null}
             </article>
           );
         })}
@@ -198,16 +205,18 @@ export function ProviderBilling() {
           <div className="pd-panel-pad">
             <div className="pd-money">{money(passPrice)} <small className="pd-muted">/ action</small></div>
             <p className="pd-card-body">Publish one external staffing request or submit one Provider-initiated response. Resulting applications, messages and confirmed work remain accessible.</p>
-            <button type="button" className="pd-btn pd-btn-primary" disabled={!!busy} onClick={() => run("pass", async () => { await api.post("/subscriptions/shift-pass", {}); }, "Shift Pass purchased. It is applied to your next chargeable action.")}>
-              {busy === "pass" ? "Purchasing…" : "Post using a Shift Pass"}
-            </button>
+            {canBill && (
+              <button type="button" className="pd-btn pd-btn-primary" disabled={!!busy} onClick={() => run("pass", async () => { await api.post("/subscriptions/shift-pass", {}); }, "Shift Pass purchased. It is applied to your next chargeable action.")}>
+                {busy === "pass" ? "Purchasing…" : "Post using a Shift Pass"}
+              </button>
+            )}
           </div>
         </section>
         <section className="pd-panel">
           <div className="pd-panel-head"><h2>Payment method and receipts</h2></div>
           <div className="pd-panel-pad">
             <div className="pd-buttons" style={{ margin: "12px 0" }}>
-              <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog("settings")}>Payment settings</button>
+              {canBill && <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog("settings")}>Payment settings</button>}
               <button type="button" className="pd-btn pd-btn-sm" onClick={() => setDialog("receipts")}>View receipts</button>
             </div>
           </div>
@@ -216,7 +225,7 @@ export function ProviderBilling() {
 
       <ShiftBlastCard />
 
-      <section className="pd-panel">
+      {canBill && <section className="pd-panel">
         <div className="pd-panel-head"><h2>Referral or sales code</h2></div>
         <div className="pd-panel-body">
           <label className="pd-field">Code optional
@@ -238,7 +247,7 @@ export function ProviderBilling() {
           </div>
           <p className="pd-small pd-muted" style={{ margin: "12px 0 0" }}>Introductory offers apply only to a new customer’s first monthly subscription. Annual plans, Shift Pass and Pay-as-you-go are excluded. Use one referral or sales code; discounts cannot be combined.</p>
         </div>
-      </section>
+      </section>}
       </div>
 
       {checkout && (

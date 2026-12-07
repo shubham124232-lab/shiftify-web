@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MESSAGING_ENABLED } from "@/lib/feature-flags";
 import { useAuth } from "@/hooks/useAuth";
+import { useActingUserId, useSessionCap } from "@/components/provider/ProviderIdentity";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -67,7 +68,10 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour:
 
 // Provider workspace: the approved demo's two-pane layout (thread list + inline conversation) over the same job-thread endpoints.
 function ProviderMessages() {
-  const { user } = useAuth();
+  const { user: authUser } = useAuth();
+  // An Administrator's messages are sent as the organisation, so "mine" uses the organisation's id.
+  const actingUserId = useActingUserId(authUser?.id, "PROVIDER");
+  const user = authUser ? { id: actingUserId ?? authUser.id } : null;
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -184,8 +188,15 @@ function ProviderMessages() {
 export default function MessagesPage() {
   const { activeRole, user } = useAuth();
   const router = useRouter();
+  const canReadMessages = useSessionCap(user?.id, activeRole ?? undefined, "MR");
   useEffect(() => { if (!MESSAGING_ENABLED) router.replace("/dashboard"); }, [router]);
   if (!MESSAGING_ENABLED) return null;
+  // Intake, Workforce and Read-only administrators have no message access; say so instead of a raw 403.
+  if (!canReadMessages) return (
+    <div className="ws-page pt-6">
+      <EmptyState title="Messages are not part of your role" description="Your organisation role does not include reading or sending messages. Ask your organisation's Owner if you need access." />
+    </div>
+  );
   if (activeRole === "COORDINATOR") return <CoordinatorMessages />;
   // Plan Manager demo split-view messages.
   if (activeRole === "PLAN_MANAGER") return <PmMessages />;

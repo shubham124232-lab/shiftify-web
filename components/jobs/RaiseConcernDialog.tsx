@@ -17,7 +17,8 @@ export function RaiseConcernDialog({ jobId, onClose, onRaised, onFlagIncident }:
   jobId: string;
   onClose: () => void;
   onRaised: () => void;
-  onFlagIncident: () => void;
+  // Optional: pages without an incident form (the Participant demo page) just close after sending.
+  onFlagIncident?: () => void;
 }) {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]["v"]>("WORKER");
   const [message, setMessage] = useState("");
@@ -30,9 +31,10 @@ export function RaiseConcernDialog({ jobId, onClose, onRaised, onFlagIncident }:
     setError(null);
     try {
       const r = await api.post<{ offerIncidentReport: boolean }>(`/jobs/${jobId}/concerns`, { category, message: message.trim() });
-      setOfferIncident(!!r.offerIncidentReport);
+      const offer = !!r.offerIncidentReport && !!onFlagIncident;
+      setOfferIncident(offer);
       onRaised();
-      if (!r.offerIncidentReport) onClose();
+      if (!offer) onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send your concern.");
     } finally {

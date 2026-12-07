@@ -13,6 +13,7 @@ import { AppTopbar } from "@/components/layout/app-topbar";
 import { StatusBanner } from "@/components/layout/status-banner";
 import { ResumeDraftBanner } from "@/components/jobs/ResumeDraftBanner";
 import { AdminInviteBanner } from "@/components/provider/AdminInviteBanner";
+import { useProviderCapacity } from "@/components/provider/ProviderIdentity";
 import { Spinner } from "@/components/ui/spinner";
 import { TOTAL_STEPS } from "@/lib/registration/stepConfig";
 import { ROLE_DASHBOARD_PATHS } from "@/lib/constants/roles";
@@ -67,6 +68,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const phoneVerified      = useAuthStore(s => s.phoneVerified);
   const router   = useRouter();
   const pathname = usePathname();
+  const providerCapacity = useProviderCapacity(user?.id, user?.activeRole === "PROVIDER" && user?.status !== "ACTIVE");
 
   useEffect(() => {
     silentInit();
@@ -127,6 +129,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    // An Administrator acts for the organisation, whose profile and plan are what count,
+    // so their own account's profile and plan gates below do not apply.
+    if (user.activeRole === "PROVIDER" && user.status !== "ACTIVE") {
+      if (providerCapacity === undefined) return;
+      if (providerCapacity === "ADMINISTRATOR") return;
+    }
+
     // 3. Profile incomplete -- gate all roles (including PENDING-but-verified,
     //    now that registration no longer walks anyone through a wizard).
     //    ACTIVE users are already approved — don't gate them (handles seeded accounts).
@@ -142,7 +151,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!isParticipant && user.status !== "ACTIVE") {
       router.replace("/subscription");
     }
-  }, [loading, isAuth, user, profileCompletion, marketplaceMissing, router, pathname, initialized, profileStep, phoneVerified, isPublicExempt]);
+  }, [loading, isAuth, user, profileCompletion, marketplaceMissing, router, pathname, initialized, profileStep, phoneVerified, isPublicExempt, providerCapacity]);
 
   // Guest on a publicly-exempt page (e.g. /jobs/post) -- render the page with
   // no sidebar/topbar chrome, since there's no logged-in user to show it for.

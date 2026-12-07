@@ -51,6 +51,11 @@ const money = (v: number | string | null | undefined) => (v === null || v === un
 const fmtDate = (iso: string) => shiftText(iso, new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" }));
 const fmtTime = (d: Date) => d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase();
 
+// Server-computed capabilities for the acting Provider on this request (display only; the API re-checks).
+function can(job: { viewerCapabilities?: string[] } | null | undefined, cap: string): boolean {
+  return !!job?.viewerCapabilities?.includes(cap);
+}
+
 function rateOf(a: Applicant) { return money(a.proposedRate) ?? money(a.applicant.workerProfile?.hourlyRate); }
 function servicesOf(a: Applicant): string[] { return a.applicant.workerProfile?.servicesOffered ?? a.applicant.providerProfile?.coreServices ?? []; }
 function documentsOf(a: Applicant): string {
@@ -107,16 +112,23 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const [staffing, setStaffing] = useState<StaffingSummary | null>(job.staffing ?? null);
+  // Server-side list controls: role, availability, sort and page (API: role, availability, sort, page, pageSize).
+  const [listQuery, setListQuery] = useState({ role: "", availability: "", sort: "best", page: 1 });
+  const [pageInfo, setPageInfo] = useState({ total: 0, pageSize: 20 });
   const load = useCallback(async () => {
     try {
+      const qs = new URLSearchParams({ sort: listQuery.sort, page: String(listQuery.page), pageSize: String(pageInfo.pageSize) });
+      if (listQuery.role) qs.set("role", listQuery.role);
+      if (listQuery.availability) qs.set("availability", listQuery.availability);
       const [r, j] = await Promise.all([
-        api.get<{ applications: Applicant[] }>(`/jobs/${job.id}/applications`),
+        api.get<{ applications: Applicant[]; total?: number; pageSize?: number }>(`/jobs/${job.id}/applications?${qs.toString()}`),
         api.get<{ job: { staffing?: StaffingSummary | null } }>(`/jobs/${job.id}`).catch(() => null),
       ]);
       setApps(r.applications ?? []);
+      setPageInfo({ total: r.total ?? 0, pageSize: r.pageSize ?? pageInfo.pageSize });
       if (j?.job?.staffing) setStaffing(j.job.staffing);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load applications"); setApps([]); }
-  }, [job.id]);
+  }, [job.id, listQuery, pageInfo.pageSize]);
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
@@ -262,18 +274,18 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
-              <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => jobAction("duplicate")}>{busy === "duplicate" ? "Creating…" : "Duplicate as new"}</Button>
-              {PROVIDER_EXTRAS.replacementAndPublishExternally && staffing?.internalOnly && !staffing.paused && (
+              {can(job, "RM") ? <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button> : null}
+              {can(job, "RM") ? <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => jobAction("duplicate")}>{busy === "duplicate" ? "Creating…" : "Duplicate as new"}</Button> : null}
+              {can(job, "RM") && PROVIDER_EXTRAS.replacementAndPublishExternally && staffing?.internalOnly && !staffing.paused && (
                 <Button size="sm" disabled={busy !== null} onClick={() => jobAction("publish-external")}>{busy === "publish-external" ? "Publishing…" : "Publish externally"}</Button>
               )}
-              {staffing?.paused ? (
+              {!can(job, "RM") ? null : staffing?.paused ? (
                 <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => jobAction("resume")}>{busy === "resume" ? "Resuming…" : "Resume applications"}</Button>
               ) : (
                 <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => { if (job.status !== "OPEN") { setError("Only unfilled live applications can be paused."); return; } void jobAction("pause"); }}>Pause applications</Button>
               )}
               <Button variant="outline" size="sm" className="border-red-200 bg-red-50 text-[#c92243] hover:bg-red-100" onClick={() => { setError(null); setNotice(null); setScreen("cancel"); }}>Cancel request</Button>
-              {PROVIDER_EXTRAS.replacementAndPublishExternally && (
+              {can(job, "RM") && PROVIDER_EXTRAS.replacementAndPublishExternally && (
                 <Button variant="outline" size="sm" onClick={() => { setError(null); setScreen("replacement"); }}>Replacement workflow</Button>
               )}
             </div>
@@ -600,6 +612,28 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
       {Err}{Ok}
       <p className="m-0 text-base font-semibold text-slate-900">{job.title}</p>
       <div className="pd-info-banner" style={{ marginTop: 12 }}>An application expresses interest. Review credentials, agree terms and record acceptance before confirming.</div>
+      <div className="mt-4 flex flex-wrap items-end gap-3 text-sm">
+        <label className="flex flex-col gap-1 text-slate-600">Role
+          <select className="rounded-md border border-slate-200 px-2 py-1.5" value={listQuery.role} onChange={(e) => setListQuery((q) => ({ ...q, role: e.target.value, page: 1 }))}>
+            <option value="">All</option><option value="SUPPORT_WORKER">Workers</option><option value="PROVIDER">Providers</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-slate-600">Availability
+          <select className="rounded-md border border-slate-200 px-2 py-1.5" value={listQuery.availability} onChange={(e) => setListQuery((q) => ({ ...q, availability: e.target.value, page: 1 }))}>
+            <option value="">Any</option><option value="FULL">Full shift</option><option value="PARTIAL">Part of shift</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-slate-600">Sort
+          <select className="rounded-md border border-slate-200 px-2 py-1.5" value={listQuery.sort} onChange={(e) => setListQuery((q) => ({ ...q, sort: e.target.value, page: 1 }))}>
+            <option value="best">Best match</option><option value="rating">Rating</option><option value="rate">Lowest rate</option><option value="newest">Newest</option>
+          </select>
+        </label>
+        <div className="ml-auto flex items-center gap-2 text-slate-600">
+          <Button variant="outline" size="sm" disabled={listQuery.page <= 1} onClick={() => setListQuery((q) => ({ ...q, page: q.page - 1 }))}>Previous</Button>
+          <span>Page {listQuery.page} of {Math.max(1, Math.ceil(pageInfo.total / pageInfo.pageSize))}</span>
+          <Button variant="outline" size="sm" disabled={listQuery.page * pageInfo.pageSize >= pageInfo.total} onClick={() => setListQuery((q) => ({ ...q, page: q.page + 1 }))}>Next</Button>
+        </div>
+      </div>
       <div className="mt-4 space-y-4">
         {apps === null ? <div className="h-24 animate-pulse rounded-2xl bg-slate-100" /> : live.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center">
@@ -628,10 +662,10 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               <div className="mt-3 flex flex-wrap gap-2">{servicesOf(a).slice(0, 4).map((s) => <span key={s} className={pill}>{s.replace(/_/g, " ")}</span>)}</div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={() => { setActive(a); setNotice(null); setError(null); setScreen("profile"); }}>Profile</Button>
-                <Button variant="outline" size="sm" disabled={busy !== null || shortlisted || sel} onClick={() => act(a.id, "shortlist")}>{busy === `shortlist:${a.id}` ? "Saving…" : "Shortlist"}</Button>
+                {can(job, "AS") ? <Button variant="outline" size="sm" disabled={busy !== null || shortlisted || sel} onClick={() => act(a.id, "shortlist")}>{busy === `shortlist:${a.id}` ? "Saving…" : "Shortlist"}</Button> : null}
                 <Link href="/messages"><Button variant="outline" size="sm">Message</Button></Link>
-                <Button size="sm" disabled={busy !== null || sel} onClick={() => openOffer(a)}>Send offer</Button>
-                <Button variant="outline" size="sm" disabled={busy !== null || sel} onClick={() => act(a.id, "decline")}>Decline</Button>
+                {can(job, "OF") ? <Button size="sm" disabled={busy !== null || sel} onClick={() => openOffer(a)}>Send offer</Button> : null}
+                {can(job, "AJ") ? <Button variant="outline" size="sm" disabled={busy !== null || sel} onClick={() => act(a.id, "decline")}>Decline</Button> : null}
               </div>
             </div>
           );

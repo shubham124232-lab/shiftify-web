@@ -12,7 +12,7 @@ import { requirementLabels } from "@/lib/constants/job-filters";
 import { ApplicationsFlow, type ApplicationsScreen } from "@/components/provider/ApplicationsFlow";
 import type { JobSummary, StaffingSummary } from "@/lib/api/dashboard";
 import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingWizard";
-import { ProviderRespondModal } from "@/components/jobs/ProviderRespondModal";
+import { ProviderRespondModal, canRespondAgain } from "@/components/jobs/ProviderRespondModal";
 import { TierBadge } from "@/components/provider/timing";
 import type { PostingTier } from "@/lib/types/posting";
 import { PROVIDER_TIERS } from "@/components/provider/timing";
@@ -26,8 +26,16 @@ interface JobDetail {
   totalHours?: number | string | null; riskSafetyNotes?: string | null; addressLine?: string | null;
   workerPreferences?: Record<string, unknown> | null;
   selectedApplicant?: { id: string; name: string } | null;
+  viewerResponseStatus?: string | null;
+  // Server-computed for the acting Provider (display only; the API re-checks every action).
+  viewerCapabilities?: string[];
   _count?: { applications: number; messages: number };
   staffing?: StaffingSummary | null;
+}
+
+// True when the server says the acting Provider holds this capability on the request.
+function can(job: { viewerCapabilities?: string[] } | null | undefined, cap: string): boolean {
+  return !!job?.viewerCapabilities?.includes(cap);
 }
 
 const STATUS: Record<string, string> = { OPEN: "Open", CONFIRMED: "Confirmed", COMPLETED: "Completed", CANCELLED: "Cancelled", DRAFT: "Draft", OFFERED: "Offer sent", ASSIGNED: "Confirmed", IN_PROGRESS: "In progress" };
@@ -130,8 +138,8 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
         <div className="pd-modal-foot">
           <Button variant="outline" onClick={onClose}>Close</Button>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>Edit</Button>
-            <Button className="bg-[#c91355] hover:bg-[#b01048]" onClick={() => setFlow("manage")}>Manage request</Button>
+            {can(job, "RM") ? <Button variant="outline" onClick={() => setEditing(true)}>Edit</Button> : null}
+            {can(job, "AR") ? <Button className="bg-[#c91355] hover:bg-[#b01048]" onClick={() => setFlow("manage")}>Manage request</Button> : null}
           </div>
         </div>
       </ModalShell>
@@ -164,7 +172,7 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
       </div>
       <div className="pd-modal-foot">
         <Button variant="outline" onClick={onClose}>Close</Button>
-        {own ? null : <Button onClick={() => setResponding(true)}>Respond as Provider</Button>}
+        {own ? null : !can(job, "BR") ? <span className="pd-badge">Your role can’t respond to requests</span> : canRespondAgain(job?.viewerResponseStatus) ? <Button onClick={() => setResponding(true)}>Respond as Provider</Button> : <span className="pd-badge">You have already responded</span>}
       </div>
     </ModalShell>
   );

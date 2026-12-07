@@ -4,13 +4,20 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
-interface ActivityEvent { type: string; at: string; name: string | null }
+interface ActivityEvent { type: string; at: string; name: string | null; category?: string | null }
 
 const LABEL: Record<string, string> = {
   CREATED: "Request created", INVITED: "Invitation sent", RESPONSE_RECEIVED: "Response received", OFFER_SENT: "Offer sent",
   CONFIRMED: "Support confirmed", STARTED: "Support started", COMPLETED: "Completion reported",
-  COMPLETION_CONFIRMED: "Completion confirmed", CANCELLED: "Cancelled", CLOSED: "Closed",
+  COMPLETION_CONFIRMED: "Completion confirmed", CANCELLED: "Cancelled", CLOSED: "Closed", CONCERN_RAISED: "Concern raised",
 };
+
+// Concern events carry only the category: the message body stays in the conversation.
+const CONCERN_CATEGORY: Record<string, string> = { WORKER: "Worker", TIMING: "Timing", SAFETY: "Safety", OTHER: "Other" };
+function detail(e: ActivityEvent): string {
+  if (e.type === "CONCERN_RAISED") return e.category ? ` · ${CONCERN_CATEGORY[e.category] ?? e.category}` : "";
+  return e.name ? ` · ${e.name}` : "";
+}
 
 export function JobActivity({ jobId }: { jobId: string }) {
   const [events, setEvents] = useState<ActivityEvent[] | null>(null);
@@ -25,7 +32,7 @@ export function JobActivity({ jobId }: { jobId: string }) {
         {events.map((e, i) => (
           <li key={`${e.type}-${i}`} className="flex gap-3 text-sm">
             <span className="w-36 shrink-0 text-slate-500">{new Date(e.at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
-            <span className="text-slate-900">{LABEL[e.type] ?? e.type}{e.name ? ` · ${e.name}` : ""}</span>
+            <span className="text-slate-900">{LABEL[e.type] ?? e.type}{detail(e)}</span>
           </li>
         ))}
       </ol>

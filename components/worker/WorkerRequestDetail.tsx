@@ -25,6 +25,7 @@ interface Job {
   scheduledStartAt: string; scheduledEndAt: string | null; totalHours?: number | string | null; isRecurring?: boolean; budgetPerHour?: number | string | null;
   addressLine?: string | null; locationNotes?: string | null; riskSafetyNotes?: string | null; workerConfirmedAt?: string | null; startedAt?: string | null;
   selectedApplicant?: { id: string } | null; assignedWorker?: { id: string } | null; postedByRoleLabel?: string; respondBy?: string | null;
+  postedBy?: { name: string } | null; fundingType?: string | null;
   workerPreferences?: { requirements?: string[] } | null; contactPreferences?: Record<string, unknown> | null; posterPhone?: string | null; applications?: App[]; saved?: boolean;
   completionRecord?: { attendance?: { by: string } } | null;
 }
@@ -119,6 +120,72 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const supportStatus = !selected ? null : job.status === "IN_PROGRESS" ? "In progress" : ["COMPLETED", "CONFIRMED"].includes(job.status) ? "Completed" : job.status === "CANCELLED" ? "Cancelled" : job.workerConfirmedAt ? "Upcoming" : "Awaiting acceptance";
   const back = selected ? <Link href="/my-support" className="pd-btn">All support</Link> : app ? <Link href="/connections/my" className="pd-btn">All connections</Link> : <Link href="/jobs" className="pd-btn">← Back</Link>;
 
+  // Offer screen (PDF page 3): offer card first, then Agreed arrangement and Essential instructions as before.
+  const offerOpen = selected && supportStatus === "Awaiting acceptance";
+  const poster = job.postedBy?.name ?? null;
+  const posterFirst = poster ? poster.split(" ")[0] : "the poster";
+  const minsLeft = job.respondBy ? Math.max(0, Math.round((new Date(job.respondBy).getTime() - Date.now()) / 60000)) : null;
+  const endTime = job.scheduledEndAt ? shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })) : null;
+  const fundingText = job.fundingType === "SELF_MANAGED" ? "Self-managed NDIS · paid to you directly" : job.fundingType === "PLAN_MANAGED" ? "Plan-managed" : job.fundingType === "NDIA_MANAGED" ? "NDIA-managed" : "To discuss";
+  const offerCard = (
+    <section className="rounded-2xl border-2 border-[#c91355] bg-white p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="m-0 text-xs font-bold uppercase tracking-wider text-[#c91355]">You&apos;ve received an offer</p>
+          <h2 className="m-0 mt-2 text-2xl font-extrabold text-[#17181d]">{label(job.category)}</h2>
+          <p className="m-0 mt-1 text-sm text-[#69707e]">From {poster ?? job.postedByRoleLabel ?? "the poster"}{poster && job.postedByRoleLabel ? ` · ${job.postedByRoleLabel}` : ""}</p>
+        </div>
+        {job.respondBy && (
+          <div className="rounded-xl bg-[#fbe6ee] px-4 py-3 text-right">
+            <p className="m-0 text-xs uppercase tracking-wider text-[#69707e]">Respond by</p>
+            <p className="m-0 text-2xl font-extrabold text-[#17181d]">{shiftText(job.respondBy, new Date(job.respondBy).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }))}</p>
+            {offerLive && minsLeft !== null && <p className="m-0 text-sm font-semibold text-[#c91355]">{minsLeft} min left</p>}
+          </div>
+        )}
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl bg-[#f4f5f8] p-4">
+          <p className="m-0 text-xs uppercase text-[#69707e]">When</p>
+          <p className="m-0 mt-1 font-semibold">{when(job.scheduledStartAt)}{endTime ? ` – ${endTime}` : ""}</p>
+          <p className="m-0 text-sm text-[#69707e]">{hours} · <TierBadge urgency={job.urgency} /></p>
+        </div>
+        <div className="rounded-xl bg-[#f4f5f8] p-4">
+          <p className="m-0 text-xs uppercase text-[#69707e]">Where</p>
+          <p className="m-0 mt-1 font-semibold">{job.suburb}</p>
+          <p className="m-0 text-sm text-[#69707e]">Exact address after you accept</p>
+        </div>
+        <div className="rounded-xl bg-[#f4f5f8] p-4">
+          <p className="m-0 text-xs uppercase text-[#69707e]">Tasks</p>
+          <p className="m-0 mt-1 font-semibold">{reqs.length ? reqs.join(" · ") : job.description || "—"}</p>
+        </div>
+        <div className="rounded-xl bg-[#f4f5f8] p-4">
+          <p className="m-0 text-xs uppercase text-[#69707e]">Rate &amp; funding</p>
+          <p className="m-0 mt-1 font-semibold">{rate.replace("/hour", "/hr")} (your rate)</p>
+          <p className="m-0 text-sm text-[#69707e]">{fundingText}</p>
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap gap-3">
+        {offerLive ? (
+          <button type="button" className="pd-btn pd-btn-primary min-w-[180px] flex-1" disabled={busy} onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/confirm-assignment`, {})), "Booking confirmed. Added to upcoming support.")}>Accept offer</button>
+        ) : <span className="pd-badge pd-badge-urgent">Offer expired</span>}
+        <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy} onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/decline-assignment`, {})), "Offer declined.")}>Decline</button>
+        <Link href={`/my-support/${id}/change`} className="pd-btn">Request change</Link>
+      </div>
+      <p className="m-0 mt-3 text-sm text-[#555a68]">Accepting confirms the booking. You&apos;ll then see the address, the care and safety notes and the emergency contact.</p>
+    </section>
+  );
+  const offerSide = (
+    <>
+      <Panel title="Questions first?"><p className="m-0 text-sm text-[#555a68]">Message {posterFirst} before the offer expires.</p><div className="pd-buttons mt-3"><Link href={`/messages?job=${id}`} className="pd-btn pd-btn-primary">Message {posterFirst}</Link></div></Panel>
+      <section className="rounded-2xl bg-[#17181d] p-5 text-white"><p className="m-0 text-xs font-bold uppercase tracking-wider text-slate-300">Accepting as a provider?</p><p className="m-0 mt-2 text-sm">It&apos;s the same single button. You choose which team member attends after the booking is confirmed, from Confirmed starts.</p></section>
+    </>
+  );
+  const stayConnected = (
+    <Panel title="Stay connected">
+      <div className="pd-buttons"><Link href={`/messages?job=${id}`} className="pd-btn pd-btn-primary">Message</Link><button type="button" className="pd-btn" onClick={() => setDialog("late")}>Running late / issue</button><Link href="/help-safety" className="pd-btn">Report concern</Link></div>
+    </Panel>
+  );
+
   const connected = !!app && !["WITHDRAWN"].includes(app.status);
   const connectionPanels = connected && (
     <>
@@ -159,6 +226,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
         <div>
           {selected ? (
             <>
+              {offerOpen && offerCard}
               <Panel title="Agreed arrangement">
                 <span className="pd-badge pd-badge-green">{supportStatus}</span>
                 <div className="mt-2">
@@ -195,20 +263,10 @@ export function WorkerRequestDetail({ id }: { id: string }) {
         </div>
 
         <div>
-          {selected ? (
+          {selected ? (offerOpen ? (<>{offerSide}{stayConnected}</>) : (
             <>
               <Panel title="Your next action">
-                {supportStatus === "Awaiting acceptance" ? (
-                  <>
-                    <p className="m-0 text-sm text-[#555a68]">Review the final terms before accepting. No action or payment is used.</p>
-                    {job.respondBy && <p className="m-0 mt-1 text-sm text-[#555a68]">Respond by {when(job.respondBy)}</p>}
-                    <div className="pd-buttons mt-3">
-                      {offerLive ? <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/confirm-assignment`, {})), "Booking confirmed. Added to upcoming support.")}>Accept offer</button> : <span className="pd-badge pd-badge-urgent">Offer expired</span>}
-                      <Link href={`/my-support/${id}/change`} className="pd-btn">Request change</Link>
-                      <button type="button" className="pd-btn" style={{ color: "#da2950", borderColor: "#da2950" }} disabled={busy} onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/decline-assignment`, {})), "Offer declined.")}>Decline</button>
-                    </div>
-                  </>
-                ) : supportStatus === "Upcoming" ? (
+                {supportStatus === "Upcoming" ? (
                   <div className="pd-buttons">
                     <button type="button" className="pd-btn pd-btn-primary" disabled={busy || attended} onClick={() => run(() => api.patch(`/jobs/${id}/attendance`, {}), "Attendance confirmed.")}>{attended ? "Attendance confirmed ✓" : "Confirm attendance"}</button>
                     <button type="button" className="pd-btn" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/start`, {}), "Checked in.")}>Check in</button>
@@ -221,11 +279,9 @@ export function WorkerRequestDetail({ id }: { id: string }) {
                   <><span className="pd-badge">Completed</span><p className="m-0 mt-2 text-sm">Completion recorded.</p><div className="pd-buttons mt-3"><Link href="/worker/support-history" className="pd-btn">Support record</Link><Link href={`/worker/reviews/${id}`} className="pd-btn">Leave feedback</Link></div></>
                 ) : <p className="pd-info-banner m-0">This arrangement is cancelled or declined. Review messages for any agreed follow-up.</p>}
               </Panel>
-              <Panel title="Stay connected">
-                <div className="pd-buttons"><Link href={`/messages?job=${id}`} className="pd-btn pd-btn-primary">Message</Link><button type="button" className="pd-btn" onClick={() => setDialog("late")}>Running late / issue</button><Link href="/help-safety" className="pd-btn">Report concern</Link></div>
-              </Panel>
+              {stayConnected}
             </>
-          ) : connected ? (
+          )) : connected ? (
             <>
               {connectionPanels}
             </>

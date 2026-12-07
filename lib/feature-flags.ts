@@ -29,6 +29,9 @@ export const PROVIDER_EXTRAS: {
   notificationPreferences: false,
 };
 
+// Support Coordinator request page follows the Option A booking-flow PDF. The shared legacy page stays behind this flag.
+export const COORDINATOR_EXTRAS: { legacyRequestPage: boolean } = { legacyRequestPage: false };
+
 // Participant extras the Participant demo does not show. Same rule: kept, switched off.
 export const PARTICIPANT_EXTRAS: {
   publishFromDraftList: boolean;

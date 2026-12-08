@@ -791,6 +791,21 @@
   .sf-home .sf-shift--board .sf-shift-service { display: none; }
   .sf-home .sf-shift--board .sf-shift-btn { padding: 8px 10px; }
 }
+/* Phones: the shared columns no longer fit, so each row stacks: place, then time, then actions. */
+@container (max-width: 520px) {
+  .sf-home .sf-sb-list--grid { display: flex; flex-direction: column; }
+  .sf-home .sf-shift--board {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas: "lane place" "lane when" "actions actions";
+    column-gap: 10px;
+    row-gap: 8px;
+  }
+  .sf-home .sf-shift--board .sf-shift-lane { grid-area: lane; align-self: start; }
+  .sf-home .sf-shift--board .sf-shift-place { grid-area: place; margin-left: 0; }
+  .sf-home .sf-shift--board .sf-shift-when { grid-area: when; padding-right: 0; }
+  .sf-home .sf-shift--board > .sf-shift-actions,
+  .sf-home .sf-shift--board > .sf-shift-btn { grid-area: actions; justify-self: end; }
+}
 
 .sf-home .sf-sb-empty {
   display: flex;

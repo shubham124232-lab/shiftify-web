@@ -35,7 +35,7 @@ export function MakeOfferDialog({ applicantName, postedStart, postedEnd, postedR
 
   return (
     <ModalShell title={`Make offer to ${applicantName}`} subtitle={changed ? "They proposed different terms. Check the final terms before sending." : "Posted terms."} onClose={() => { if (!busy) onClose(); }}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 px-6 py-5">
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-semibold text-slate-700">Start</span>
           <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />

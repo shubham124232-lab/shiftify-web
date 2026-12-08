@@ -56,7 +56,7 @@ export function ProviderRespondModal({ job, onClose, onSuccess }: { job: JobSumm
 
   return (
     <ModalShell title="Respond" subtitle={job.title} onClose={() => { if (!submitting) onClose(); }}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 px-6 py-5">
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
           <div>📍 {job.suburb}, {job.state}</div>
           <div>📅 {new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</div>

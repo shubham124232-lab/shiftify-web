@@ -45,10 +45,12 @@ export function RaiseConcernDialog({ jobId, onClose, onRaised, onFlagIncident }:
   if (offerIncident) {
     return (
       <ModalShell title="Concern sent" onClose={onClose}>
-        <p className="m-0 text-sm text-slate-600">Your concern was sent to the Provider. Because it is a safety concern, you can also flag an incident report.</p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Done</Button>
-          <Button onClick={onFlagIncident}>Flag an incident</Button>
+        <div className="px-6 py-5">
+          <p className="m-0 text-sm text-slate-600">Your concern was sent to the Provider. Because it is a safety concern, you can also flag an incident report.</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={onClose}>Done</Button>
+            <Button onClick={onFlagIncident}>Flag an incident</Button>
+          </div>
         </div>
       </ModalShell>
     );
@@ -56,7 +58,7 @@ export function RaiseConcernDialog({ jobId, onClose, onRaised, onFlagIncident }:
 
   return (
     <ModalShell title="Raise a concern" subtitle="Sent to the Provider in this request's messages. No approval step." onClose={() => { if (!busy) onClose(); }}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 px-6 py-5">
         {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Concern type">
           {CATEGORIES.map((c) => (

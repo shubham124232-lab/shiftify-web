@@ -454,7 +454,7 @@
 .pd-blast-how h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .pd-blast-how p { margin: 8px 0; font-size: 13px; color: var(--pd-muted); }
 .pd-blast-disclosure { margin: 14px 0; padding: 12px 15px; border: 1px solid #e1e5eb; border-radius: 8px; background: #f4f6f9; color: #4d5666; font-size: 12px; line-height: 1.6; }
-@media (max-width: 800px) { .pd-blast-hero, .pd-blast-how, .pd-blast-steps { grid-template-columns: 1fr; } .pd-blast-hero aside { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--pd-line); } }
+@media (max-width: 800px) { .pd-blast-hero, .pd-blast-how, .pd-blast-steps { grid-template-columns: 1fr; } .pd-blast-hero { flex-direction: column; gap: 16px; } .pd-blast-hero aside { min-width: 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--pd-line); } }
 
 .pd-blast-product { display: grid; grid-template-columns: 45px minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 25px; margin-top: 22px; }
 .pd-blast-product h2 { margin: 4px 0 6px; font-size: 20px; font-weight: 600; }

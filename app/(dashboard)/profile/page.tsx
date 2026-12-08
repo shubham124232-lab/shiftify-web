@@ -30,7 +30,7 @@ const lbl: React.CSSProperties = {
   color: "var(--td-dark-text-soft)", marginBottom: 4,
 };
 const row: React.CSSProperties = {
-  display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14,
+  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 14,
 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

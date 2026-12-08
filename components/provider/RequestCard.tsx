@@ -7,6 +7,7 @@ import { PROVIDER_TIERS } from "@/components/provider/timing";
 import { shiftText } from "@/lib/schedule";
 
 export interface ProviderRequestRow {
+  viewerCapabilities?: string[]; // server display hint: includes "BR" when the Provider may respond
   id: string;
   title: string;
   category: string;

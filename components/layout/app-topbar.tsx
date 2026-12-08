@@ -14,7 +14,7 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store/auth.store";
 import { UserRole } from "@/lib/types";
 import { BranchWorkspaceSelect } from "@/components/provider/BranchWorkspaceSelect";
-import { ProviderIdentity } from "@/components/provider/ProviderIdentity";
+import { ProviderIdentity, useSessionCap } from "@/components/provider/ProviderIdentity";
 import { CoordinatorIdentity } from "@/components/coordinator/CoordinatorIdentity";
 import { ROLE_WORKSPACES, isWorkspaceRole, type WorkspaceRole } from "@/lib/constants/role-areas";
 
@@ -87,6 +87,8 @@ export function AppTopbar() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [hasUnread, setHasUnread] = useState(false);
+  // Provider presets without message access (Intake, Workforce, Read-only) get no Messages shortcut.
+  const canReadMessages = useSessionCap(user?.id, user?.activeRole as string | undefined, "MR");
 
   useEffect(() => {
     if (!user) return;
@@ -168,13 +170,15 @@ export function AppTopbar() {
               <Bell className="h-[18px] w-[18px]" />
               {hasUnread && <span className="absolute right-[7px] top-[5px] h-1.5 w-1.5 rounded-full bg-[#c91355]" />}
             </button>
-            <Link
-              href="/messages"
-              className="grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
-              aria-label="Messages"
-            >
-              <MessageCircle className="h-[18px] w-[18px]" />
-            </Link>
+            {canReadMessages && (
+              <Link
+                href="/messages"
+                className="grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
+                aria-label="Messages"
+              >
+                <MessageCircle className="h-[18px] w-[18px]" />
+              </Link>
+            )}
           </div>
           {isCoordinatorUser ? (
             <WorkspaceProfileMenu name={displayName} title={displayName} subtitle="Support Coordinator" items={COORDINATOR_MENU} onSignOut={handleLogout} />
@@ -218,13 +222,15 @@ export function AppTopbar() {
           )}
         </button>
 
-        <Link
-          href="/messages"
-          className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:flex"
-        >
-          <MessageSquare className="h-[18px] w-[18px]" />
-          {isProviderUser ? <span className="sr-only">Messages</span> : "Messages"}
-        </Link>
+        {canReadMessages && (
+          <Link
+            href="/messages"
+            className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:flex"
+          >
+            <MessageSquare className="h-[18px] w-[18px]" />
+            {isProviderUser ? <span className="sr-only">Messages</span> : "Messages"}
+          </Link>
+        )}
 
         <Menu as="div" className="relative">
           <MenuButton className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">

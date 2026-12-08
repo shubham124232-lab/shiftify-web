@@ -7,6 +7,7 @@ import { api, ApiError } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { BranchWorkerLinks } from "@/components/provider/BranchWorkerLinks";
 
 interface BranchDetail {
   id: string;
@@ -87,6 +88,8 @@ export default function BranchWorkspacePage() {
                 )}
               </CardContent>
             </Card>
+
+            <BranchWorkerLinks branchId={branch.id} />
 
             <Card>
               <CardHeader>

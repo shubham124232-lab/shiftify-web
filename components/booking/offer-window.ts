@@ -22,7 +22,10 @@ export function respondByLabel(deadline: string | Date | null | undefined, now: 
   if (Number.isNaN(d.getTime())) return "";
   const when = d.toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   if (d <= now) return `Expired · ${when}`;
-  const mins = Math.round((d.getTime() - now.getTime()) / MIN);
-  const left = mins < 60 ? `${mins} min left` : mins < 48 * 60 ? `${Math.round(mins / 60)} h left` : `${Math.round(mins / 1440)} days left`;
-  return `Respond by ${when} (${left})`;
+  return `Respond by ${when} (${timeLeftLabel(Math.round((d.getTime() - now.getTime()) / MIN))})`;
+}
+
+// "24 min left" / "5 h left" / "3 days left": long offer windows never read as "1437 min left".
+export function timeLeftLabel(mins: number): string {
+  return mins < 60 ? `${mins} min left` : mins < 48 * 60 ? `${Math.round(mins / 60)} h left` : `${Math.round(mins / 1440)} days left`;
 }

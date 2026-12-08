@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { requirementLabels } from "@/lib/constants/job-filters";
-import { ProviderRespondModal } from "@/components/jobs/ProviderRespondModal";
+import { ProviderRespondModal, canRespondAgain } from "@/components/jobs/ProviderRespondModal";
 import { NearbyRequestsDialog } from "@/components/provider/RequestDialogs";
 import type { ProviderRequestRow } from "@/components/provider/RequestCard";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
@@ -242,7 +242,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWhy(r)}>Why this match</button>
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewId(r.id)}>View request</button>
                   {mode === "saved" && <button type="button" className="pd-btn pd-btn-sm pd-btn-ghost" disabled={busyId === r.id} onClick={() => void toggleSave(r)}>{saved ? "Unsave" : "Save"}</button>}
-                  {isOpen && !r.responseStatus && <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setRespondId(r.id)}>Respond as Provider</button>}
+                  {isOpen && (canRespondAgain(r.responseStatus) && r.viewerCapabilities?.includes("BR")) && <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setRespondId(r.id)}>Respond as Provider</button>}
                 </div>
               </article>
             );
@@ -297,7 +297,7 @@ function WhyThisMatch({ row, onClose, onRespond }: { row: ProviderRequestRow; on
       </div>
       <div className="pd-modal-foot">
         <button type="button" className="pd-btn" onClick={onClose}>Close</button>
-        {row.open !== false && !row.responseStatus && <button type="button" className="pd-btn pd-btn-primary" onClick={onRespond}>Respond as Provider</button>}
+        {row.open !== false && (canRespondAgain(row.responseStatus) && row.viewerCapabilities?.includes("BR")) && <button type="button" className="pd-btn pd-btn-primary" onClick={onRespond}>Respond as Provider</button>}
       </div>
     </ModalShell>
   );
@@ -379,7 +379,7 @@ function OpportunityDetail({ id, row, reasons, saved, onToggleSave, onClose, onR
         <button type="button" className="pd-btn" onClick={onToggleSave}>{saved ? "Unsave request" : "Save request"}</button>
         <div className="pd-buttons">
           <button type="button" className="pd-btn" onClick={() => { setSent(false); setAsking(true); }}>Ask a question</button>
-          {row?.open !== false && !row?.responseStatus && <button type="button" className="pd-btn pd-btn-primary" onClick={onRespond}>Respond as Provider</button>}
+          {row?.open !== false && ((canRespondAgain(row?.responseStatus) && !!row?.viewerCapabilities?.includes("BR")) && row?.viewerCapabilities?.includes("BR")) && <button type="button" className="pd-btn pd-btn-primary" onClick={onRespond}>Respond as Provider</button>}
         </div>
       </div>
     </ModalShell>

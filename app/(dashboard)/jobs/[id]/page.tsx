@@ -1,7 +1,7 @@
 "use client";
 
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { ApplyModal } from "@/components/jobs/ApplyModal";
 import { CompletionRecordModal } from "@/components/jobs/CompletionRecordModal";
-import { ProviderRespondModal } from "@/components/jobs/ProviderRespondModal";
+import { ProviderRespondModal, canRespondAgain } from "@/components/jobs/ProviderRespondModal";
+import { useActingUserId } from "@/components/provider/ProviderIdentity";
 import { ProviderEligibilityCard } from "@/components/jobs/ProviderEligibilityCard";
 import { ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { SAFETY_CHECKLIST } from "@/lib/constants/safety";
@@ -101,6 +102,8 @@ interface JobDetail {
   createdAt?: string;
   liveStats?: { eligibleWorkers: number; responses: number } | null;
   viewerPermissions?: { canShortlist: boolean; canMessage: boolean; canConfirmBookings: boolean; canManageReplacements: boolean };
+  // Provider organisation roles: capability codes the server allows this viewer (display hint; the server re-checks).
+  viewerCapabilities?: string[];
   promotedFromCancellation?: boolean;
   selectedApplicant?: { id: string; name: string } | null;
   assignedWorker?: { id: string; name: string } | null;
@@ -248,7 +251,11 @@ export default function JobDetailPage() {
 function SharedJobDetailPage() {
   const { id }           = useParams<{ id: string }>();
   const router           = useRouter();
-  const { user, activeRole } = useAuth();
+  const { user: authUser, activeRole } = useAuth();
+  // An Administrator acts as the organisation: the API records their posts, responses, messages and
+  // reviews under the organisation's id, so every "is this mine" check here uses that id.
+  const actingUserId = useActingUserId(authUser?.id, activeRole ?? undefined);
+  const user = useMemo(() => (authUser && actingUserId ? { ...authUser, id: actingUserId } : authUser), [authUser, actingUserId]);
 
   const [job,       setJob]       = useState<JobDetail | null>(null);
   const [messages,  setMessages]  = useState<Message[]>([]);
@@ -260,6 +267,7 @@ function SharedJobDetailPage() {
   const [showApply, setShowApply] = useState(false);
   const [providerEligible, setProviderEligible] = useState(true);
   const [teamWorkers,    setTeamWorkers]    = useState<TeamWorker[]>([]);
+  const [assignError,    setAssignError]    = useState<string | null>(null);
   const [pickedWorkerId, setPickedWorkerId] = useState("");
   const [justAccepted,   setJustAccepted]   = useState(false);
   const [offerUndo,      setOfferUndo]      = useState(false);
@@ -409,6 +417,17 @@ function SharedJobDetailPage() {
       .catch(() => {});
   }, [activeRole]);
 
+  // Branch Manager and Workforce may assign only workers linked to their branches (D-b). The server's eligible-worker
+  // list marks the others; leave them out of the picker. Owner and ADMINISTRATOR get no such marks.
+  const [outOfScopeWorkerIds, setOutOfScopeWorkerIds] = useState<Set<string>>(new Set());
+  const canLoadRosterable = activeRole === "PROVIDER" && !!job && job.status === "ASSIGNED" && job.selectedApplicant?.id === user?.id && !!job.workerConfirmedAt;
+  useEffect(() => {
+    if (!canLoadRosterable) return;
+    api.get<{ workers: { id: string; reasons: string[] }[] }>(`/jobs/${id}/rosterable-workers`)
+      .then(r => setOutOfScopeWorkerIds(new Set(r.workers.filter(w => w.reasons.some(x => /not linked to one of your branches/i.test(x))).map(w => w.id))))
+      .catch(() => {});
+  }, [canLoadRosterable, id]);
+
   // The organisation already named a worker/team in its response — start the picker on that nominee.
   useEffect(() => {
     if (activeRole !== "PROVIDER" || pickedWorkerId || !job || teamWorkers.length === 0) return;
@@ -521,10 +540,11 @@ function SharedJobDetailPage() {
   async function assignWorker() {
     if (!pickedWorkerId) return;
     setAssigning(true);
+    setAssignError(null);
     try {
       await api.patch(`/jobs/${id}/assign-worker`, { workerUserId: pickedWorkerId });
       await loadJob();
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) { setAssignError(e.message); }
     finally { setAssigning(false); }
   }
 
@@ -844,10 +864,19 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
   if (!job) return null;
 
   const isOwner  = user?.id === job.postedBy.id;
-  const canShortlist = job.viewerPermissions?.canShortlist ?? true;
-  const canConfirmBookings = job.viewerPermissions?.canConfirmBookings ?? true;
-  const canMessage = job.viewerPermissions?.canMessage ?? true;
-  const canManageReplacements = job.viewerPermissions?.canManageReplacements ?? true;
+  const hasCap = (c: string) => !job.viewerCapabilities || job.viewerCapabilities.includes(c);
+  const canShortlist = (job.viewerPermissions?.canShortlist ?? true) && hasCap("AS");
+  const canDecline = (job.viewerPermissions?.canShortlist ?? true) && hasCap("AJ");
+  const canConfirmBookings = (job.viewerPermissions?.canConfirmBookings ?? true) && hasCap("OF");
+  const canMessage = (job.viewerPermissions?.canMessage ?? true) && hasCap("MS");
+  const canNote = hasCap("AN");
+  const canOpenDocs = hasCap("DOC");
+  // Provider organisation roles (server display hint; every route re-checks). Non-Provider viewers get no list, so all true.
+  const canEditRequest = hasCap("RM") || hasCap("IA");   // edit, publish, pause/resume, cancel (Intake: own draft only)
+  const canManageRequest = hasCap("RM");                  // extend, rebroadcast, close connection, concern, meet-and-greet, feature
+  const canDuplicate = hasCap("RC") && hasCap("RM");      // duplicate / replacement: not Intake (D-g)
+  const canAssignRoster = hasCap("WA");
+  const canManageReplacements = (job.viewerPermissions?.canManageReplacements ?? true) && canDuplicate;
   const isWorker = ["SUPPORT_WORKER", "PROVIDER"].includes(activeRole ?? "");
   const urg = URGENCY_STYLE[job.urgency] ?? URGENCY_STYLE.ROUTINE;
   const sta = STATUS_STYLE[job.status]  ?? { bg: "var(--td-grey)", color: "var(--td-dark-text-soft)" };
@@ -879,7 +908,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
   );
   // Support Worker guide (5 Nov 2026): completion records coordination only — no invoice or payment calculation for workers.
   const participantQueryAt = ((job as unknown as { completionRecord?: { participantQuery?: { at?: string } } | null }).completionRecord?.participantQuery?.at) ?? null;
-  const canInvoice = ["COMPLETED", "CONFIRMED"].includes(job.status) && ["COORDINATOR", "PROVIDER"].includes(activeRole as string);
+  const canInvoice = ["COMPLETED", "CONFIRMED"].includes(job.status) && ["COORDINATOR", "PROVIDER"].includes(activeRole as string) && hasCap("BIL");
   const mergedApps: Applicant[] = [
     ...(job.applications ?? []),
     ...moreApps.filter(m => !(job.applications ?? []).some(a => a.id === m.id)),
@@ -1052,7 +1081,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Before/during support (SW doc Windows 32-33) — worker-only shortcuts */}
-        {workerPartyId === user?.id && ["ASSIGNED", "IN_PROGRESS"].includes(job.status) && (
+        {workerPartyId === user?.id && hasCap("SA") && ["ASSIGNED", "IN_PROGRESS"].includes(job.status) && (
           <Card>
             <CardHeader><CardTitle>Before & during support</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3.5">
@@ -1112,7 +1141,8 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Payment information (SW doc Window 41) — 0%-commission messaging, worker/poster only */}
-        {(isOwner || workerPartyId === user?.id) && ["ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED"].includes(job.status) && (
+        {/* A connected worker gets the worker-specific card further down instead (no duplicate). */}
+        {(isOwner || (workerPartyId === user?.id && !isConnectedWorker)) && ["ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED"].includes(job.status) && (
           <Card>
             <CardHeader><CardTitle>Payment information</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-1.5">
@@ -1248,7 +1278,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Draft (SC-L11 / PR-C01) — preview of what will be published; not visible to workers yet */}
-        {isOwner && job.status === "DRAFT" && (
+        {isOwner && job.status === "DRAFT" && canEditRequest && (
           <Card>
             <CardContent className="pt-5 flex items-center justify-between gap-4 flex-wrap">
               <div>
@@ -1286,7 +1316,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Edit essential details (R-11 / U-11 / L-12 / O-14) — poster, draft or open with nobody selected */}
-        {isOwner && (job.status === "DRAFT" || (job.status === "OPEN" && !job.selectedApplicant)) && (
+        {isOwner && canEditRequest && (job.status === "DRAFT" || (job.status === "OPEN" && !job.selectedApplicant)) && (
           <EditDetailsCard key={`${job.id}-${job.scheduledStartAt}-${job.suburb}`} job={job} onSaved={loadJob} />
         )}
 
@@ -1297,7 +1327,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Live request controls (SC-O14 / SC-L12 / SC-M02) */}
-        {isOwner && job.status === "OPEN" && (activeRole === "COORDINATOR" || activeRole === "PROVIDER" || activeRole === "PARTICIPANT") && (
+        {isOwner && canEditRequest && job.status === "OPEN" && (activeRole === "COORDINATOR" || activeRole === "PROVIDER" || activeRole === "PARTICIPANT") && (
           <Card>
             <CardHeader><CardTitle>Manage live request</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-2.5">
@@ -1314,9 +1344,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 )}
                 {activeRole !== "PARTICIPANT" && (
                   <>
-                    <Button size="sm" variant="outline" disabled={acting} onClick={() => liveAction("extend", { hours: 24 }, "Response window extended by 24 hours.")}>Extend 24h</Button>
-                    <Button size="sm" variant="outline" disabled={acting} onClick={() => liveAction("rebroadcast", undefined, "Rebroadcast sent to matching professionals.")}>Rebroadcast</Button>
-                    <Button size="sm" variant="outline" disabled={acting} onClick={repeatSupport}>{activeRole === "PROVIDER" ? "Duplicate as new request" : "Repeat"}</Button>
+                    {canManageRequest && <Button size="sm" variant="outline" disabled={acting} onClick={() => liveAction("extend", { hours: 24 }, "Response window extended by 24 hours.")}>Extend 24h</Button>}
+                    {canManageRequest && <Button size="sm" variant="outline" disabled={acting} onClick={() => liveAction("rebroadcast", undefined, "Rebroadcast sent to matching professionals.")}>Rebroadcast</Button>}
+                    {canDuplicate && <Button size="sm" variant="outline" disabled={acting} onClick={repeatSupport}>{activeRole === "PROVIDER" ? "Duplicate as new request" : "Repeat"}</Button>}
                   </>
                 )}
                 {activeRole !== "PARTICIPANT" && (
@@ -1332,7 +1362,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Close connection (SW doc Window 38) — marketplace outcome tag, not proof of delivery/payment */}
-        {((isOwner && (job.status !== "OPEN" || !!job.selectedApplicant)) || isConnectedWorker) && (
+        {((isOwner && canManageRequest && (job.status !== "OPEN" || !!job.selectedApplicant)) || (isConnectedWorker && hasCap("BR"))) && (
           <Card>
             <CardHeader className="flex items-center justify-between flex-row">
               <CardTitle>Close connection</CardTitle>
@@ -1393,18 +1423,18 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         <HandoffActions jobId={job.id} />
 
         {/* Owner actions */}
-        {isOwner && (
+        {isOwner && ((job.status === "COMPLETED" && hasCap("SF")) || (canEditRequest && ["OPEN", "OFFERED", "ASSIGNED"].includes(job.status)) || canInvoice) && (
           <Card>
             <CardHeader><CardTitle>Actions</CardTitle></CardHeader>
             <CardContent style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {job.status === "COMPLETED" && (
+              {job.status === "COMPLETED" && hasCap("SF") && (
                 <>
                   <Button disabled={acting} onClick={() => jobAction("confirm")}>Accept completion report</Button>
                   {/* Participant demo: question the report instead — the record stays awaiting review. */}
                   <Button variant="outline" disabled={acting} onClick={() => setQuestioning((v) => !v)}>Question this report</Button>
                 </>
               )}
-              {job.status === "COMPLETED" && questioning && (
+              {job.status === "COMPLETED" && hasCap("SF") && questioning && (
                 <div className="w-full space-y-2">
                   <textarea value={questionNote} onChange={(e) => setQuestionNote(e.target.value)} rows={3} maxLength={2000}
                     placeholder="Explain what doesn't match the support you received"
@@ -1415,7 +1445,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               {job.status === "COMPLETED" && participantQueryAt && (
                 <p className="m-0 w-full text-sm text-amber-700">You questioned this report on {new Date(participantQueryAt).toLocaleDateString("en-AU")}. It stays awaiting review.</p>
               )}
-              {["OPEN", "OFFERED", "ASSIGNED"].includes(job.status) && (
+              {canEditRequest && ["OPEN", "OFFERED", "ASSIGNED"].includes(job.status) && (
                 <Button variant="outline" disabled={acting} onClick={() => setShowCancelModal(true)}>Cancel request</Button>
               )}
               {canInvoice && (
@@ -1426,7 +1456,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Featured Shift (Pricing V2 §8) — poster can pin/label an open request */}
-        {isOwner && job.status === "OPEN" && FEATURED_SHIFT_INFO[job.urgency] && (
+        {isOwner && canManageRequest && hasCap("BIL") && job.status === "OPEN" && FEATURED_SHIFT_INFO[job.urgency] && (
           <Card>
             <CardContent className="pt-5 flex items-center justify-between gap-4 flex-wrap">
               {job.featuredUntil && new Date(job.featuredUntil) > new Date() ? (
@@ -1453,7 +1483,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         {activeRole === "PROVIDER" && isWorker && !isOwner && !ownApp && job.status === "OPEN" && (
           <ProviderEligibilityCard fundingType={job.fundingType} onEligibility={setProviderEligible} />
         )}
-        {isWorker && !isOwner && (!ownApp || ownApp.status === "WITHDRAWN") && job.status === "OPEN" && (
+        {isWorker && !isOwner && canRespondAgain(ownApp?.status) && job.status === "OPEN" && (
           <Card>
             <CardHeader><CardTitle>{activeRole === "PROVIDER" ? "Respond to this request" : "Connect to this support request"}</CardTitle></CardHeader>
             <CardContent className="flex gap-2.5 items-center">
@@ -1472,7 +1502,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               </Button>
               <Button variant="ghost" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Ask a question</Button>
               <Button variant="ghost" onClick={() => document.getElementById("job-report")?.scrollIntoView({ behavior: "smooth" })}>Report concern</Button>
-              <span className="text-[13px] text-slate-400">{activeRole === "PROVIDER" ? "Confirm your organisation can service this request, choose how you'd deliver it, and introduce your organisation" : "Review, confirm you're available and meet the requirements, and Connect — takes under a minute"}</span>
+              <span className="text-[13px] text-slate-400">{activeRole === "PROVIDER" ? "Respond in one click, or add a rate and note. You choose the worker after the offer is accepted." : "Review, confirm you're available and meet the requirements, and Connect — takes under a minute"}</span>
             </CardContent>
           </Card>
         )}
@@ -1491,7 +1521,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 : /plan manager/i.test(job.postedByRoleLabel ?? "") && ownApp.status === "SHORTLISTED" ? "Proposed to the participant — if they approve, you'll be asked to accept here."
                 : /plan manager/i.test(job.postedByRoleLabel ?? "") && ownApp.status === "INTERESTED" ? "Response sent — waiting for the Plan Manager to review it."
                 : ownApp.status === "SELECTED" && job.workerConfirmedAt ? "Booking confirmed. You accepted this offer."
-                : ownApp.status === "SELECTED" ? (activeRole === "PROVIDER" ? "You've received an offer. Choose the employee who will attend and accept below — that confirms the booking." : "You've received an offer. Review the arrangement and accept below — that confirms the booking.")
+                : ownApp.status === "SELECTED" ? (activeRole === "PROVIDER" ? "You've received an offer. Review the arrangement and accept below — that confirms the booking. You assign an employee afterwards." : "You've received an offer. Review the arrangement and accept below — that confirms the booking.")
                 : ownApp.status === "REQUEST_FILLED" ? "This request was filled by someone else."
                 : activeRole === "PROVIDER" ? `Organisation response ${ownApp.status === "SHORTLISTED" ? "shortlisted" : "submitted"} — waiting for the poster's decision.`
                 : ownApp.status === "SHORTLISTED" ? "Connected — awaiting the initiator's decision (you are on their shortlist)." : "Connected — awaiting the initiator's decision. The request stays open until a worker is confirmed."}
@@ -1510,7 +1540,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Provider: assign a team worker after being selected */}
-        {needsAssignment && (
+        {needsAssignment && canAssignRoster && (
           <Card>
             <CardHeader><CardTitle>{job.assignedWorker ? "Change worker" : "Allocate to your internal workforce"}</CardTitle></CardHeader>
             <CardContent style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -1526,13 +1556,14 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                     style={{ height: 36, padding: "0 10px", border: "1.5px solid var(--td-border)", borderRadius: 8, fontSize: 13 }}
                   >
                     <option value="">Select a worker...</option>
-                    {teamWorkers.filter(w => !w.status || w.status === "ACTIVE").map(w => (
+                    {teamWorkers.filter(w => (!w.status || w.status === "ACTIVE") && !outOfScopeWorkerIds.has(w.id)).map(w => (
                       <option key={w.id} value={w.id}>{w.name || w.username}</option>
                     ))}
                   </select>
                   <Button size="sm" disabled={!pickedWorkerId || assigning} onClick={assignWorker}>
                     {assigning ? "Sending..." : job.assignedWorker ? "Change worker" : "Send internal assignment"}
                   </Button>
+                  {assignError && <p className="m-0 basis-full text-sm text-red-600" role="alert">{assignError}</p>}
                   <p className="m-0 basis-full text-xs text-slate-500">
                     The worker must be active and free at this time. The participant keeps seeing your organisation as the provider; if you replace the worker later the change is recorded.
                   </p>
@@ -1554,7 +1585,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
-        {isWorker && user?.accountType !== "MANAGED" && job.status === "OPEN" && (job.myOfferStage === "PENDING" || job.myOfferStage === "ACCEPTED") && (
+        {isWorker && hasCap("BR") && user?.accountType !== "MANAGED" && job.status === "OPEN" && (job.myOfferStage === "PENDING" || job.myOfferStage === "ACCEPTED") && (
           <Card>
             <CardHeader><CardTitle>{job.myOfferStage === "PENDING" ? "You've been offered this shift" : "Offer accepted"}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
@@ -1578,7 +1609,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
-        {isWorker && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && job.status === "OFFERED" && (
+        {isWorker && hasCap("BR") && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && job.status === "OFFERED" && (
           <Card>
             <CardHeader><CardTitle>{activeRole === "PROVIDER" ? "Offer for your organisation" : "You've been offered this support"}</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -1596,7 +1627,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               </dl>
               <p className="text-[15px] text-slate-700 m-0">
                 {activeRole === "PROVIDER"
-                  ? "Choose which of your employees will attend and accept. The booking is confirmed immediately and the employee is notified — they don't accept separately."
+                  ? "Accepting confirms the booking for your organisation. You assign an eligible employee to the shift afterwards from the booking."
                   : "Accepting confirms the booking and releases the exact address and the participant's contact details to you. If something needs to change first, request a change instead of declining."}
               </p>
               <AcceptOfferPanel
@@ -1634,7 +1665,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             onDone={() => setJustAccepted(false)} onUndone={() => { setJustAccepted(false); void loadJob(); }} />
         )}
 
-        {job.status === "ASSIGNED" && !!job.workerConfirmedAt && (isOwner || job.forParticipantUserId === user?.id) && (
+        {job.status === "ASSIGNED" && !!job.workerConfirmedAt && ((isOwner && canManageRequest) || job.forParticipantUserId === user?.id) && (
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
               <span className="text-sm text-slate-600">Something not right with this booking?</span>
@@ -1642,7 +1673,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             </CardContent>
           </Card>
         )}
-        {isWorker && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && ["ASSIGNED", "IN_PROGRESS"].includes(job.status) && !!job.workerConfirmedAt && (
+        {isWorker && hasCap("BR") && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && ["ASSIGNED", "IN_PROGRESS"].includes(job.status) && !!job.workerConfirmedAt && (
           <Card id="job-change">
             <CardHeader><CardTitle>Need to change something?</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -1664,7 +1695,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                     <span className="text-sm font-semibold text-slate-800">{cr.requestedBy.name} requested a {cr.changeType.toLowerCase()} change</span>
                     <p className="text-xs text-slate-500 mt-0.5 mb-0">{typeof cr.alternative === "string" ? cr.alternative : cr.alternative?.details ?? ""}{cr.reason ? ` — ${cr.reason}` : ""}</p>
                   </div>
-                  {isOwner && cr.status === "PENDING" ? (
+                  {isOwner && canManageRequest && cr.status === "PENDING" ? (
                     <div className="flex gap-2 shrink-0">
                       <Button size="sm" disabled={acting} onClick={() => respondToChangeRequest(cr.id, "ACCEPT")}>Accept</Button>
                       <Button size="sm" variant="outline" disabled={acting} onClick={() => respondToChangeRequest(cr.id, "REJECT")}>Reject</Button>
@@ -1686,7 +1717,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           <Card>
             <CardHeader className="flex items-center justify-between flex-row">
               <CardTitle>Meet-and-greet</CardTitle>
-              <Button size="sm" variant="outline" onClick={() => setShowMagForm(v => !v)}>Propose</Button>
+              {(isOwner ? canManageRequest : hasCap("BR")) && <Button size="sm" variant="outline" onClick={() => setShowMagForm(v => !v)}>Propose</Button>}
             </CardHeader>
             <CardContent className="flex flex-col gap-2.5">
               {showMagForm && (
@@ -1761,10 +1792,10 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             <CardContent className="flex flex-col gap-3">
               <p className="text-sm text-slate-600 m-0">You confirmed this support when you accepted. Check in when you arrive — checking in is a simple status update and does not use your location.</p>
               <div className="flex gap-2.5 flex-wrap">
-                <Button disabled={acting} onClick={() => jobAction("start")}>Check in</Button>
+                {hasCap("SE") && <Button disabled={acting} onClick={() => jobAction("start")}>Check in</Button>}
                 <Button variant="outline" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message poster</Button>
                 <Button variant="outline" onClick={() => document.getElementById("job-report")?.scrollIntoView({ behavior: "smooth" })}>Report issue</Button>
-                <Button variant="ghost" disabled={acting} onClick={() => setShowCancelModal(true)} className="text-red-600">Cancel my confirmed support</Button>
+                {hasCap("BR") && <Button variant="ghost" disabled={acting} onClick={() => setShowCancelModal(true)} className="text-red-600">Cancel my confirmed support</Button>}
               </div>
             </CardContent>
           </Card>
@@ -1775,7 +1806,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
             <CardContent className="flex flex-col gap-3">
               <p className="text-sm text-slate-600 m-0">Keep the essential instructions and contact details handy. Your private note stays visible only to you.</p>
               <div className="flex gap-2.5 flex-wrap">
-                <Button disabled={acting} onClick={() => setShowCompletion(true)}>Check out and mark complete</Button>
+                {hasCap("SC") && <Button disabled={acting} onClick={() => setShowCompletion(true)}>Check out and mark complete</Button>}
                 <Button variant="outline" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message</Button>
                 <Button variant="outline" onClick={() => document.getElementById("job-report")?.scrollIntoView({ behavior: "smooth" })}>Report concern</Button>
               </div>
@@ -1805,7 +1836,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                     {a.status === "ASSIGNED" && a.workerUserId === user?.id && (
                       <Button size="sm" variant="outline" disabled={rosterActing} onClick={() => updateAssignment(a.id, "COMPLETED")}>Mark Complete</Button>
                     )}
-                    {a.status === "ASSIGNED" && isOwner && (
+                    {a.status === "ASSIGNED" && isOwner && canAssignRoster && (
                       <Button size="sm" variant="outline" disabled={rosterActing} onClick={() => updateAssignment(a.id, "CANCELLED")}>Remove</Button>
                     )}
                   </div>
@@ -1932,9 +1963,11 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           <Card>
             <CardHeader className="flex items-center justify-between flex-row">
               <CardTitle>Invited{invites.length > 0 ? ` (${invites.length})` : ""}</CardTitle>
-              <Link href={`/workers/available?forJobId=${id}`}>
-                <Button size="sm" variant="outline">Invite someone</Button>
-              </Link>
+              {canConfirmBookings && (
+                <Link href={`/workers/available?forJobId=${id}`}>
+                  <Button size="sm" variant="outline">Invite someone</Button>
+                </Link>
+              )}
             </CardHeader>
             {invites.length > 0 && (
               <CardContent>
@@ -1965,7 +1998,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Applicants (owner only) */}
-        {isOwner && allApps.length > 0 && (
+        {isOwner && (mergedApps.length > 0 || !!filteredApps) && (
           <Card>
             <CardHeader className="flex items-center justify-between flex-row">
               <CardTitle>Responses ({job._count?.applications ?? allApps.length})</CardTitle>
@@ -2052,7 +2085,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                                       <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "shortlist")} style={{ borderColor: "var(--td-muted-dark)", color: "var(--td-muted-dark)" }}>Shortlist</Button>
                                     )}
                                     {canConfirmBookings && <Button size="sm" disabled={acting} onClick={() => setOfferFor(app)}>Send offer</Button>}
-                                    {canShortlist && <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "decline")} style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>Decline</Button>}
+                                    {canDecline && <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "decline")} style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>Decline</Button>}
                                   </div>
                                 ) : "—"}
                               </td>
@@ -2065,6 +2098,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 </div>
               ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {allApps.length === 0 && <p className="m-0 text-sm text-slate-500">No responses match these filters.</p>}
                 {allApps.map(app => {
                   const { rating, reviewCount, rate, skillLabels, coverage } = applicantDisplay(app);
                   const wp = app.applicant.workerProfile;
@@ -2134,9 +2168,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                         <div style={{ fontSize: 12, color: "var(--td-ink-700)", marginTop: 4, fontStyle: "italic" }}>“{app.introduction || app.note}”</div>
                       )}
                       <ApplicantOwnerTools jobId={job.id} app={app} jobCategory={job.category} jobSuburb={job.suburb}
-                        canAct={job.status === "OPEN" && canShortlist && ["INTERESTED", "SHORTLISTED"].includes(app.status)}
+                        canAct={job.status === "OPEN" && canDecline && ["INTERESTED", "SHORTLISTED"].includes(app.status)}
                         declineReason={declineReasons[app.id] ?? ""} onDeclineReason={(v) => setDeclineReasons((p) => ({ ...p, [app.id]: v }))}
-                        onSaved={loadJob} />
+                        canNote={canNote} canOpenDocs={canOpenDocs} summaryOnly={!hasCap("AP")} onSaved={loadJob} />
                       {canMessage && ["INTERESTED", "SHORTLISTED"].includes(app.status) && (
                         <button type="button" className="mt-1 text-xs font-semibold underline" style={{ color: "var(--td-pink)" }}
                           onClick={() => setMsgBody(`Hi ${app.applicant.name.split(" ")[0]}, could you clarify: `)}>
@@ -2161,7 +2195,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                             Send offer
                           </Button>
                         )}
-                        {canShortlist && (
+                        {canDecline && (
                           <Button size="sm" variant="outline" disabled={acting}
                             onClick={() => appAction(app.id, "decline")}
                             style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>
@@ -2170,7 +2204,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                         )}
                       </div>
                     )}
-                    {wp && !["DRAFT", "CANCELLED", "CONFIRMED"].includes(job.status) &&
+                    {wp && canAssignRoster && !["DRAFT", "CANCELLED", "CONFIRMED"].includes(job.status) &&
                       !assignments.some(a => a.workerUserId === app.applicantUserId) && (
                       <Button size="sm" variant="outline" disabled={rosterActing}
                         onClick={() => addToRoster(app.applicantUserId)}>

@@ -19,6 +19,9 @@ interface JobSummary {
   ndiaEligible?: { eligible: boolean; reason: string | null } | null;
 }
 
+// One response per Provider per request. Only a rejected (DECLINED) or withdrawn response lets them respond again.
+export const canRespondAgain = (status?: string | null) => !status || status === "DECLINED" || status === "WITHDRAWN";
+
 export function ProviderRespondModal({ job, onClose, onSuccess }: { job: JobSummary; onClose: () => void; onSuccess: () => void }) {
   const [showDetails, setShowDetails] = useState(false);
   const [note, setNote] = useState("");
@@ -41,6 +44,8 @@ export function ProviderRespondModal({ job, onClose, onSuccess }: { job: JobSumm
       onSuccess();
     } catch (err: unknown) {
       if (err instanceof ApiError && err.code === "SUBSCRIPTION_LIMIT") setLimitBlocked(true);
+      // Organisation roles without Respond permission (Intake, Workforce, Read-only) are refused by the server.
+      else if (err instanceof ApiError && err.status === 403) setError("Your role in this organisation can't respond to requests. Ask your owner or an Administrator.");
       else setError(err instanceof Error ? err.message : "Could not send your response. Please try again.");
     } finally {
       setSubmitting(false);
@@ -64,10 +69,10 @@ export function ProviderRespondModal({ job, onClose, onSuccess }: { job: JobSumm
           <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{ineligibleReason}</div>
         ) : !showDetails ? (
           <div className="flex flex-col items-center gap-3">
-            <Button size="lg" className="min-h-[44px] w-full" loading={submitting} disabled={submitting} onClick={() => submit(false)}>Respond</Button>
-            <button type="button" className="min-h-[44px] text-sm font-semibold text-brand-700 underline-offset-2 hover:underline" onClick={() => setShowDetails(true)}>
-              Respond with details
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button size="lg" className="min-h-[44px]" loading={submitting} disabled={submitting} onClick={() => submit(false)}>Respond</Button>
+              <Button size="lg" variant="outline" className="min-h-[44px]" disabled={submitting} onClick={() => setShowDetails(true)}>Respond with details</Button>
+            </div>
             <RespondAllowanceLine />
           </div>
         ) : (

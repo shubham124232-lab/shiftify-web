@@ -18,6 +18,7 @@ import { RespondBy } from "@/components/booking/RespondBy";
 import { MakeOfferDialog, type OfferTermsValues } from "@/components/jobs/MakeOfferDialog";
 import { AddToCalendarButton } from "@/components/jobs/AddToCalendarButton";
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
+import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
@@ -82,6 +83,10 @@ const coverageOf = (a: Application) => {
   return `Covers ${wp.suburb}${wp.travelRadiusKm ? ` (${wp.travelRadiusKm} km)` : ""}`;
 };
 const isProvider = (a: Application) => a.applicantRole === "PROVIDER";
+// Offer acceptance window by timing band (mirrors components/booking/offer-window.ts).
+const OFFER_WINDOW_TEXT: Record<string, [string, string]> = {
+  RAPID: ["a Last Min", "30 minutes"], URGENT: ["an Urgent", "2 hours"], LAST_MINUTE: ["a Short Notice", "12 hours"], ROUTINE: ["a Routine", "24 hours"],
+};
 const roleLabel = (a: Application) => (isProvider(a) ? "Provider" : "Support Worker");
 const ndisLabel = (a: Application) => (a.applicant.providerSummary?.ndisRegistered ? "NDIS registered" : null);
 
@@ -134,12 +139,19 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
   const [offerFor, setOfferFor] = useState<Application | null>(null);
   const [offerUndo, setOfferUndo] = useState(false);
   const [sort, setSort] = useState<"best" | "rate" | "rating">("best");
-  const [dialog, setDialog] = useState<null | "cancel" | "close" | "incident" | "compare" | "block">(null);
+  const [dialog, setDialog] = useState<null | "cancel" | "close" | "incident" | "compare" | "block" | "concern">(null);
   const [profileFor, setProfileFor] = useState<Application | null>(null);
   const [blockChoice, setBlockChoice] = useState<"messages" | "profile" | "report">("messages");
   const [reportText, setReportText] = useState("");
   const [note, setNote] = useState("");
   const [incidentType, setIncidentType] = useState("SAFETY");
+  // One conversation per responder (D-c style pair), opened from the "Message" buttons.
+  const [msgFor, setMsgFor] = useState<Application | null>(null);
+  const [thread, setThread] = useState<{ id: string; senderId: string; senderName: string; body: string; createdAt: string }[]>([]);
+  const [msgDraft, setMsgDraft] = useState("");
+  const loadThread = (a: Application) =>
+    api.get<{ messages: typeof thread }>(`/jobs/${id}/messages?with=${a.applicantUserId}`).then((r) => setThread(r.messages ?? [])).catch(() => setThread([]));
+  const openMessage = (a: Application) => { setMsgFor(a); setMsgDraft(""); setThread([]); void loadThread(a); };
 
   const load = useCallback(async () => {
     try {
@@ -261,13 +273,16 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" disabled={busy} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Make offer</button>
-                      <button type="button" onClick={() => setProfileFor(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>
+                      {/* Approved PDF: worker cards offer Message, Provider cards View profile. */}
+                      {isProvider(a)
+                        ? <button type="button" onClick={() => setProfileFor(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>
+                        : <button type="button" data-messaging-ui onClick={() => openMessage(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Message</button>}
                     </div>
                   </li>
                 ))}
               </ul>
               {live.length === 0 && <p className="mt-4 text-sm text-slate-500">No responses yet.</p>}
-              <p className="m-0 mt-4 rounded-lg bg-[#f4f5f8] p-3 text-sm text-slate-600">One offer at a time. For a Last Min request they have <strong>30 minutes</strong> to accept. If they decline or time runs out, the others are still here to offer next.</p>
+              <p className="m-0 mt-4 rounded-lg bg-[#f4f5f8] p-3 text-sm text-slate-600">One offer at a time. For {OFFER_WINDOW_TEXT[job.urgency]?.[0] ?? "this"} request they have <strong>{OFFER_WINDOW_TEXT[job.urgency]?.[1] ?? "until the offer deadline"}</strong> to accept. If they decline or time runs out, the others are still here to offer next.</p>
             </Card>
           )}
 
@@ -284,7 +299,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#f7dbe3]"><div className="h-2 rounded-full bg-[#c91355]" style={{ width: `${remainingPct}%` }} /></div>
               <p className="m-0 mt-4 text-sm text-slate-600">When {offered.applicant.name.split(" ")[0]} accepts, the booking is confirmed straight away and they get the address and care notes.</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => setProfileFor(offered)} className="rounded-lg bg-[#c91355] px-4 py-2 text-sm font-semibold text-white">View profile</button>
+                <button type="button" data-messaging-ui onClick={() => openMessage(offered)} className="rounded-lg bg-[#c91355] px-4 py-2 text-sm font-semibold text-white">Message {offered.applicant.name.split(" ")[0]}</button>
                 <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/withdraw-offer`, {}), "Offer withdrawn.")} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Withdraw offer</button>
               </div>
             </Card>
@@ -314,7 +329,8 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                 <div className="min-w-[160px] flex-1"><strong className="text-lg">{confirmedApp.applicant.name}</strong>
                   <p className="m-0 text-sm text-slate-500">{[ratingLabel(confirmedApp), rateLabel(rateOf(confirmedApp)), coverageOf(confirmedApp)].filter(Boolean).join(" · ")}</p></div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => setProfileFor(confirmedApp)} className="rounded-lg bg-[#c91355] px-4 py-2 text-sm font-semibold text-white">View profile</button>
+                  <button type="button" data-messaging-ui onClick={() => openMessage(confirmedApp)} className="rounded-lg bg-[#c91355] px-4 py-2 text-sm font-semibold text-white">Message</button>
+                  <button type="button" onClick={() => setProfileFor(confirmedApp)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>
                 </div>
               </div>
             </Card>
@@ -417,6 +433,10 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                 <button type="button" onClick={() => setDialog("close")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Save outcome &amp; close connection</button>
                 <button type="button" onClick={() => { setBlockChoice("messages"); setReportText(""); setDialog("block"); }} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Block or limit contact</button>
                 <button type="button" onClick={() => setDialog("incident")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Flag an incident</button>
+                {/* Server rule: concerns apply to a confirmed booking with a Provider, before support starts. */}
+                {job.status === "ASSIGNED" && confirmedApp && isProvider(confirmedApp) && (
+                  <button type="button" onClick={() => setDialog("concern")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Raise a concern</button>
+                )}
               </>)}
               <button type="button" onClick={() => setDialog("cancel")} className="w-full rounded-lg bg-[#fbe6ee] px-4 py-2 text-sm font-semibold text-[#b91c1c]">Cancel request</button>
             </div>
@@ -507,6 +527,32 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
             </table>
           </div>
         </Dialog>
+      )}
+      {msgFor && (
+        <Dialog title={`Message ${msgFor.applicant.name}`} onClose={() => setMsgFor(null)}>
+          <div className="max-h-[300px] space-y-2 overflow-y-auto">
+            {thread.length === 0 ? <p className="m-0 text-sm text-slate-500">No messages yet. This conversation stays linked to the request.</p> : thread.map((m) => {
+              const theirs = m.senderId === msgFor.applicantUserId;
+              return (
+                <div key={m.id} className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${theirs ? "bg-[#f5f6f9]" : "ml-auto bg-[#fff0f5]"}`}>
+                  {m.body}<small className="mt-1 block text-[11px] text-slate-500">{theirs ? m.senderName : "You"} · {new Date(m.createdAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small>
+                </div>
+              );
+            })}
+          </div>
+          <form className="mt-4 flex gap-2" onSubmit={(e) => {
+            e.preventDefault(); const body = msgDraft.trim(); const a = msgFor; if (!body) return;
+            void run(async () => { await api.post(`/jobs/${id}/messages`, { body, counterpartUserId: a.applicantUserId }); setMsgDraft(""); await loadThread(a); }, "Message sent.");
+          }}>
+            <input aria-label="Message" required maxLength={1200} value={msgDraft} onChange={(e) => setMsgDraft(e.target.value)} placeholder="Write a message" className="h-10 flex-1 rounded-lg border border-[#d8dce6] px-3 text-sm" />
+            <button disabled={busy} className="rounded-lg bg-[#c91355] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Send</button>
+          </form>
+        </Dialog>
+      )}
+      {dialog === "concern" && (
+        <RaiseConcernDialog jobId={id} onClose={() => setDialog(null)}
+          onRaised={() => { setToast("Concern sent to the Provider."); void load(); }}
+          onFlagIncident={() => { setNote(""); setIncidentType("SAFETY"); setDialog("incident"); }} />
       )}
       {dialog === "incident" && (
         <Dialog title="Flag an incident" onClose={() => setDialog(null)}>

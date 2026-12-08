@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSessionCap } from "@/components/provider/ProviderIdentity";
 import { cn } from "@/lib/utils";
 import { ROLE_DASHBOARD_PATHS } from "@/lib/constants/roles";
 import type { UserRole } from "@/lib/types";
@@ -209,6 +210,8 @@ export function AppSidebar() {
   }, []);
 
   const isProvider = user?.activeRole === "PROVIDER";
+  // Intake, Workforce and Read-only presets have no message access (server returns 403), so hide the link.
+  const canReadMessages = useSessionCap(user?.id, user?.activeRole as string | undefined, "MR");
   const isCoordinator = user?.activeRole === "COORDINATOR";
   const wsRole: WorkspaceRole | null = isWorkspaceRole(user?.activeRole, user?.accountType === "MANAGED") ? (user!.activeRole as WorkspaceRole) : null;
   // Demo: "Account & tools" stays collapsed unless one of its pages is showing.
@@ -225,7 +228,7 @@ export function AppSidebar() {
 
   // `compact`: the coordinator "Account & tools" rows — 12px text, no icon, indented.
   function NavLink({ item, onClick, compact = false }: { item: NavItem; onClick?: () => void; compact?: boolean }) {
-    if (!MESSAGING_ENABLED && item.href.startsWith("/messages")) return null;
+    if ((!MESSAGING_ENABLED || !canReadMessages) && item.href.startsWith("/messages")) return null;
     if (compact) {
       const active = pathname === item.href || !!pathname?.startsWith(item.href + "/");
       return (

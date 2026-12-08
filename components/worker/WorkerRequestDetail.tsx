@@ -17,6 +17,7 @@ import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { shiftText } from "@/lib/schedule";
 import { CallPermissionDialog } from "@/components/shared/CallPermissionDialog";
 import { undoable } from "@/lib/undoable";
+import { timeLeftLabel } from "@/components/booking/offer-window";
 import { HandoffActions } from "@/components/pm/HandoffActions";
 
 interface App { id: string; applicantUserId: string; status: string; applicationData?: unknown }
@@ -57,7 +58,6 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<null | "withdraw" | "late" | "complete" | "meet" | "call" | "essential">(null);
-  const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
   const [arrival, setArrival] = useState("");
   const [limitBlocked, setLimitBlocked] = useState(false);
@@ -139,7 +139,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
           <div className="rounded-xl bg-[#fbe6ee] px-4 py-3 text-right">
             <p className="m-0 text-xs uppercase tracking-wider text-[#69707e]">Respond by</p>
             <p className="m-0 text-2xl font-extrabold text-[#17181d]">{shiftText(job.respondBy, new Date(job.respondBy).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }))}</p>
-            {offerLive && minsLeft !== null && <p className="m-0 text-sm font-semibold text-[#c91355]">{minsLeft} min left</p>}
+            {offerLive && minsLeft !== null && <p className="m-0 text-sm font-semibold text-[#c91355]">{timeLeftLabel(minsLeft)}</p>}
           </div>
         )}
       </div>
@@ -287,12 +287,11 @@ export function WorkerRequestDetail({ id }: { id: string }) {
             </>
           ) : (
             <Panel title="Apply for this shift">
-              <label className="pd-checkline"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />I can meet the requirements and agree to share my permitted profile and contact details.</label>
               <details className="my-2 rounded-lg border border-[#e4e6ed] px-3 py-2"><summary className="cursor-pointer text-sm font-semibold">Add an optional note</summary>
                 <label className="pd-form-field mt-2">Short message or question (optional)<textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label></details>
               {asksArrival && <label className="pd-form-field">Earliest feasible arrival *<input type="datetime-local" value={arrival} onChange={(e) => setArrival(e.target.value)} /><small className="font-normal text-[#69707e]">Include preparation and travel time. The poster must agree to any later start.</small></label>}
               <p className="pd-info-banner">Your saved services, experience, document status, availability and rate are shared. No repeated application questionnaire.</p>
-              <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !consent || (asksArrival && !(arrival && new Date(arrival) > new Date()))}
+              <button type="button" className="pd-btn pd-btn-primary" disabled={busy || (asksArrival && !(arrival && new Date(arrival) > new Date()))}
                 onClick={() => void startApply()}>{inviteId ? "Accept invitation" : "Submit application"}</button>
               <p className="m-0 mt-2 text-xs text-[#69707e]">{inviteId ? "Invitation action rules are shown before confirmation." : basic ? "Included in Basic membership." : `Uses 1 introductory action on successful submission. ${allowance?.remaining ?? 0} remaining.`}</p>
             </Panel>

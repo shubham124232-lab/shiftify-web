@@ -17,6 +17,7 @@ import { shiftText } from "@/lib/schedule";
 import { undoable } from "@/lib/undoable";
 import { HandoffActions } from "@/components/pm/HandoffActions";
 import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
+import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
@@ -33,7 +34,7 @@ interface Application {
   applicant: { id: string; name: string; providerProfile?: { businessName?: string | null } | null; documents?: unknown[] };
 }
 interface Message { id: string; senderId: string; senderName: string; body: string; createdAt: string }
-interface ActivityEvent { type: string; at: string; name: string | null }
+interface ActivityEvent { type: string; at: string; name: string | null; category?: string | null }
 interface Review { raterUserId: string }
 interface Candidate { kind: "SUPPORT_WORKER" | "PROVIDER"; userId: string; user: { name: string }; businessName?: string | null }
 
@@ -53,8 +54,9 @@ const STATUS_HELP: Record<string, string> = {
 const ACTIVITY: Record<string, string> = {
   CREATED: "Request created", INVITED: "Invitation sent", RESPONSE_RECEIVED: "Response received", OFFER_SENT: "Offer sent",
   CONFIRMED: "Booking confirmed", STARTED: "Support started", COMPLETED: "Completion reported", COMPLETION_CONFIRMED: "Completion confirmed",
-  CANCELLED: "Arrangement cancelled", CLOSED: "Request closed",
+  CANCELLED: "Arrangement cancelled", CLOSED: "Request closed", CONCERN_RAISED: "Concern raised",
 };
+const CONCERN_CATEGORY: Record<string, string> = { WORKER: "Worker", TIMING: "Timing", SAFETY: "Safety", OTHER: "Other" };
 const FUNDING: Record<string, string> = { SELF_MANAGED: "Self-managed", PLAN_MANAGED: "Plan-managed", NDIA_MANAGED: "NDIA-managed", PRIVATE: "Private", MIXED: "Mixed", DISCUSS: "Unknown" };
 const money = (v: unknown) => (v == null || v === "" ? "—" : new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(Number(v)));
 const date = (v?: string | null) => shiftText(v, (v ? new Date(v).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"));
@@ -114,6 +116,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [target, setTarget] = useState("");
   const [approved, setApproved] = useState(false);
+  const [showConcern, setShowConcern] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -158,6 +161,9 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
   const completion = job.completionRecord?.submittedAt ? job.completionRecord : null;
   const completionNote = str(completion?.handover) || str(completion?.outcome) || str(completion?.notes) || str(completion?.activities);
   const service = JOB_CATEGORIES.find((c) => c.value === job.category)?.label ?? job.category;
+  // Mirrors the server rule: a confirmed booking with a Provider can carry a concern.
+  const canRaiseConcern = job.status === "ASSIGNED" && !!job.workerConfirmedAt
+    && apps.some((a) => a.applicantUserId === job.selectedApplicant?.id && a.applicantRole === "PROVIDER");
 
   const next: ReactNode = (() => {
     switch (stage) {
@@ -247,7 +253,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
               <div className="max-h-[360px] space-y-2 overflow-y-auto p-5">
                 {messages.length === 0 ? <p className="m-0 text-sm text-[#69707e]">No messages yet. This conversation stays linked to the request.</p> : messages.map((m) => (
                   <div key={m.id} className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.senderId === user?.id ? "ml-auto bg-[#fff0f5]" : "bg-[#f5f6f9]"}`}>
-                    {m.body}<small className="mt-1 block text-[11px] text-[#69707e]">{m.senderName} · {date(m.createdAt)}</small>
+                    {m.body}<small className="mt-1 block text-[11px] text-[#69707e]">{m.senderId === user?.id ? "You" : m.senderName} ·{date(m.createdAt)}</small>
                   </div>
                 ))}
               </div>
@@ -269,7 +275,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
         <div>
           <Panel title="Activity timeline">
             <div className="space-y-3 p-5">{[...events].reverse().map((e, i) => (
-              <div key={i} className="border-l-2 border-[#f3c1d3] pl-3 text-sm text-[#17181d]">{ACTIVITY[e.type] ?? e.type}{e.name ? ` · ${e.name}` : ""}<small className="block text-xs text-[#69707e]">{date(e.at)}</small></div>
+              <div key={i} className="border-l-2 border-[#f3c1d3] pl-3 text-sm text-[#17181d]">{ACTIVITY[e.type] ?? e.type}{e.type === "CONCERN_RAISED" ? (e.category ? ` · ${CONCERN_CATEGORY[e.category] ?? e.category}` : "") : e.name ? ` · ${e.name}` : ""}<small className="block text-xs text-[#69707e]">{date(e.at)}</small></div>
             ))}{events.length === 0 && <p className="m-0 text-sm text-[#69707e]">No activity yet.</p>}</div>
           </Panel>
           <Panel title="Important distinctions"><div className="space-y-2 p-5 text-sm text-[#555a68]">
@@ -282,6 +288,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
             <Panel title="Changes & cancellation"><div className="p-5">
               <p className="m-0 mb-3 text-sm text-[#555a68]">Do not silently change an agreed worker or schedule. Discuss a change, or cancel with a recorded reason.</p>
               <button type="button" className="pd-btn pd-btn-sm" style={{ color: "#da2950", borderColor: "#da2950" }} onClick={() => { setNote(""); setDialog("cancel"); }}>Cancel arrangement</button>
+              {canRaiseConcern && <button type="button" className="pd-btn pd-btn-sm ml-2" onClick={() => setShowConcern(true)}>Raise a concern</button>}
             </div></Panel>
           )}
         </div>
@@ -296,6 +303,9 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
             {dialog === "question" ? "Save issue" : "Save cancellation"}</button>
           <button type="button" className="pd-btn ml-2" onClick={() => setDialog(null)}>Close</button>
         </Dialog>
+      )}
+      {showConcern && (
+        <RaiseConcernDialog jobId={id} onClose={() => setShowConcern(false)} onRaised={() => { setToast("Concern sent to the Provider."); void load(); }} />
       )}
       {dialog === "feedback" && (
         <Dialog title="Private feedback" onClose={() => setDialog(null)}>

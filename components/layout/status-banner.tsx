@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { getProfileProgress } from "@/lib/api/profile";
+import { useProviderCapacity } from "@/components/provider/ProviderIdentity";
 
 export function StatusBanner() {
   const { user, activeRole } = useAuth();
@@ -10,7 +11,9 @@ export function StatusBanner() {
   const [nextStep,       setNextStep]       = useState<number>(3);
 
   const isParticipant = activeRole === "PARTICIPANT";
-  const isPending     = !isParticipant && user?.status === "PENDING";
+  const capacity      = useProviderCapacity(user?.id, activeRole === "PROVIDER" && user?.status === "PENDING");
+  // An Administrator acts for the organisation; their own account's setup and plan don't apply.
+  const isPending     = !isParticipant && user?.status === "PENDING" && capacity !== "ADMINISTRATOR";
 
   useEffect(() => {
     if (!isPending) return;

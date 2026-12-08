@@ -31,14 +31,6 @@ interface ApplyModalProps {
   onSuccess: () => void;
 }
 
-// Acknowledgement ticks (kept for Support Workers per the approved screen decisions).
-const CONFIRMATIONS = [
-  { key: "available",    label: "I have reviewed this request and confirm that I am available and can meet the stated requirements." },
-  { key: "shareProfile", label: "I agree to share my permitted profile and contact details with the request initiator." },
-] as const;
-
-type ConfirmKey = (typeof CONFIRMATIONS)[number]["key"];
-
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -46,7 +38,6 @@ const toLocalInput = (iso: string) => {
 };
 
 export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
-  const [confirmed, setConfirmed] = useState<Record<ConfirmKey, boolean>>({ available: false, shareProfile: false });
   const [message, setMessage] = useState("");
   // Last Min (RAPID) and Urgent requests ask for the earliest time the worker can arrive.
   const asksArrival = job.urgency === "RAPID" || job.urgency === "URGENT";
@@ -61,7 +52,8 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [limitBlocked, setLimitBlocked] = useState(false);
 
-  const allConfirmed = CONFIRMATIONS.every((c) => confirmed[c.key]) && arrivalOk;
+  // Acknowledgement ticks removed (approved): the response needs only the arrival time where it is asked for.
+  const allConfirmed = arrivalOk;
   const startStr = shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }));
   const endStr = job.scheduledEndAt ? shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })) : null;
 
@@ -121,16 +113,6 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
 
           {/* Card 2: your response */}
           <div className="space-y-3 rounded-xl border border-slate-200 p-4">
-            <div className="space-y-2">
-              {CONFIRMATIONS.map((c) => (
-                <label key={c.key} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 text-sm transition-colors", confirmed[c.key] ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-700")}>
-                  <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-brand-600"
-                    checked={confirmed[c.key]} onChange={(e) => setConfirmed((prev) => ({ ...prev, [c.key]: e.target.checked }))} />
-                  <span>{c.label}</span>
-                </label>
-              ))}
-            </div>
-
             {asksArrival && (
               <label className="block text-sm">
                 <span className="mb-1 block text-xs font-semibold text-slate-700">Earliest feasible arrival *</span>

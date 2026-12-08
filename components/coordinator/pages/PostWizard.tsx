@@ -84,6 +84,23 @@ function Chips({ options, value, onToggle }: { options: string[]; value: string[
     </span>
   );
 }
+// Section and MoreToggle live at module level, not inside the wizard: a component defined inside another
+// component's body is a new type on every render, so React rebuilds its children and a typed-in field loses focus.
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-5 border-t border-[#e4e6ed] pt-6 first:border-0 first:pt-0">
+      <h3 className="m-0 text-[15px] font-semibold text-[#17181d]">{title}</h3>
+      {children}
+    </section>
+  );
+}
+function MoreToggle({ more, onToggle }: { more: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" onClick={onToggle} className="mt-4 text-sm font-semibold text-[#c91355] hover:underline">
+      {more ? "Fewer details" : "Add more details"}
+    </button>
+  );
+}
 const toggle = (arr: string[], o: string) => (arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o]);
 const ctl = `${fieldClass} w-full`;
 
@@ -306,17 +323,6 @@ export function CoordinatorPostWizard() {
     <div className="grid grid-cols-[130px_1fr] gap-3 border-b border-[#e4e6ed] py-2.5 text-sm last:border-0"><span className="text-[#69707e]">{k}</span><span className="text-[#17181d]">{v}</span></div>
   );
   const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  const Section = ({ title: t, children }: { title: string; children: ReactNode }) => (
-    <section className="space-y-5 border-t border-[#e4e6ed] pt-6 first:border-0 first:pt-0">
-      <h3 className="m-0 text-[15px] font-semibold text-[#17181d]">{t}</h3>
-      {children}
-    </section>
-  );
-  const MoreToggle = () => (
-    <button type="button" onClick={() => setMore(!more)} className="mt-4 text-sm font-semibold text-[#c91355] hover:underline">
-      {more ? "Fewer details" : "Add more details"}
-    </button>
-  );
   const seekingLabel = seeking === "EITHER" ? "Worker or provider" : seeking === "WORKER" ? "Independent Support Worker" : seeking === "PROVIDER" ? "Provider" : "Registered provider";
   const selectedParticipant = participants.find((p) => p.id === participantId);
 
@@ -561,7 +567,7 @@ export function CoordinatorPostWizard() {
               {step < 3 ? <PrimaryButton size="md" onClick={next}>Continue</PrimaryButton> : <PrimaryButton size="md" onClick={() => void submit(false)} disabled={busy}>{busy ? "Publishing…" : "Publish support request"}</PrimaryButton>}
             </div>
           </div>
-          {(step === 0 || step === 2) && <MoreToggle />}
+          {(step === 0 || step === 2) && <MoreToggle more={more} onToggle={() => setMore(!more)} />}
         </Panel>
       </div>
     </WorkspacePage>

@@ -151,6 +151,16 @@ export function OrganisationProfile() {
 }
 
 // ── 3-step editor ────────────────────────────────────────────────────────────────────────────────
+// Defined at module level, not inside EditProfile: a component declared inside another component's body is a new
+// type on every render, so React rebuilds these checkboxes and keyboard focus is lost after each tick.
+function Chips({ options, value, onToggle }: { options: string[]; value: string[]; onToggle: (o: string) => void }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+      {options.map((o) => <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={value.includes(o)} onChange={() => onToggle(o)} />{o}</label>)}
+    </div>
+  );
+}
+
 function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void; onSaved: (msg: string) => void }) {
   const [step, setStep] = useState(0);
   const [d, setD] = useState({
@@ -183,11 +193,6 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 
   const titles = ["Organisation identity", "Services and coverage", "Enquiries and public preview"];
   const subtitle = ["Public marketing fields are separate from private verification.", "Capability claims require current evidence and scope.", "Only permitted marketing fields appear publicly."];
-  const Chips = ({ k, options }: { k: "coreServices" | "languages" | "fundingAccepted"; options: string[] }) => (
-    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-      {options.map((o) => <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={d[k].includes(o)} onChange={() => toggle(k, o)} />{o}</label>)}
-    </div>
-  );
 
   return (
     <ModalShell title="Organisation profile" onClose={onClose}>
@@ -213,9 +218,9 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 
         {step === 1 && (
           <div className="space-y-4">
-            <div><label className={lab}>Service categories *</label><Chips k="coreServices" options={SERVICES} /></div>
-            <div><label className={lab}>Languages / communication</label><Chips k="languages" options={LANGUAGES} /></div>
-            <div><label className={lab}>Funding accepted *</label><Chips k="fundingAccepted" options={FUNDING} /></div>
+            <div><label className={lab}>Service categories *</label><Chips options={SERVICES} value={d.coreServices} onToggle={(o) => toggle("coreServices", o)} /></div>
+            <div><label className={lab}>Languages / communication</label><Chips options={LANGUAGES} value={d.languages} onToggle={(o) => toggle("languages", o)} /></div>
+            <div><label className={lab}>Funding accepted *</label><Chips options={FUNDING} value={d.fundingAccepted} onToggle={(o) => toggle("fundingAccepted", o)} /></div>
             <div><label className={lab}>Website</label><input className={inp} value={d.websiteUrl} onChange={(e) => up({ websiteUrl: e.target.value })} placeholder="https://" /></div>
             <details>
               <summary className="cursor-pointer text-sm font-semibold text-brand-600">Add more details</summary>

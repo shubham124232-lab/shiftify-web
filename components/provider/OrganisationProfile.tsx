@@ -14,6 +14,7 @@ import { FileUploadField } from "@/components/registration/fields/FileUploadFiel
 import { TagInput } from "@/components/registration/fields/TagInput";
 import { cn } from "@/lib/utils";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { AllDetails } from "@/components/profile/AllDetails";
 
 interface Profile {
   businessName?: string | null; legalEntityName?: string | null; abn?: string | null; logoUrl?: string | null;
@@ -145,6 +146,7 @@ export function OrganisationProfile() {
           </div>
         </section>
       </div>
+      <div className="mt-6"><AllDetails role="PROVIDER" user={me.user} /></div>
       </div>
 
       {dialog === "edit" && <EditProfile p={p} onClose={() => setDialog(null)} onSaved={async (msg) => { setDialog(null); setNotice(msg); await load(); }} />}

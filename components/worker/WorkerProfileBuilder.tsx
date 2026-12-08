@@ -14,6 +14,7 @@ import { presignUpload, putFileToR2, upsertProfile } from "@/lib/api/profile";
 import DocumentUploadField, { type ExistingDoc } from "@/components/profile/DocumentUploadField";
 import { UserRole } from "@/lib/types";
 import * as W from "@/lib/worker/profileWindows";
+import { AU_STATES } from "@/lib/constants/states";
 
 type P = Record<string, unknown>;
 const str = (p: P, k: string): string => (typeof p[k] === "string" ? (p[k] as string) : "");
@@ -404,7 +405,7 @@ export function WorkerProfileBuilder() {
               <Field label="Suburb"><input className={input} value={f.suburb} onChange={(e) => set("suburb", e.target.value)} /></Field>
               <Field label="State">
                 <select className={input} value={f.state} onChange={(e) => set("state", e.target.value)}>
-                  <option value="">Select…</option>{["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"].map((s) => <option key={s}>{s}</option>)}
+                  <option value="">Select…</option>{AU_STATES.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </Field>
               <Field label="Postcode"><input className={input} inputMode="numeric" value={f.postcode} onChange={(e) => set("postcode", e.target.value.replace(/\D/g, "").slice(0, 4))} /></Field>

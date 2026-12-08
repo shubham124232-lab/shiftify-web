@@ -16,6 +16,8 @@ import { undoable } from "@/lib/undoable";
 import { UndoBar } from "@/components/booking/UndoBar";
 import { RespondBy } from "@/components/booking/RespondBy";
 import { MakeOfferDialog, type OfferTermsValues } from "@/components/jobs/MakeOfferDialog";
+import { CounterOfferControls, offerRateFor } from "@/components/jobs/CounterOffer";
+import { CancelChoices, otherResponders, runCancel, type CancelMode } from "@/components/jobs/CancelChoices";
 import { AddToCalendarButton } from "@/components/jobs/AddToCalendarButton";
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
@@ -29,7 +31,7 @@ interface Job {
   fundingType?: string | null; budgetPerHour?: number | string | null; workerConfirmedAt?: string | null; respondBy?: string | null;
   selectedApplicant?: { id: string; name: string } | null; bookedWorkerName?: string | null;
   workerPreferences?: Record<string, unknown> | null; postedBy: { id: string; name: string };
-  forParticipant?: { name: string } | null;
+  forParticipant?: { name: string } | null; visibilityTarget?: string | null;
 }
 interface Application {
   id: string; applicantUserId: string; status: string; applicantRole?: string;
@@ -144,6 +146,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
   const [blockChoice, setBlockChoice] = useState<"messages" | "profile" | "report">("messages");
   const [reportText, setReportText] = useState("");
   const [note, setNote] = useState("");
+  const [cancelMode, setCancelMode] = useState<CancelMode>("CANCEL");
   const [incidentType, setIncidentType] = useState("SAFETY");
   // One conversation per responder (D-c style pair), opened from the "Message" buttons.
   const [msgFor, setMsgFor] = useState<Application | null>(null);
@@ -227,7 +230,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="mb-3 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} /><span className="rounded-full bg-[#e7ebf7] px-3 py-1 text-xs font-semibold text-[#3d4f8a]">{category}</span></div>
+            <div className="mb-3 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} />{job.status === "OPEN" && job.visibilityTarget?.startsWith("PAUSED:") && <span className="rounded-full bg-[#fff4e0] px-3 py-1 text-xs font-semibold text-[#8a5a00]">Paused · not taking new responses</span>}<span className="rounded-full bg-[#e7ebf7] px-3 py-1 text-xs font-semibold text-[#3d4f8a]">{category}</span></div>
             <h1 className="m-0 text-3xl font-extrabold text-[#17181d]">{job.title}</h1>
             <p className="m-0 mt-2 text-sm text-slate-500">Posted by <strong className="text-[#17181d]">{job.postedBy.name}</strong> · {when.day}, {when.range} · {job.suburb}</p>
           </div>
@@ -270,13 +273,17 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                       </div>
                       {isProvider(a) && a.applicant.providerSummary?.businessName && <p className="m-0 mt-1 text-sm text-slate-500">{a.applicant.providerSummary.businessName}</p>}
                       <p className="m-0 mt-1 text-sm text-slate-500">{[ratingLabel(a), rateLabel(rateOf(a)), coverageOf(a), `Responded ${agoLabel(a.createdAt)}`].filter(Boolean).join(" · ")}</p>
+                      <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" disabled={busy} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Make offer</button>
                       {/* Approved PDF: worker cards offer Message, Provider cards View profile. */}
                       {isProvider(a)
                         ? <button type="button" onClick={() => setProfileFor(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>
-                        : <button type="button" data-messaging-ui onClick={() => openMessage(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Message</button>}
+                        : <>
+                            <Link href={`/profile/${a.applicantUserId}`} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</Link>
+                            <button type="button" data-messaging-ui onClick={() => openMessage(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Message</button>
+                          </>}
                     </div>
                   </li>
                 ))}
@@ -426,8 +433,9 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
             <h2 className="m-0 text-base font-bold">Manage</h2>
             <div className="mt-3 space-y-2">
               <EditDetailsCard job={{ ...job, totalHours: job.totalHours ?? null }} onSaved={() => void load()} buttonLabel="Edit request" compact />
-              {stage === "responses" && (
-                <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/pause`, {}), "New responses paused. Current responses stay.")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Pause new responses</button>
+              {stage === "responses" && (job.visibilityTarget?.startsWith("PAUSED:")
+                ? <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/resume`, {}), "Request resumed. New responses are open again.")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Resume new responses</button>
+                : <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/pause`, {}), "New responses paused. Current responses stay.")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Pause new responses</button>
               )}
               {stage === "confirmed" && (<>
                 <button type="button" onClick={() => setDialog("close")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Save outcome &amp; close connection</button>
@@ -438,7 +446,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                   <button type="button" onClick={() => setDialog("concern")} className="w-full rounded-lg border border-[#d8dce6] px-4 py-2 text-left text-sm">Raise a concern</button>
                 )}
               </>)}
-              <button type="button" onClick={() => setDialog("cancel")} className="w-full rounded-lg bg-[#fbe6ee] px-4 py-2 text-sm font-semibold text-[#b91c1c]">Cancel request</button>
+              <button type="button" onClick={() => { setNote(""); setCancelMode(["OFFERED", "ASSIGNED"].includes(job.status) ? "OTHER" : "REPOST"); setDialog("cancel"); }} className="w-full rounded-lg bg-[#fbe6ee] px-4 py-2 text-sm font-semibold text-[#b91c1c]">Cancel request</button>
             </div>
           </Card>
         </div>
@@ -452,7 +460,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
           postedRate={job.budgetPerHour ?? null}
           proposedStartAt={(offerFor.applicationData as { proposedStartAt?: string } | null | undefined)?.proposedStartAt ?? null}
           proposedEndAt={(offerFor.applicationData as { proposedEndAt?: string } | null | undefined)?.proposedEndAt ?? null}
-          proposedRate={offerFor.proposedRate ?? null}
+          proposedRate={offerRateFor(offerFor)}
           busy={busy}
           onClose={() => setOfferFor(null)}
           onConfirm={(terms: OfferTermsValues) => {
@@ -571,11 +579,16 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
       )}
       {dialog === "cancel" && (
         <Dialog title="Cancel this request?" onClose={() => setDialog(null)}>
-          <p className="m-0 text-sm text-slate-600">The request is cancelled and its history stays available. Tell us why (optional).</p>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className="mt-3 w-full rounded-lg border border-[#d8dce6] p-3 text-sm" />
+          <p className="m-0 text-sm text-slate-600">Choose what happens next.</p>
+          <CancelChoices mode={cancelMode} onChange={setCancelMode} canChooseOther={["OFFERED", "ASSIGNED"].includes(job.status)} others={otherResponders(apps, job.selectedApplicant?.id)} />
+          <label className="mt-3 block text-sm text-slate-600">Reason (optional)
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-[#d8dce6] p-3 text-sm" /></label>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" onClick={() => setDialog(null)} className="rounded-lg border px-4 py-2 text-sm">Keep request</button>
-            <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/cancel`, { reasonCategory: "OTHER", reason: note.trim().slice(0, 500) }), "Request cancelled.")} className="rounded-lg bg-[#b91c1c] px-4 py-2 text-sm font-semibold text-white">Cancel request</button>
+            <button type="button" disabled={busy} onClick={() => run(async () => {
+              const draftId = await runCancel(cancelMode, id, note);
+              if (draftId) router.push(`/jobs/post?draft=${draftId}`);
+            }, cancelMode === "OTHER" ? "Booking cancelled. The request is open again: choose someone from the responses." : cancelMode === "REPOST" ? "Request cancelled. Opening the copy to review and post." : "Request cancelled.")} className="rounded-lg bg-[#b91c1c] px-4 py-2 text-sm font-semibold text-white">{cancelMode === "OTHER" ? "Cancel and reopen" : cancelMode === "REPOST" ? "Cancel and repost" : "Cancel request"}</button>
           </div>
         </Dialog>
       )}

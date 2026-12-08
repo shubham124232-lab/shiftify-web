@@ -17,10 +17,10 @@ export const BORDER = "border-[#e4e6ed]";
 // ── Participant view ─────────────────────────────────────────────────────────
 
 /** `meta` is the second line in the participant switcher, e.g. "Parramatta · Connected". */
-export interface WorkspaceParticipant { id: string; name: string; meta?: string }
+export interface WorkspaceParticipant { id: string; name: string; meta?: string; suburb?: string | null; state?: string | null }
 
-interface ManagedRow { id: string; name: string; suburb?: string | null }
-interface ConnectionRow { status: string; participant: { id: string; name: string; defaultSuburb?: string | null } }
+interface ManagedRow { id: string; name: string; suburb?: string | null; state?: string | null }
+interface ConnectionRow { status: string; participant: { id: string; name: string; defaultSuburb?: string | null; defaultState?: string | null } }
 
 // Everyone this coordinator manages or is connected to (accepted or pending), de-duplicated.
 export function useCoordinatorParticipants() {
@@ -35,10 +35,10 @@ export function useCoordinatorParticipants() {
   return useMemo(() => {
     const map = new Map<string, WorkspaceParticipant>();
     const meta = (suburb: string | null | undefined, label: string) => [suburb, label].filter(Boolean).join(" · ");
-    managed.forEach((p) => map.set(p.id, { id: p.id, name: p.name, meta: meta(p.suburb, "Managed") }));
+    managed.forEach((p) => map.set(p.id, { id: p.id, name: p.name, meta: meta(p.suburb, "Managed"), suburb: p.suburb, state: p.state }));
     connections.forEach((c) => {
       if (map.has(c.participant.id)) return;
-      map.set(c.participant.id, { id: c.participant.id, name: c.participant.name, meta: meta(c.participant.defaultSuburb, c.status === "ACCEPTED" ? "Connected" : "Pending") });
+      map.set(c.participant.id, { id: c.participant.id, name: c.participant.name, meta: meta(c.participant.defaultSuburb, c.status === "ACCEPTED" ? "Connected" : "Pending"), suburb: c.participant.defaultSuburb, state: c.participant.defaultState });
     });
     return [...map.values()];
   }, [managed, connections]);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import { AU_STATES } from "@/lib/constants/states";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -31,6 +32,7 @@ export default function NewParticipantPage() {
   const [ageGroup, setAgeGroup] = useState("");
   const [suburb, setSuburb] = useState("");
   const [postcode, setPostcode] = useState("");
+  const [state, setState] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
 
@@ -56,7 +58,7 @@ export default function NewParticipantPage() {
     e.preventDefault();
     if (!preferredName.trim()) { setError("Preferred name is required."); return; }
     if (!ageGroup) { setError("Select an age group."); return; }
-    if (!suburb.trim() || !postcode.trim()) { setError("Suburb and postcode are required."); return; }
+    if (!suburb.trim() || !state || !postcode.trim()) { setError("Suburb, state and postcode are required."); return; }
     if (!participantType) { setError("Select your relationship to this participant."); return; }
     if (needsAuthorisingPerson && (!authorisingPersonName.trim() || !authorisingPersonRelationship.trim())) {
       setError("Enter the authorising person's name and relationship.");
@@ -69,7 +71,7 @@ export default function NewParticipantPage() {
       const res = await api.post("/linking/participants", {
         name: preferredName.trim(),
         preferredName: preferredName.trim(), ageGroup,
-        suburb: suburb.trim(), postcode: postcode.trim(),
+        suburb: suburb.trim(), state, postcode: postcode.trim(),
         contactEmail: contactEmail.trim() || undefined,
         contactPhone: contactPhone.trim() || undefined,
         participantType,
@@ -171,6 +173,13 @@ export default function NewParticipantPage() {
                 <div className="flex-[2]">
                   <label className={lbl}>Suburb *</label>
                   <input className={inp} value={suburb} onChange={e => setSuburb(e.target.value)} placeholder="Parramatta" />
+                </div>
+                <div className="flex-1">
+                  <label className={lbl}>State *</label>
+                  <select className={inp} value={state} onChange={e => setState(e.target.value)}>
+                    <option value="">Select...</option>
+                    {AU_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
                 </div>
                 <div className="flex-1">
                   <label className={lbl}>Postcode *</label>

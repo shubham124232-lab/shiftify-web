@@ -11,6 +11,7 @@ import {
   WorkspacePage, Panel, PrimaryButton, OutlineButton, ErrorNote, Empty, fieldClass,
 } from "@/components/coordinator/workspace-ui";
 import { useAuth } from "@/hooks/useAuth";
+import { ProfilePrivacyPanel } from "@/components/profile/ProfilePrivacyPanel";
 import { ParticipantSettingsPage } from "@/components/participant/ParticipantAccountPages";
 import { WorkerAccountHub, WorkerSettingsPage } from "@/components/worker/WorkerAccountPages";
 
@@ -35,6 +36,7 @@ export default function SettingsRoute() {
 }
 
 function CoordinatorSettingsPage() {
+  const { activeRole } = useAuth();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [zone, setZone] = useState("Australia/Sydney");
   const [saving, setSaving] = useState(false);
@@ -85,6 +87,9 @@ function CoordinatorSettingsPage() {
           </form>
         )}
       </Panel>
+
+      {/* Providers respond to requests, so they can limit what a poster sees on their profile. */}
+      {activeRole === "PROVIDER" && <ProfilePrivacyPanel />}
 
       <Panel title="Account">
         <div className="flex flex-wrap gap-2">

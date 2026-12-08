@@ -5,6 +5,7 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { WizardForm, WizardReview, opts, type StepDef, type Values } from "@/components/provider/listing-wizard/WizardForm";
+import { AU_STATES } from "@/lib/constants/states";
 
 // "Post service or capacity" (approved Provider demo): Service and availability, Capability and continuity, Capacity and schedule,
 // Service area and fit, Commercial and visibility, Review. Same listing API; the demo's extra answers live in serviceDetails.
@@ -27,7 +28,7 @@ const DELIVERY = [
   { v: "Remote", l: "Remote" }, { v: "Hybrid", l: "Hybrid" },
 ];
 const MODE: Record<string, "IN_PERSON" | "REMOTE" | "BOTH"> = { "Participant home": "IN_PERSON", Community: "IN_PERSON", "Provider premises": "IN_PERSON", Remote: "REMOTE", Hybrid: "BOTH" };
-const STATES = opts(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"]);
+const STATES = opts([...AU_STATES]);
 const FUNDING = opts(["Self-managed", "Plan-managed", "NDIA-managed", "Private"]);
 const RATE_TYPE = opts(["Discuss first", "Show hourly rate", "Show range", "Quote after referral"]);
 const TRAVEL = opts(["Included", "Additional", "Capped", "Discuss"]);

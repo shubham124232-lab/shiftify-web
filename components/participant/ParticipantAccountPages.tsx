@@ -7,6 +7,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { announceNotificationsChanged } from "@/lib/api/dashboard";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { AllDetails } from "@/components/profile/AllDetails";
 
 type Msg = { ok: boolean; text: string } | null;
 function Notice({ msg }: { msg: Msg }) {
@@ -24,6 +25,7 @@ interface Me { name?: string; participantProfile?: { preferredName?: string | nu
 const FUNDING: [string, string][] = [["SELF_MANAGED", "Self-managed"], ["PLAN_MANAGED", "Plan-managed"], ["NDIA_MANAGED", "NDIA-managed"], ["PRIVATE", "Private"], ["TO_BE_CONFIRMED", "Unknown"]];
 
 export function ParticipantProfilePage() {
+  const [saved, setSaved] = useState(0);
   const [f, setF] = useState({ preferredName: "", suburb: "", participantType: "SELF", fundingManagementType: "SELF_MANAGED" });
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,7 @@ export function ParticipantProfilePage() {
   }, []);
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null);
-    try { await api.patch("/users/me/profile/participant", f); setMsg({ ok: true, text: "Profile saved." }); }
+    try { await api.patch("/users/me/profile/participant", f); setMsg({ ok: true, text: "Profile saved." }); setSaved((n) => n + 1); }
     catch (err) { setMsg({ ok: false, text: errText(err, "Could not save your profile") }); }
     finally { setBusy(false); }
   }
@@ -59,6 +61,7 @@ export function ParticipantProfilePage() {
             <button className="pd-btn pd-btn-primary" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
           </form>
         </Panel>
+        <div className="mt-6"><AllDetails role="PARTICIPANT" refreshKey={saved} /></div>
       </div>
     </>
   );

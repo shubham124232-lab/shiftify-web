@@ -1,10 +1,11 @@
 'use client';
 import { useFormContext, Controller } from 'react-hook-form';
+import { AU_STATES } from "@/lib/constants/states";
 
 const inputStyle: React.CSSProperties = { width: '100%', height: 42, padding: '0 12px', borderRadius: 'var(--btn-radius)', border: '1.5px solid var(--clr-border)', fontSize: 14, outline: 'none', background: 'var(--td-white)', boxSizing: 'border-box' };
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--clr-text)', marginBottom: 5 };
 
-const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
+const STATES = AU_STATES;
 
 export function PmStep05_ServiceCoverage() {
   const { register, watch, control, formState: { errors } } = useFormContext();

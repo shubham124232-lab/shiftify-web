@@ -5,7 +5,9 @@
 // calculated from the actual start; the request is created through the same POST /jobs contract
 // as the tier journeys (urgency, schedule, location, safety, funding and visibility fields).
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AU_STATES } from "@/lib/constants/states";
+import { JOB_TIMINGS, defaultStartFor, startFitsTiming, timingForStart, timingLabel, timingStartBounds, type JobTiming } from "@/lib/job-timing";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { getPostAttemptId } from "@/lib/store/guestJobDraft";
 import { postFailureMessage } from "@/lib/guestDraftResume";
@@ -18,6 +20,21 @@ import {
 } from "@/components/coordinator/workspace-ui";
 
 const STEPS = ["What", "When", "Where", "Review"];
+
+// The saved request fields a draft brings back into the wizard (GET /jobs/:id).
+type Loose = Record<string, unknown>;
+interface SavedDraft {
+  id: string; status: string; title?: string; category?: string; description?: string | null;
+  forParticipantUserId?: string | null; requestPurposeCategory?: string | null; caseReference?: string | null;
+  scheduledStartAt?: string | null; scheduledEndAt?: string | null; timeFlexibility?: string | null;
+  recurrencePattern?: { type?: string; arrangement?: string; days?: string[]; endDate?: string } | null;
+  serviceDeliveryMode?: string | null; suburb?: string | null; state?: string | null; postcode?: string | null; addressLine?: string | null;
+  selectedTasks?: { categories?: { tasks?: string[]; answers?: { assistanceRequirement?: string } }[] } | null;
+  safetyFlags?: { twoPersonSupport?: boolean; behaviourPlan?: boolean; medicationMonitoring?: boolean; accessIssues?: boolean; other?: boolean } | null;
+  riskSafetyNotes?: string | null; emergencyContactName?: string | null; workersRequired?: number | null;
+  workerPreferences?: Loose | null; fundingType?: string | null; budgetType?: string | null; budgetPerHour?: number | string | null;
+  travelReimbursement?: string | null; visibilityTarget?: string | null; hideParticipantName?: boolean | null;
+}
 
 const PURPOSES: [string, string][] = [
   ["NEW_SUPPORT", "New support needed"], ["REPLACEMENT", "Replacement for cancelled service"], ["SERVICE_GAP", "Ongoing service gap"],
@@ -114,7 +131,8 @@ export function CoordinatorPostWizard() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ id: string; draft: boolean; tier: string } | null>(null);
   const [allowance, setAllowance] = useState<{ applies: boolean; remaining: number } | null>(null);
-  const [homeState, setHomeState] = useState("");
+  // The participant's state, not the Coordinator's: a request happens where the participant is.
+  const [jobState, setJobState] = useState("");
 
   // 1
   const [participantId, setParticipantId] = useState("");
@@ -128,6 +146,8 @@ export function CoordinatorPostWizard() {
   const [assist, setAssist] = useState("");
   const [publicDesc, setPublicDesc] = useState("");
   // 3
+  // Job category is chosen first; the start must fall inside its window.
+  const [timing, setTiming] = useState<JobTiming | "">("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [repeat, setRepeat] = useState("ONE_TIME");
@@ -174,9 +194,80 @@ export function CoordinatorPostWizard() {
 
   useEffect(() => {
     api.get<{ allowance: { applies: boolean; remaining: number } }>("/subscriptions/me/allowance").then((r) => setAllowance(r.allowance ?? null)).catch(() => undefined);
-    api.get<{ user: { defaultState?: string | null } }>("/users/me").then((r) => setHomeState(r.user.defaultState ?? "")).catch(() => undefined);
+  }, []);
+  // "Continue draft" and "Cancel and repost" open /jobs/post?draft=<id>: load that draft's answers, then
+  // save and publish the same draft instead of creating a second request.
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const keepDraftPlace = useRef(false);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("draft");
+    if (!id) return;
+    api.get<{ job: SavedDraft }>(`/jobs/${id}`).then(({ job }) => {
+      if (job.status !== "DRAFT") return;
+      setDraftId(job.id);
+      keepDraftPlace.current = true;
+      const wp = job.workerPreferences ?? {};
+      const cat0 = job.selectedTasks?.categories?.[0];
+      const rp = job.recurrencePattern ?? {};
+      const sf = job.safetyFlags ?? {};
+      if (job.forParticipantUserId) setParticipantId(job.forParticipantUserId);
+      if (job.requestPurposeCategory) setPurpose(job.requestPurposeCategory);
+      setCaseRef(job.caseReference ?? "");
+      setTitle(job.title ?? "");
+      if (SERVICE_CATALOGUE.some((c) => c.id === job.category)) setService(job.category!);
+      setTasks(Array.isArray(cat0?.tasks) ? cat0!.tasks : []);
+      setAssist(typeof cat0?.answers?.assistanceRequirement === "string" ? cat0.answers.assistanceRequirement : "");
+      setPublicDesc(typeof wp.publicSupportDescription === "string" ? wp.publicSupportDescription : "");
+      setCapability(job.description ?? "");
+      // A start in the past (a repost of an old request) must be chosen again.
+      const future = job.scheduledStartAt && new Date(job.scheduledStartAt).getTime() > Date.now();
+      if (future) {
+        setStart(toLocalInput(new Date(job.scheduledStartAt!)));
+        if (job.scheduledEndAt) setEnd(toLocalInput(new Date(job.scheduledEndAt)));
+        setTiming(timingForStart(job.scheduledStartAt!));
+      }
+      if (rp.type === "ONGOING" && (rp.arrangement === "WEEKLY" || rp.arrangement === "DAILY")) {
+        setRepeat(rp.arrangement);
+        setDays(Array.isArray(rp.days) ? rp.days : []);
+        setRepeatUntil(typeof rp.endDate === "string" ? rp.endDate : "");
+      }
+      if (job.timeFlexibility) setFlex(job.timeFlexibility);
+      if (job.serviceDeliveryMode === "ONLINE") setDelivery("ONLINE");
+      else if (job.serviceDeliveryMode && SETTINGS.some(([v]) => v === job.serviceDeliveryMode)) setSetting(job.serviceDeliveryMode);
+      setSuburb(job.suburb ?? "");
+      setJobState(job.state && (AU_STATES as readonly string[]).includes(job.state) ? job.state : "");
+      setPostcode(job.postcode ?? "");
+      setPrivateAddress(job.addressLine ?? "");
+      setSafety(sf.twoPersonSupport ? "TWO_PERSON" : sf.behaviourPlan ? "BEHAVIOUR" : sf.medicationMonitoring ? "MEDICATION" : sf.accessIssues ? "ACCESS" : sf.other ? "INSTRUCTIONS" : "NONE");
+      setSafetyDetail(job.riskSafetyNotes ?? "");
+      setEscalation(job.emergencyContactName ?? "");
+      if (job.workersRequired) setWorkers(String(job.workersRequired));
+      if (typeof wp.workerOrProvider === "string") setSeeking(wp.workerOrProvider);
+      if (typeof wp.genderRequirement === "string") setGender(wp.genderRequirement);
+      setLanguage(typeof wp.language === "string" ? wp.language : "");
+      setReason(typeof wp.essentialReason === "string" ? wp.essentialReason : "");
+      setChecks(Array.isArray(wp.requiredChecks) ? (wp.requiredChecks as string[]) : []);
+      setContinuity(Array.isArray(wp.continuity) ? (wp.continuity as string[]) : []);
+      setCommPrefs(typeof wp.communicationPreferences === "string" ? wp.communicationPreferences : "");
+      if (typeof wp.searchRadiusKm === "number") setRadius(String(wp.searchRadiusKm));
+      if (job.fundingType) setFunding(job.fundingType);
+      setRateMode(job.budgetType === "FIXED_HOURLY" ? "OFFERED" : job.budgetType === "DISCUSS" ? "DISCUSS" : "QUOTE");
+      setRate(job.budgetPerHour != null ? String(Number(job.budgetPerHour)) : "");
+      if (job.travelReimbursement) setTravel(job.travelReimbursement);
+      if (job.visibilityTarget && !job.visibilityTarget.startsWith("PAUSED:")) setAudience(job.visibilityTarget);
+      setIdentity(job.hideParticipantName ? "ANONYMOUS" : "INITIALS");
+    }).catch(() => {});
   }, []);
   useEffect(() => { if (scope !== "ALL" && !participantId) setParticipantId(scope); }, [scope, participantId]);
+  // Choosing a participant fills in where they live; the Coordinator can still change it.
+  const chosen = participants.find((p) => p.id === participantId);
+  useEffect(() => {
+    if (!chosen) return;
+    // A loaded draft keeps its own place the first time its participant resolves.
+    if (keepDraftPlace.current) { keepDraftPlace.current = false; return; }
+    setJobState(chosen.state && (AU_STATES as readonly string[]).includes(chosen.state) ? chosen.state : "");
+    if (chosen.suburb) setSuburb((cur) => cur.trim() ? cur : chosen.suburb!);
+  }, [chosen?.id, chosen?.state, chosen?.suburb]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const category = SERVICE_CATALOGUE.find((c) => c.id === service) ?? SERVICE_CATALOGUE[0];
   const startIso = start ? new Date(start).toISOString() : "";
@@ -196,10 +287,19 @@ export function CoordinatorPostWizard() {
     const len = start && end ? new Date(end).getTime() - new Date(start).getTime() : 2 * 3_600_000;
     setStart(toLocalInput(s));
     setEnd(toLocalInput(new Date(s.getTime() + (len > 0 ? len : 2 * 3_600_000))));
+    setTiming(timingForStart(s));
+  }
+  function pickTiming(t: JobTiming | "") {
+    setTiming(t);
+    if (!t || (start && startFitsTiming(start, t))) return;
+    const s = defaultStartFor(t);
+    const len = start && end ? new Date(end).getTime() - new Date(start).getTime() : 2 * 3_600_000;
+    setStart(toLocalInput(s));
+    setEnd(toLocalInput(new Date(s.getTime() + (len > 0 ? len : 2 * 3_600_000))));
   }
   function quickHours(h: number) {
     let s = start ? new Date(start) : null;
-    if (!s) { s = new Date(Date.now() + 60 * 60_000); s.setMinutes(s.getMinutes() < 30 ? 30 : 60, 0, 0); setStart(toLocalInput(s)); }
+    if (!s) { s = new Date(Date.now() + 60 * 60_000); s.setMinutes(s.getMinutes() < 30 ? 30 : 60, 0, 0); setStart(toLocalInput(s)); setTiming(timingForStart(s)); }
     setEnd(toLocalInput(new Date(s.getTime() + h * 3_600_000)));
   }
 
@@ -215,12 +315,14 @@ export function CoordinatorPostWizard() {
       if (rateMode === "OFFERED" && !(parseFloat(rate) > 0)) return "Add the offered hourly rate.";
     }
     if (s === 1) {
+      if (!timing) return "Choose the job category.";
       if (!start || !end) return "Add the first support start and end.";
       if (new Date(start).getTime() <= Date.now() || new Date(end) <= new Date(start)) return "Choose a future start and an end after the start.";
+      if (!startFitsTiming(start, timing)) return `${timingLabel(timing).label} requests must start ${timingLabel(timing).range}. Change the start or the job category.`;
       if (latest && (new Date(latest) < new Date(start) || new Date(latest) >= new Date(end))) return "Latest arrival must be at or after the preferred start and before the finish.";
       if (repeat !== "ONE_TIME" && !repeatUntil) return "Choose when the repeat ends.";
     }
-    if (s === 2 && (!suburb.trim() || !postcode.trim() || !privateAddress.trim())) return "Add the suburb, postcode and private address instructions.";
+    if (s === 2 && (!suburb.trim() || !jobState || !postcode.trim() || !privateAddress.trim())) return "Add the suburb, state, postcode and private address instructions.";
     if (s === 3 && (!confirmPrivacy || !confirmAccurate)) return "Confirm both statements before publishing.";
     return null;
   }
@@ -261,7 +363,7 @@ export function CoordinatorPostWizard() {
       recurrencePattern,
       timeFlexibility: flex,
       suburb: suburb.trim(),
-      state: homeState || "NSW",
+      state: jobState,
       postcode: postcode.trim() || undefined,
       addressLine: privateAddress.trim() || undefined,
       serviceDeliveryMode: delivery === "IN_PERSON" ? setting : "ONLINE",
@@ -302,12 +404,20 @@ export function CoordinatorPostWizard() {
       const e = validate(3);
       setError(e);
       if (e) return;
-    } else if (!title.trim() || !start || !end || !suburb.trim()) {
-      setError("Add at least a title, schedule and suburb before saving a draft.");
+    } else if (!title.trim() || !start || !end || !suburb.trim() || !jobState) {
+      setError("Add at least a title, schedule, suburb and state before saving a draft.");
       return;
     }
     setBusy(true); setError(null);
     try {
+      if (draftId) {
+        // The draft edit endpoint takes only editable fields; the rest were copied into the draft already.
+        const { caseReference: _c, forParticipantUserId: _p, allowQuotes: _q, travelReimbursement: _t, hideParticipantName: _h, clientRequestId: _r, asDraft: _d, ...edit } = buildBody(asDraft);
+        await api.patch(`/jobs/${draftId}`, edit, { timeout: 45_000 });
+        if (!asDraft) await api.patch(`/jobs/${draftId}/publish`, { authorityConfirmed: true });
+        setDone({ id: draftId, draft: asDraft, tier });
+        return;
+      }
       const res = await api.post<{ job: { id: string; status?: string } }>("/jobs", buildBody(asDraft), { timeout: 45_000 });
       setDone({ id: res.job.id, draft: asDraft || res.job.status === "DRAFT", tier });
     } catch (err) {
@@ -450,6 +560,12 @@ export function CoordinatorPostWizard() {
             </>)}
 
             {step === 1 && (<>
+              <Field label="Job category *" hint="Choose this first. The start date and time are limited to its window.">
+                <select className={ctl} value={timing} onChange={(e) => pickTiming(e.target.value as JobTiming | "")}>
+                  <option value="">Select...</option>
+                  {JOB_TIMINGS.map((t) => <option key={t.key} value={t.key}>{t.label} (starts {t.range})</option>)}
+                </select>
+              </Field>
               <Field label="Quick schedule">
                 <span className="flex flex-wrap gap-2">
                   {(["Today", "Tomorrow", "This weekend"] as const).map((d) => (
@@ -461,7 +577,7 @@ export function CoordinatorPostWizard() {
                 </span>
               </Field>
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="First support start *"><input type="datetime-local" className={ctl} value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+                <Field label="First support start *"><input type="datetime-local" className={ctl} value={start} {...(timing ? timingStartBounds(timing) : {})} onChange={(e) => setStart(e.target.value)} /></Field>
                 <Field label="First support end *"><input type="datetime-local" className={ctl} value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
               </div>
               <Field label="Repeat pattern">
@@ -477,7 +593,7 @@ export function CoordinatorPostWizard() {
                   <option value="EXACT">Exact start time</option><option value="FLEXIBLE_SLIGHT">Within 30 minutes</option><option value="FLEXIBLE_ANYTIME">Within 1 hour</option><option value="DISCUSS">Discuss with coordinator</option>
                 </select>
               </Field>
-              <p className="m-0 rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-600">Timing category is calculated from the actual start: Last Min 0–2 h; Urgent &gt;2–6 h; Short Notice &gt;6–48 h; Routine &gt;48 h. Current category: <strong>{TIER_LABEL[tier]}</strong>. These labels do not guarantee a response.</p>
+              <p className="m-0 rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-600">Job category windows: Last Min 0–2 h; Urgent &gt;2–6 h; Short Notice &gt;6–48 h; Routine &gt;48 h. Chosen: <strong>{timing ? TIER_LABEL[timing] : "none yet"}</strong>. These labels do not guarantee a response.</p>
             </>)}
 
             {step === 2 && (<>
@@ -489,6 +605,7 @@ export function CoordinatorPostWizard() {
                 </Field>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Suburb *"><input className={ctl} value={suburb} onChange={(e) => setSuburb(e.target.value)} /></Field>
+                  <Field label="State *"><select className={ctl} value={jobState} onChange={(e) => setJobState(e.target.value)}><option value="">Select...</option>{AU_STATES.map((v) => <option key={v} value={v}>{v}</option>)}</select></Field>
                   <Field label="Postcode *"><input className={ctl} value={postcode} onChange={(e) => setPostcode(e.target.value)} maxLength={4} /></Field>
                 </div>
                 <Field label="Support setting">
@@ -538,7 +655,7 @@ export function CoordinatorPostWizard() {
                 {row("Support", <>{serviceLabel}{tasks.length ? <><br />{tasks.join(", ")}</> : null}</>)}
                 {row("When", <>{start ? when(start) : ""} — {end ? when(end) : ""} <span className="ml-1 text-[#69707e]">{TIER_LABEL[tier]}</span></>)}
                 {row("Repeat", repeat === "ONE_TIME" ? "One-time" : repeat === "WEEKLY" ? `Weekly${days.length ? ` · ${days.join(", ")}` : ""}` : "Daily")}
-                {row("Location", `${suburb} ${postcode}`)}
+                {row("Location", `${suburb} ${jobState} ${postcode}`)}
                 {row("Seeking", `${seekingLabel} · ${workers} worker(s)`)}
                 {row("Requirements", checks.length ? checks.join(", ") : "—")}
                 {row("Rate", rateMode === "OFFERED" ? `Offered hourly rate: $${parseFloat(rate || "0").toFixed(2)}/hour` : rateMode === "QUOTE" ? "Ask for a quote" : "Discuss directly")}

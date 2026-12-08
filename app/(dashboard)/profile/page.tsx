@@ -17,6 +17,8 @@ import { ParticipantProfilePage } from "@/components/participant/ParticipantAcco
 import { WorkerProfileSteps } from "@/components/worker/WorkerProfileSteps";
 import { PmOrganisationProfile } from "@/components/pm/PmAccountPages";
 import { PM_EXTRAS } from "@/lib/feature-flags";
+import { AllDetails, type DetailsRole } from "@/components/profile/AllDetails";
+import { AU_STATES } from "@/lib/constants/states";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -91,6 +93,9 @@ export default function ProfileRoute() {
   return activeRole === "PARTICIPANT" ? <ParticipantProfilePage /> : <ProfilePage />;
 }
 
+// Roles that have an "All details" panel (a managed Support Worker reaches this generic page).
+const DETAILS_ROLES = { PROVIDER: 1, SUPPORT_WORKER: 1, COORDINATOR: 1, PARTICIPANT: 1, PLAN_MANAGER: 1 } satisfies Record<DetailsRole, 1>;
+
 function ProfilePage() {
   const { user, activeRole, updateProfile } = useAuth();
 
@@ -141,6 +146,7 @@ function ProfilePage() {
   const [languagesText,  setLanguagesText]  = useState("");
   const [serviceMode,    setServiceMode]    = useState("");
   const [previewOpen,    setPreviewOpen]    = useState(false);
+  const [detailsKey,     setDetailsKey]     = useState(0);
   const [acceptingEnq,   setAcceptingEnq]   = useState(true);
   const [generatingCode,         setGeneratingCode]         = useState(false);
 
@@ -355,6 +361,7 @@ function ProfilePage() {
       }
 
       setSuccess(true);
+      setDetailsKey((n) => n + 1);
     } catch (err: any) {
       setError(err?.message ?? "Save failed.");
     } finally {
@@ -472,7 +479,7 @@ function ProfilePage() {
                 <Field label="State / territory">
                   <select className={twInp} value={stateAu} onChange={e => setStateAu(e.target.value)}>
                     <option value="">Select…</option>
-                    {["NSW", "VIC", "QLD", "SA", "WA", "TAS", "ACT", "NT"].map((st) => <option key={st} value={st}>{st}</option>)}
+                    {AU_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
                   </select>
                 </Field>
                 <Field label="Languages"><input className={twInp} value={languagesText} onChange={e => setLanguagesText(e.target.value)} placeholder="English, Hindi" /></Field>
@@ -900,6 +907,7 @@ function ProfilePage() {
             </p>
             <OutlineButton href="/coordinator-connections" size="xs" className="mt-4">View enquiry</OutlineButton>
           </Panel>
+          <AllDetails role="COORDINATOR" refreshKey={detailsKey} />
         </div>
       </WorkspacePage>
     );
@@ -910,6 +918,7 @@ function ProfilePage() {
       <PageHeader title="My Profile" description="Update your contact details and role information." />
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 20px" }}>
         {form}
+        {activeRole && activeRole in DETAILS_ROLES && <div className="mt-6"><AllDetails role={activeRole as DetailsRole} refreshKey={detailsKey} /></div>}
       </div>
     </>
   );

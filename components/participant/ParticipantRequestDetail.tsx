@@ -18,11 +18,14 @@ import { undoable } from "@/lib/undoable";
 import { HandoffActions } from "@/components/pm/HandoffActions";
 import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
+import { CounterOfferControls } from "@/components/jobs/CounterOffer";
+import { CancelChoices, otherResponders, runCancel, type CancelMode } from "@/components/jobs/CancelChoices";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
   scheduledStartAt: string; scheduledEndAt: string | null; addressLine?: string | null; riskSafetyNotes?: string | null;
   fundingType?: string | null; budgetPerHour?: number | string | null; workerConfirmedAt?: string | null; respondBy?: string | null;
+  visibilityTarget?: string | null;
   selectedApplicant?: { id: string; name: string } | null; assignedWorker?: { id: string; name: string } | null; bookedWorkerName?: string | null;
   workerPreferences?: Record<string, unknown> | null; responsePreferences?: Record<string, unknown> | null;
   completionRecord?: Record<string, unknown> | null; forParticipant?: { name: string } | null; postedBy: { id: string; name: string };
@@ -111,6 +114,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<null | "question" | "cancel" | "feedback" | "direct">(null);
   const [note, setNote] = useState("");
+  const [cancelMode, setCancelMode] = useState<CancelMode>("CANCEL");
   const [rating, setRating] = useState("5");
   const [draftMessage, setDraftMessage] = useState("");
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
@@ -155,6 +159,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
   if (!job) return <div className="ws-page pt-6"><div className="pd-quiet-empty">Loading…</div></div>;
 
   const stage = stageFor(job, apps);
+  const paused = job.status === "OPEN" && !!job.visibilityTarget?.startsWith("PAUSED:");
   const live = apps.filter((a) => !["WITHDRAWN"].includes(a.status));
   const req = Array.isArray(job.workerPreferences?.requirements) ? (job.workerPreferences!.requirements as string[]) : [];
   // The record can hold an attendance note before any completion report exists.
@@ -189,7 +194,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
       </div>
       {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <div className="mb-2 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} /><span className={`pd-badge ${stage === "Completed" ? "pd-badge-green" : "pd-badge-routine"}`}>{stage === "Confirmed" ? bookingStateLabel({ status: job.status, workerConfirmedAt: job.workerConfirmedAt, assignedWorkerName: job.bookedWorkerName ?? null }) : stage}</span></div>
+      <div className="mb-2 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} />{paused && <span className="pd-badge">Paused · not taking new responses</span>}<span className={`pd-badge ${stage === "Completed" ? "pd-badge-green" : "pd-badge-routine"}`}>{stage === "Confirmed" ? bookingStateLabel({ status: job.status, workerConfirmedAt: job.workerConfirmedAt, assignedWorkerName: job.bookedWorkerName ?? null }) : stage}</span></div>
       <p className="m-0 mb-3 text-sm text-[#555a68]">{STATUS_HELP[stage] ?? "Review the current arrangement."}</p>
       <div className="mb-5 flex flex-wrap gap-1.5">{STAGES.map((s, i) => (
         <span key={s} className={`rounded-full border px-2.5 py-1 text-xs ${s === stage ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < STAGES.indexOf(stage) ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>
@@ -225,9 +230,11 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
                   <div key={a.id} className="border-b border-[#eef0f4] p-5 last:border-0">
                     <span className="pd-badge pd-badge-green">{isSelected ? (isProvider ? "Selected Provider" : "Selected worker") : "Connected"}</span>
                     <h3 className="m-0 mt-2 text-base font-bold text-[#17181d]">{name}</h3>
+                    <Link href={`/profile/${a.applicantUserId}`} className="text-sm font-semibold text-[#c91355] hover:underline">View profile</Link>
                     {a.introduction && <p className="m-0 mt-1 text-sm text-[#555a68]">{a.introduction}</p>}
                     <Row k="Proposed arrival" v={str(a.applicationData?.earliestArrivalAt) ? date(str(a.applicationData?.earliestArrivalAt)) : date(job.scheduledStartAt)} />
                     <Row k="Proposed rate" v={a.proposedRate ? `${money(a.proposedRate)}/hr` : job.budgetPerHour ? `${money(job.budgetPerHour)}/hr` : "—"} />
+                    <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
                     <p className="m-0 mt-2 text-xs text-[#69707e]">{str(a.applicationData?.terms) || "Discuss agreed prerequisites before confirmation."}</p>
                     {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
                     {stage === "Responses received" && (
@@ -287,20 +294,33 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
           {!["Completed", "Cancelled"].includes(stage) && (
             <Panel title="Changes & cancellation"><div className="p-5">
               <p className="m-0 mb-3 text-sm text-[#555a68]">Do not silently change an agreed worker or schedule. Discuss a change, or cancel with a recorded reason.</p>
-              <button type="button" className="pd-btn pd-btn-sm" style={{ color: "#da2950", borderColor: "#da2950" }} onClick={() => { setNote(""); setDialog("cancel"); }}>Cancel arrangement</button>
+              {job.status === "OPEN" && (paused
+                ? <button type="button" className="pd-btn pd-btn-sm mr-2" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/resume`, {}), "Request resumed. New responses are open again.")}>Resume new responses</button>
+                : <button type="button" className="pd-btn pd-btn-sm mr-2" disabled={busy} onClick={() => run(() => api.patch(`/jobs/${id}/pause`, {}), "New responses paused. Current responses stay.")}>Pause new responses</button>)}
+              <button type="button" className="pd-btn pd-btn-sm" style={{ color: "#da2950", borderColor: "#da2950" }} onClick={() => { setNote(""); setCancelMode(["OFFERED", "ASSIGNED"].includes(job.status) ? "OTHER" : "REPOST"); setDialog("cancel"); }}>Cancel arrangement</button>
               {canRaiseConcern && <button type="button" className="pd-btn pd-btn-sm ml-2" onClick={() => setShowConcern(true)}>Raise a concern</button>}
             </div></Panel>
           )}
         </div>
       </div>
 
-      {(dialog === "question" || dialog === "cancel") && (
-        <Dialog title={dialog === "question" ? "Question the completion report" : "Cancel this arrangement"} onClose={() => setDialog(null)}>
-          <label className="pd-form-field">{dialog === "question" ? "What needs review?" : "Cancellation reason"} *<textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !note.trim()} onClick={() => dialog === "question"
-            ? run(() => api.patch(`/jobs/${id}/question-completion`, { note: note.trim() }), "Issue recorded. Completion remains awaiting review.")
-            : run(() => api.patch(`/jobs/${id}/cancel`, { reasonCategory: "OTHER", reason: note.trim().slice(0, 500) }), "Arrangement cancelled. Its history remains available.")}>
-            {dialog === "question" ? "Save issue" : "Save cancellation"}</button>
+      {dialog === "question" && (
+        <Dialog title="Question the completion report" onClose={() => setDialog(null)}>
+          <label className="pd-form-field">What needs review? *<textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !note.trim()} onClick={() => run(() => api.patch(`/jobs/${id}/question-completion`, { note: note.trim() }), "Issue recorded. Completion remains awaiting review.")}>Save issue</button>
+          <button type="button" className="pd-btn ml-2" onClick={() => setDialog(null)}>Close</button>
+        </Dialog>
+      )}
+      {dialog === "cancel" && (
+        <Dialog title="Cancel this arrangement" onClose={() => setDialog(null)}>
+          <p className="m-0 text-sm text-[#555a68]">Choose what happens next.</p>
+          <CancelChoices mode={cancelMode} onChange={setCancelMode} canChooseOther={["OFFERED", "ASSIGNED"].includes(job.status)} others={otherResponders(apps, job.selectedApplicant?.id)} />
+          <label className="pd-form-field mt-3">Cancellation reason *<textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <button type="button" className="pd-btn pd-btn-primary" disabled={busy || !note.trim()} onClick={() => run(async () => {
+            const draftId = await runCancel(cancelMode, id, note);
+            if (draftId) router.push(`/jobs/post?draft=${draftId}`);
+          }, cancelMode === "OTHER" ? "Booking cancelled. The request is open again: choose someone from the responses." : cancelMode === "REPOST" ? "Arrangement cancelled. Opening the copy to review and post." : "Arrangement cancelled. Its history remains available.")}>
+            {cancelMode === "OTHER" ? "Cancel and reopen" : cancelMode === "REPOST" ? "Cancel and repost" : "Save cancellation"}</button>
           <button type="button" className="pd-btn ml-2" onClick={() => setDialog(null)}>Close</button>
         </Dialog>
       )}

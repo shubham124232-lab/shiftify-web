@@ -1,5 +1,6 @@
 'use client';
 import { useFormContext } from 'react-hook-form';
+import { AU_STATES } from "@/lib/constants/states";
 
 const inputStyle: React.CSSProperties = { width: '100%', height: 42, padding: '0 12px', borderRadius: 'var(--btn-radius)', border: '1.5px solid var(--clr-border)', fontSize: 14, outline: 'none', background: 'var(--td-white)', boxSizing: 'border-box' };
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--clr-text)', marginBottom: 5 };
@@ -76,7 +77,7 @@ export function ParticipantStep01_Personal() {
           <div>
             <select {...register('state')} style={{ ...inputStyle, cursor: 'pointer' }}>
               <option value="">State</option>
-              {['NSW','VIC','QLD','WA','SA','TAS','ACT','NT'].map(s => <option key={s} value={s}>{s}</option>)}
+              {AU_STATES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
         </div>

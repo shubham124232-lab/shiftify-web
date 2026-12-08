@@ -15,7 +15,7 @@ import {
 interface Job {
   id: string; title: string; category: string; urgency: string; suburb: string; state: string;
   scheduledStartAt: string; status: string; postedAt: string; isRecurring?: boolean;
-  forParticipantUserId?: string | null; shortlistedCount?: number;
+  forParticipantUserId?: string | null; shortlistedCount?: number; visibilityTarget?: string | null;
   _count?: { applications: number };
 }
 
@@ -27,11 +27,11 @@ const STATUS_VIEWS: { key: string; label: string; match: (j: Job) => boolean }[]
   { key: "LIVE",          label: "Live",          match: (j) => j.status === "OPEN" && (j._count?.applications ?? 0) > 0 },
   { key: "UNFILLED",      label: "Service gap",   match: (j) => j.status === "OPEN" && (j._count?.applications ?? 0) === 0 },
   { key: "DRAFT",         label: "Draft",         match: (j) => j.status === "DRAFT" },
-  // Partially filled / Paused / Expired / Filled externally have no JobStatus value yet — views are listed per the demo and stay empty until the backend adds them.
+  // Partially filled / Expired / Filled externally have no JobStatus value yet — views are listed per the demo and stay empty until the backend adds them.
   { key: "PARTIAL",       label: "Partially filled", match: () => false },
   { key: "CONFIRMED",     label: "Confirmed",     match: (j) => ["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(j.status) },
   { key: "COMPLETED",     label: "Completed",     match: (j) => j.status === "COMPLETED" },
-  { key: "PAUSED",        label: "Paused",        match: () => false },
+  { key: "PAUSED",        label: "Paused",        match: (j) => j.status === "OPEN" && !!j.visibilityTarget?.startsWith("PAUSED:") },
   { key: "CANCELLED",     label: "Cancelled",     match: (j) => j.status === "CANCELLED" },
   { key: "EXPIRED",       label: "Expired",       match: () => false },
   { key: "FILLED_EXT",    label: "Filled externally", match: () => false },
@@ -40,6 +40,7 @@ const STATUS_VIEWS: { key: string; label: string; match: (j: Job) => boolean }[]
 
 function statusChip(j: Job) {
   if (j.status === "DRAFT") return <Chip tone="slate">Draft</Chip>;
+  if (j.status === "OPEN" && j.visibilityTarget?.startsWith("PAUSED:")) return <Chip tone="slate">Paused</Chip>;
   if (j.status === "OPEN") return (j._count?.applications ?? 0) > 0 ? <Chip tone="green">Live</Chip> : <Chip tone="red">Service gap</Chip>;
   if (["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(j.status)) return <Chip tone="green">Confirmed</Chip>;
   if (j.status === "CANCELLED") return <Chip tone="red">Cancelled</Chip>;

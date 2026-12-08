@@ -16,6 +16,7 @@ import { WorkspacePage, Panel, Chip, Empty, ErrorNote, OutlineButton } from "@/c
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 import { ParticipantNotificationsPage } from "@/components/participant/ParticipantAccountPages";
+import { announceNotificationsChanged } from "@/lib/api/dashboard";
 
 interface Notif {
   id: string; type: string; title: string; body: string;
@@ -111,12 +112,14 @@ function NotificationsPage() {
   async function markRead(id: string) {
     await api.patch(`/notifications/${id}/read`, {}).catch(() => {});
     setNotifs(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    announceNotificationsChanged();
   }
 
   async function markAllRead() {
     // Single dedicated endpoint instead of N per-item calls.
     await api.patch("/notifications/read-all", {}).catch(() => {});
     setNotifs(prev => prev.map(n => ({ ...n, read: true })));
+    announceNotificationsChanged();
   }
 
   const unreadCount = notifs.filter(n => !n.read).length;

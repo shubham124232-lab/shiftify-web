@@ -5,16 +5,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { Bell, ChevronDown, LogOut, User, MessageSquare, MessageCircle } from "lucide-react";
+import { Bell, ChevronDown, LogOut, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABELS, ROLE_DASHBOARD_PATHS } from "@/lib/constants/roles";
 import { cn } from "@/lib/utils";
-import { getNotifications } from "@/lib/api/dashboard";
+import { getNotifications, NOTIFICATIONS_CHANGED } from "@/lib/api/dashboard";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store/auth.store";
 import { UserRole } from "@/lib/types";
 import { BranchWorkspaceSelect } from "@/components/provider/BranchWorkspaceSelect";
-import { ProviderIdentity, useSessionCap } from "@/components/provider/ProviderIdentity";
+import { ProviderIdentity } from "@/components/provider/ProviderIdentity";
 import { CoordinatorIdentity } from "@/components/coordinator/CoordinatorIdentity";
 import { ROLE_WORKSPACES, isWorkspaceRole, type WorkspaceRole } from "@/lib/constants/role-areas";
 
@@ -74,6 +74,27 @@ function WorkspaceProfileMenu({ name, title, subtitle, items, onSignOut }: {
   );
 }
 
+// Notification bell: a 44px square like the approved demos, with the unread count as a badge (none at 0, "99+" above 99).
+function NotificationBell({ count, onOpen, className }: { count: number; onOpen: () => void; className?: string }) {
+  const label = count > 0 ? `Notifications · ${count} unread` : "Notifications";
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn("relative grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c91355]/40", className)}
+      aria-label={label}
+      title={label}
+    >
+      <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+      {count > 0 && (
+        <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#c91355] px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white" aria-hidden="true">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </button>
+  );
+}
+
 const ROLE_COLORS: Record<string, string> = {
   PARTICIPANT:    "bg-sky-100 text-sky-800",
   SUPPORT_WORKER: "bg-violet-100 text-violet-800",
@@ -86,16 +107,20 @@ const ROLE_COLORS: Record<string, string> = {
 export function AppTopbar() {
   const { user, logout } = useAuth();
   const router = useRouter();
-  const [hasUnread, setHasUnread] = useState(false);
-  // Provider presets without message access (Intake, Workforce, Read-only) get no Messages shortcut.
-  const canReadMessages = useSessionCap(user?.id, user?.activeRole as string | undefined, "MR");
+  const pathname = usePathname();
+  const [unread, setUnread] = useState(0);
 
+  // Unread total from the server (counts every unread notification, not only the loaded page).
+  // Refetched on each page change so the badge drops after the Notifications page marks items read.
   useEffect(() => {
     if (!user) return;
-    getNotifications()
-      .then(r => setHasUnread((r.notifications ?? []).some(n => !n.read)))
+    const load = () => getNotifications()
+      .then(r => setUnread(r.unreadCount ?? (r.notifications ?? []).filter(n => !n.read).length))
       .catch(() => {});
-  }, [user]);
+    void load();
+    window.addEventListener(NOTIFICATIONS_CHANGED, load);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, load);
+  }, [user, pathname]);
 
   if (!user) return null;
 
@@ -131,18 +156,7 @@ export function AppTopbar() {
         <div className="flex-1" />
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <EasyReadToggle className="hidden sm:inline-flex" />
-          <button
-            type="button"
-            onClick={() => router.push("/notifications")}
-            className="relative grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
-            aria-label="Notifications"
-          >
-            <Bell className="h-[18px] w-[18px]" />
-            {hasUnread && <span className="absolute right-[7px] top-[5px] h-1.5 w-1.5 rounded-full bg-[#c91355]" />}
-          </button>
-          <Link href="/messages" className="grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50" aria-label="Messages">
-            <MessageCircle className="h-[18px] w-[18px]" />
-          </Link>
+          <NotificationBell count={unread} onOpen={() => router.push("/notifications")} />
           <WorkspaceProfileMenu name={displayName} title={displayName} subtitle={ws.subtitle} items={ws.menu} onSignOut={handleLogout} />
         </div>
       </header>
@@ -159,27 +173,7 @@ export function AppTopbar() {
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {isProviderUser && <BranchWorkspaceSelect />}
           <EasyReadToggle className="hidden md:inline-flex" />
-          {/* Coordinator demo order: Messages, then Notifications (Provider keeps Notifications first). */}
-          <div className={cn("flex items-center gap-2 sm:gap-3", isCoordinatorUser && "flex-row-reverse")}>
-            <button
-              type="button"
-              onClick={() => router.push("/notifications")}
-              className="relative grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
-              aria-label="Notifications"
-            >
-              <Bell className="h-[18px] w-[18px]" />
-              {hasUnread && <span className="absolute right-[7px] top-[5px] h-1.5 w-1.5 rounded-full bg-[#c91355]" />}
-            </button>
-            {canReadMessages && (
-              <Link
-                href="/messages"
-                className="grid h-11 w-8 place-items-center rounded-lg border border-[#e4e6ed] bg-white text-[#525766] hover:bg-slate-50"
-                aria-label="Messages"
-              >
-                <MessageCircle className="h-[18px] w-[18px]" />
-              </Link>
-            )}
-          </div>
+          <NotificationBell count={unread} onOpen={() => router.push("/notifications")} />
           {isCoordinatorUser ? (
             <WorkspaceProfileMenu name={displayName} title={displayName} subtitle="Support Coordinator" items={COORDINATOR_MENU} onSignOut={handleLogout} />
           ) : (
@@ -210,27 +204,7 @@ export function AppTopbar() {
       <div className="flex items-center gap-2">
         {isProviderUser && <BranchWorkspaceSelect />}
         <EasyReadToggle className="hidden sm:inline-flex" />
-        <button
-          type="button"
-          onClick={() => router.push("/notifications")}
-          className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Notifications"
-        >
-          <Bell className="h-5 w-5" />
-          {hasUnread && (
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-brand-600 ring-2 ring-white" />
-          )}
-        </button>
-
-        {canReadMessages && (
-          <Link
-            href="/messages"
-            className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:flex"
-          >
-            <MessageSquare className="h-[18px] w-[18px]" />
-            {isProviderUser ? <span className="sr-only">Messages</span> : "Messages"}
-          </Link>
-        )}
+        <NotificationBell count={unread} onOpen={() => router.push("/notifications")} />
 
         <Menu as="div" className="relative">
           <MenuButton className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">

@@ -173,7 +173,8 @@ export default function ProviderDashboardPage() {
   const myRequests = data?.myRequests ?? [];
   // One list of open requests drives the tile, the board and "Needs your action", so their counts always agree.
   // A live request whose start time has passed is expired, not open.
-  const openList = past.filter((j) => j.status === "OPEN" && new Date(j.scheduledStartAt).getTime() > Date.now())
+  // Only requests this organisation posted: /jobs/my also returns requests it applied to (viewerRelation APPLIED/DELIVERY).
+  const openList = past.filter((j) => (j.viewerRelation ?? "POSTER") === "POSTER" && j.status === "OPEN" && new Date(j.scheduledStartAt).getTime() > Date.now())
     .sort((a, b) => +new Date(a.scheduledStartAt) - +new Date(b.scheduledStartAt));
   const openSlots = openList.reduce((n, j) => n + Math.max(0, (j.staffing?.workersRequired ?? 1) - (j.staffing?.filled ?? 0)), 0);
   const attention = past.length > 0 ? openList.slice(0, 4) : [...myRequests].filter((j) => new Date(j.scheduledStartAt).getTime() > Date.now()).sort((a, b) => new Date(a.scheduledStartAt).getTime() - new Date(b.scheduledStartAt).getTime()).slice(0, 4);

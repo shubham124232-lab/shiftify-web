@@ -217,7 +217,13 @@ export interface Notification {
 }
 
 export function getNotifications() {
-  return api.get<{ notifications: Notification[]; total: number }>("/notifications");
+  return api.get<{ notifications: Notification[]; total: number; unreadCount?: number }>("/notifications");
+}
+
+// Fired after notifications are marked read so the header bell refetches its unread count straight away.
+export const NOTIFICATIONS_CHANGED = "shiftify:notifications-changed";
+export function announceNotificationsChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
 }
 
 export function markNotificationRead(id: string) {

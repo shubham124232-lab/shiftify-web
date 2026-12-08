@@ -5,6 +5,7 @@ import { TermHelp } from "@/components/shared/TermHelp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { announceNotificationsChanged } from "@/lib/api/dashboard";
 import { PageHeader } from "@/components/dashboard/page-header";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -197,7 +198,7 @@ export function ParticipantNotificationsPage({ description = "Updates that may n
   function markAllRead() {
     setReadError(null);
     api.patch("/notifications/read-all", {})
-      .then(() => setItems((list) => (list ?? []).map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() }))))
+      .then(() => { setItems((list) => (list ?? []).map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() }))); announceNotificationsChanged(); })
       .catch((e) => setReadError(e instanceof Error ? e.message : "Could not mark notifications as read"));
   }
   useEffect(() => {

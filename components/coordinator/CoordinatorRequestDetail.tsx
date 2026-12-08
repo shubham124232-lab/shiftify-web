@@ -233,7 +233,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
           </div>
           {statusChip}
         </div>
-        <ol className="mt-6 grid grid-cols-6 gap-3 text-sm">
+        <ol className="mt-6 grid grid-cols-3 gap-3 text-sm sm:grid-cols-6">
           {STEPS.map((s, i) => (
             <li key={s} className={`border-t-4 pt-2 ${i < stageIdx ? "border-[#17805f] text-[#17805f]" : i === stageIdx ? "border-[#c91355] font-semibold text-[#c91355]" : "border-[#e4e6ed] text-slate-400"}`}>
               {i < stageIdx ? "✓ " : ""}{s === "Responses" ? `Responses (${live.length})` : s}
@@ -262,7 +262,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                 {sorted.map((a, i) => (
                   <li key={a.id} className={`flex flex-wrap items-center gap-4 rounded-xl border p-4 ${i === 0 ? "border-2 border-[#c91355]" : "border-[#e4e6ed]"}`}>
                     <Initials name={a.applicant.name} tone={i === 0 ? "rose" : isProvider(a) ? "dark" : "light"} />
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-48">
                       <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{a.applicant.name}</strong>
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{roleLabel(a)}</span>
                         {ndisLabel(a) && <span className="rounded-full bg-[#e3f5f0] px-2 py-0.5 text-xs font-semibold text-[#17805f]">{ndisLabel(a)}</span>}

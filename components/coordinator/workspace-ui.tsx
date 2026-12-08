@@ -253,7 +253,7 @@ export function FilterBar({ children }: { children: ReactNode }) {
   return <div className={`flex flex-wrap items-center gap-3 rounded-xl border ${BORDER} bg-white p-4`}>{children}</div>;
 }
 
-export const fieldClass = `h-10 rounded-lg border ${BORDER} bg-white px-3 text-[13px] text-[#17181d] outline-none focus:border-brand-600`;
+export const fieldClass = `h-10 max-w-full rounded-lg border ${BORDER} bg-white px-3 text-[13px] text-[#17181d] outline-none focus:border-brand-600`;
 
 // ── Buttons and links ────────────────────────────────────────────────────────
 

@@ -72,7 +72,8 @@ export function ProviderStaffingRequests() {
   const refresh = () => setReloadKey((n) => n + 1);
 
   const base = useMemo(() => {
-    const all = jobs ?? [];
+    // Staffing requests are the organisation's own posts; /jobs/my also returns requests it applied to.
+    const all = (jobs ?? []).filter((j) => (j.viewerRelation ?? "POSTER") === "POSTER");
     if (dashFilter === "open") return all.filter((j) => j.status === "OPEN");
     if (dashFilter === "applications") return all.filter((j) => j.status === "OPEN" && (j._count?.applications ?? 0) > 0);
     return all;

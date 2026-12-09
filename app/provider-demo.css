@@ -33,8 +33,8 @@
 [data-active-role="PROVIDER"] main, [data-active-role="PARTICIPANT"] main, [data-active-role="SUPPORT_WORKER"] main, [data-active-role="PLAN_MANAGER"] main { background: var(--pd-bg); }
 /* Participant / Support Worker / Plan Manager pages built on the older page shell: give them the workspace canvas. */
 [data-active-role="PARTICIPANT"] main > .container-page, [data-active-role="SUPPORT_WORKER"] main > .container-page, [data-active-role="PLAN_MANAGER"] main > .container-page { max-width: 1440px; }
-.ws-page { padding: 0 32px 48px; max-width: 1440px; margin: 0 auto; }
-@media (max-width: 640px) { .ws-page { padding: 0 16px 32px; } }
+.ws-page { padding-left: 32px; padding-right: 32px; padding-bottom: 48px; max-width: 1440px; margin: 0 auto; }
+@media (max-width: 640px) { .ws-page { padding-left: 16px; padding-right: 16px; padding-bottom: 32px; } }
 
 /* ── Page shell ─────────────────────────────────────────────── */
 .pd-workspace { padding: 24px 32px 48px; }

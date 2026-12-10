@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Portal } from "@/components/ui/portal";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
+import { CounterOfferControls } from "@/components/jobs/CounterOffer";
 import { offerStageOf, type JobSummary, type StaffingSummary } from "@/lib/api/dashboard";
 import { RespondBy } from "@/components/booking/RespondBy";
 import { UndoBar } from "@/components/booking/UndoBar";
@@ -430,7 +431,8 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               return (
                 <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-4">
                   <Avatar name={a.applicant.name} />
-                  <div className="min-w-0 flex-1"><p className="m-0 text-base font-semibold text-slate-900">{a.applicant.name}</p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"} · Documents: {documentsOf(a)}</p></div>
+                  <div className="min-w-0 flex-1"><p className="m-0 text-base font-semibold text-slate-900">{a.applicant.name} <Link href={`/profile/${a.applicant.id}`} className="ml-1 text-sm font-semibold text-[#c91355] hover:underline">View profile</Link></p><p className="m-0 text-sm text-slate-500">{rateOf(a) ? `${rateOf(a)} / hr` : "Rate to be agreed"} · Documents: {documentsOf(a)}</p>
+                    <CounterOfferControls jobId={job.id} app={a} jobOpen={job.status === "OPEN"} onDone={(m) => { setNotice(m); void load(); }} /></div>
                   <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${stageCls[st]}`}>{stageLabel[st]}</span>
                   {st === "PENDING" && typeof (a.applicationData as Record<string, unknown> | null)?.offerSentAt === "string" && (
                     <RespondBy deadline={offerDeadline((a.applicationData as Record<string, string>).offerSentAt, job.scheduledStartAt)} />

@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { presignUpload, putFileToR2 } from "@/lib/api/profile";
+import { AllDetails } from "@/components/profile/AllDetails";
 
 const STEPS = ["Essentials", "Introduction", "Services & tasks", "Experience", "Work & business", "Transport", "Rates", "Boundaries", "Visibility"];
 type WP = Record<string, unknown>;
@@ -40,6 +41,7 @@ export function WorkerProfileSteps() {
   const [services, setServices] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(0);
 
   useEffect(() => {
     api.get<{ user: { name: string; workerProfile?: WP | null } }>("/users/me").then(({ user }) => {
@@ -79,7 +81,7 @@ export function WorkerProfileSteps() {
       const presign = await presignUpload("avatars", file.name, file.type);
       await putFileToR2(presign.uploadUrl, file);
       await api.patch("/users/me", { avatarUrl: presign.publicUrl });
-      setMsg({ ok: true, text: "Profile photo saved." });
+      setMsg({ ok: true, text: "Profile photo saved." }); setSaved((n) => n + 1);
     } catch { setMsg({ ok: false, text: "Photo upload failed. Please try again." }); }
     finally { setBusy(false); }
   }
@@ -95,7 +97,7 @@ export function WorkerProfileSteps() {
         body.workPreferences = { ...obj(me.user.workerProfile?.workPreferences), ...(body.workPreferences as WP) };
       }
       await api.patch("/users/me/profile/worker", body);
-      setMsg({ ok: true, text: "Profile saved." });
+      setMsg({ ok: true, text: "Profile saved." }); setSaved((n) => n + 1);
       if (step < STEPS.length - 1) setStep(step + 1);
     } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not save" }); }
     finally { setBusy(false); }
@@ -134,6 +136,7 @@ export function WorkerProfileSteps() {
             <div className="pd-buttons mt-4"><button className="pd-btn pd-btn-primary" disabled={busy}>{busy ? "Saving…" : step < STEPS.length - 1 ? "Save & continue" : "Save preferences"}</button><Link href="/dashboard/worker" className="pd-btn">Complete later</Link></div>
           </form>
         </section>
+        <div className="mt-6"><AllDetails role="SUPPORT_WORKER" refreshKey={saved} /></div>
       </div>
     </>
   );

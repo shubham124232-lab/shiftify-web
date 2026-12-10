@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Portal } from "@/components/ui/portal";
+import { ProfilePrivacyPanel } from "@/components/profile/ProfilePrivacyPanel";
 
 type Msg = { ok: boolean; text: string } | null;
 const note = (m: Msg) => m && <p className={`mb-4 rounded-md border px-4 py-3 text-sm ${m.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>{m.text}</p>;
@@ -57,6 +58,7 @@ export function WorkerSettingsPage() {
             </form>
           )}
         </section>
+        <div className="mt-5"><ProfilePrivacyPanel /></div>
       </div>
     </>
   );
@@ -77,6 +79,7 @@ export function WorkerAccountHub() {
             <div className="pd-buttons p-5">{links.map(([label, href]) => <Link key={href} href={href} className="pd-btn">{label}</Link>)}</div>
           </section>
         ))}
+        <ProfilePrivacyPanel />
       </div>
     </>
   );

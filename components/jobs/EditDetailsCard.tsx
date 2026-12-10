@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { isScheduleTbc } from "@/lib/schedule";
+import { AU_STATES } from "@/lib/constants/states";
 
 export interface EditableJob {
   id: string;
@@ -23,7 +24,7 @@ export interface EditableJob {
   budgetPerHour?: number | string | null;
 }
 
-const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
+const STATES = AU_STATES;
 const field = "h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm";
 
 const toLocalInput = (iso: string) => {

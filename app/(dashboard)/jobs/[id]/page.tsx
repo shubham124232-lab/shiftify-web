@@ -41,6 +41,7 @@ import { WorkerRequestDetail } from "@/components/worker/WorkerRequestDetail";
 import { CoordinatorRequestDetail } from "@/components/coordinator/CoordinatorRequestDetail";
 import { COORDINATOR_EXTRAS } from "@/lib/feature-flags";
 import { shiftText } from "@/lib/schedule";
+import { CounterDeclinedChoice, CounterOfferControls, offerRateFor } from "@/components/jobs/CounterOffer";
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
@@ -1507,6 +1508,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
+        {isWorker && ownApp && <CounterDeclinedChoice jobId={job.id} app={ownApp} postedRate={job.budgetPerHour} onDone={() => void loadJob()} />}
         {isWorker && ownApp && (
           <div style={{
             background: ownApp.status === "WITHDRAWN" ? "var(--td-grey-tint)" : ownApp.status === "DECLINED" ? "var(--td-pink-soft)" : "var(--td-grey-tint)",
@@ -2167,6 +2169,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                       {(app.introduction || app.note) && (
                         <div style={{ fontSize: 12, color: "var(--td-ink-700)", marginTop: 4, fontStyle: "italic" }}>“{app.introduction || app.note}”</div>
                       )}
+                      <CounterOfferControls jobId={job.id} app={app} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={() => void loadJob()} />
                       <ApplicantOwnerTools jobId={job.id} app={app} jobCategory={job.category} jobSuburb={job.suburb}
                         canAct={job.status === "OPEN" && canDecline && ["INTERESTED", "SHORTLISTED"].includes(app.status)}
                         declineReason={declineReasons[app.id] ?? ""} onDeclineReason={(v) => setDeclineReasons((p) => ({ ...p, [app.id]: v }))}
@@ -2508,7 +2511,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           postedRate={job.budgetPerHour ?? null}
           proposedStartAt={offerFor.applicationData?.proposedStartAt ?? null}
           proposedEndAt={offerFor.applicationData?.proposedEndAt ?? null}
-          proposedRate={offerFor.proposedRate ?? null}
+          proposedRate={offerRateFor(offerFor)}
           busy={acting}
           onClose={() => setOfferFor(null)}
           onConfirm={(terms) => { const target = offerFor; setOfferFor(null); if (target) void appAction(target.id, "select", terms); }}

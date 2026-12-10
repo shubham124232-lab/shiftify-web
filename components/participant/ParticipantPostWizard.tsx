@@ -14,6 +14,8 @@ import { QuickSchedule } from "@/components/shared/QuickSchedule";
 import { TermHelp } from "@/components/shared/TermHelp";
 import { shiftText } from "@/lib/schedule";
 import { PARTICIPANT_EXTRAS } from "@/lib/feature-flags";
+import { AU_STATES } from "@/lib/constants/states";
+import { JOB_TIMINGS, defaultStartFor, startFitsTiming, timingForStart, timingLabel, timingStartBounds, toLocalInput, type JobTiming } from "@/lib/job-timing";
 
 const SERVICES: [string, string][] = [
   ["COMMUNITY_ACCESS", "Community Access"], ["PERSONAL_CARE", "Personal Care"], ["DOMESTIC_ASSISTANCE", "Daily Living"],
@@ -24,7 +26,7 @@ const FUNDING: [string, string][] = [
   ["SELF_MANAGED", "Self-managed"], ["PLAN_MANAGED", "Plan-managed"], ["NDIA_MANAGED", "NDIA-managed"], ["PRIVATE", "Private"], ["DISCUSS", "Unknown"],
 ];
 const REQUIREMENTS = ["First Aid", "Transport", "Manual Handling", "CPR", "Overnight Support"];
-const STATES = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
+const STATES = AU_STATES;
 const STEPS = ["What", "When", "Where", "Review"];
 
 interface Draft {
@@ -123,6 +125,17 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
   }, []);
 
   const tier = useMemo(() => (d.start ? urgencyFor(d.start) : null), [d.start]);
+  // Job category is chosen first; the start must fall inside its window.
+  const [timing, setTiming] = useState<JobTiming | "">("");
+  // A loaded draft already has a start: show its category.
+  useEffect(() => { if (!timing && d.start && new Date(d.start) > new Date()) setTiming(timingForStart(d.start)); }, [d.start]); // eslint-disable-line react-hooks/exhaustive-deps
+  function pickTiming(t: JobTiming | "") {
+    setTiming(t);
+    if (!t || (d.start && startFitsTiming(d.start, t))) return;
+    const st = defaultStartFor(t);
+    const len = d.start && d.end ? new Date(d.end).getTime() - new Date(d.start).getTime() : 2 * 3_600_000;
+    up({ start: toLocalInput(st), end: toLocalInput(new Date(st.getTime() + (len > 0 ? len : 2 * 3_600_000))), latestArrival: "" });
+  }
 
   function stepError(i: number): string | null {
     if (i === 0) {
@@ -130,8 +143,10 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
       if (!(Number(d.rate) > 0)) return "Enter a proposed hourly rate.";
     }
     if (i === 1) {
+      if (!timing) return "Choose the job category.";
       if (!d.start || !d.end) return "Choose a preferred start and a finish.";
       if (new Date(d.start) <= new Date() || new Date(d.end) <= new Date(d.start)) return "Choose a future start and a finish after the start.";
+      if (!startFitsTiming(d.start, timing)) return `${timingLabel(timing).label} requests must start ${timingLabel(timing).range}. Change the start or the job category.`;
       if (d.latestArrival && new Date(d.latestArrival) < new Date(d.start)) return "Latest acceptable arrival can't be before the preferred start.";
     }
     if (i === 2) {
@@ -243,9 +258,15 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
 
           {step === 1 && (
             <>
-              {PARTICIPANT_EXTRAS.quickScheduleInWizard && <QuickSchedule start={d.start} end={d.end} onPick={(v) => up({ ...v, latestArrival: "" })} />}
+              <label className={field} style={{ maxWidth: 360 }}>Job category *
+                <select value={timing} onChange={(e) => pickTiming(e.target.value as JobTiming | "")}>
+                  <option value="">Select…</option>
+                  {JOB_TIMINGS.map((t) => <option key={t.key} value={t.key}>{t.label} (starts {t.range})</option>)}
+                </select>
+              </label>
+              {PARTICIPANT_EXTRAS.quickScheduleInWizard && <QuickSchedule start={d.start} end={d.end} onPick={(v) => { up({ ...v, latestArrival: "" }); if (v.start) setTiming(timingForStart(v.start)); }} />}
               <div className="grid gap-x-4 sm:grid-cols-3">
-                <label className={field}>Preferred start *<input type="datetime-local" value={d.start} onChange={(e) => up({ start: e.target.value })} /></label>
+                <label className={field}>Preferred start *<input type="datetime-local" value={d.start} {...(timing ? timingStartBounds(timing) : {})} onChange={(e) => up({ start: e.target.value })} /></label>
                 <label className={field}>Finish *<input type="datetime-local" value={d.end} onChange={(e) => up({ end: e.target.value })} /></label>
                 <label className={field}>Schedule pattern *
                   <select value={d.recurrence} onChange={(e) => up({ recurrence: e.target.value as Draft["recurrence"] })}><option value="ONE_OFF">One-off</option><option value="WEEKLY">Weekly</option></select>
@@ -256,7 +277,7 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
                 <label className={`${field} mt-2`}>Latest acceptable arrival<input type="datetime-local" value={d.latestArrival} onChange={(e) => up({ latestArrival: e.target.value })} /></label>
               </details>
               {tier && <p className="m-0 mb-2 flex items-center gap-2 text-sm text-[#17181d]">Timing: <TierBadge urgency={tier} /></p>}
-              <p className="m-0 text-sm text-[#69707e]">Timing follows the next start. Weekly support starts from the first occurrence.</p>
+              <p className="m-0 text-sm text-[#69707e]">Choose the job category first; the start is limited to its window. Weekly support starts from the first occurrence.</p>
             </>
           )}
 

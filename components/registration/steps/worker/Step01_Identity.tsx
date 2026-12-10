@@ -4,6 +4,7 @@ import { useState }       from 'react';
 import { FileUploadField } from '../../fields/FileUploadField';
 import { useAuthStore }    from '@/lib/store/auth.store';
 import { updateAvatarUrl } from '@/lib/api/profile';
+import { AU_STATES } from "@/lib/constants/states";
 
 const inputStyle: React.CSSProperties = { width: '100%', height: 42, padding: '0 12px', borderRadius: 'var(--btn-radius)', border: '1.5px solid var(--clr-border)', fontSize: 14, outline: 'none', background: 'var(--td-white)', boxSizing: 'border-box' };
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--clr-text)', marginBottom: 5 };
@@ -55,7 +56,7 @@ export function WorkerStep01_Identity() {
           <div>
             <select id="state" {...register('state')} style={{ ...inputStyle, cursor: 'pointer' }}>
               <option value="">State</option>
-              {['NSW','VIC','QLD','WA','SA','TAS','ACT','NT'].map(s => <option key={s} value={s}>{s}</option>)}
+              {AU_STATES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
             {errors.state && <p style={{ fontSize: 12, color: 'var(--td-pink)', marginTop: 3 }}>{errors.state.message as string}</p>}
           </div>

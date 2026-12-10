@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { AU_STATES } from "@/lib/constants/states";
 
 interface PlatinumCampaign {
   id: string;
@@ -101,7 +102,7 @@ export function PlatinumTilePanel({ onPurchased }: { onPurchased?: () => void } 
                 <label className="block text-xs font-semibold text-slate-700 mb-1">State or territory</label>
                 <select className="h-9 px-2 border border-slate-200 rounded-lg text-sm" value={marketState} onChange={e => setMarketState(e.target.value)}>
                   <option value="">Select…</option>
-                  {["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"].map(st => <option key={st} value={st}>{st}</option>)}
+                  {AU_STATES.map(st => <option key={st} value={st}>{st}</option>)}
                 </select>
               </div>
             )}

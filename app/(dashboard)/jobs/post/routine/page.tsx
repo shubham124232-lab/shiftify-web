@@ -29,8 +29,9 @@ import {
 import { postFailureMessage } from "@/lib/guestDraftResume";
 import { someoneElsePhoneError } from "@/components/jobs/post/shared";
 import { saveGuestDraft, loadGuestDraft, loadResumableDraft, clearGuestDraft, getPostAttemptId, loadGuestRole, type GuestPostingRole } from "@/lib/store/guestJobDraft";
+import { AU_STATES } from "@/lib/constants/states";
 
-const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
+const STATES = AU_STATES;
 
 type StepKey = "pattern" | "person" | "purpose" | "service" | "tasks" | "schedule" | "location" | "worker" | "prefs" | "safety" | "fundingType" | "rate" | "responses" | "review";
 const PARTICIPANT_KEYS: StepKey[] = ["pattern", "person", "service", "tasks", "schedule", "location", "worker", "prefs", "safety", "fundingType", "rate", "responses", "review"];

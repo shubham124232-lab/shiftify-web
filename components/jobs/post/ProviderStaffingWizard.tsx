@@ -30,8 +30,9 @@ import {
   TIER_META, EMPTY_CATALOGUE, EMPTY_REQUIREMENTS, EMPTY_SAFETY, EMPTY_FUNDING, EMPTY_PROVIDER_CONTEXT,
   type PostingTier, type CatalogueSelection, type WorkerRequirements, type SafetyChecklist, type FundingChoice, type ProviderContext,
 } from "@/lib/types/posting";
+import { AU_STATES } from "@/lib/constants/states";
 
-const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
+const STATES = AU_STATES;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type SectionKey = "what" | "when" | "where" | "review";

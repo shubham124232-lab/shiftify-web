@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Notice, PmModal, type PmCaseRow } from "@/components/pm/pm-shared";
+import { AllDetails } from "@/components/profile/AllDetails";
 
 interface PmProfile { businessName?: string | null; businessEmail?: string | null; businessSuburb?: string | null; businessPostcode?: string | null; languages?: string | null; publicIntroduction?: string | null; acceptingClients?: boolean }
 
@@ -18,6 +19,7 @@ export function PmOrganisationProfile() {
   const [dialog, setDialog] = useState<null | "preview" | PmCaseRow>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(0);
 
   useEffect(() => {
     api.get<{ profile: PmProfile | null }>("/users/me/profile/plan-manager").then((r) => {
@@ -36,7 +38,7 @@ export function PmOrganisationProfile() {
       await api.patch("/users/me/profile/plan-manager", { businessName: f.organisation.trim(), businessEmail: f.email.trim(), businessSuburb: f.suburb.trim(), businessPostcode: f.postcode.trim(),
         languages: f.languages.trim(), publicIntroduction: f.intro.trim(), acceptingClients: f.newParticipants });
       if (f.name.trim() !== user?.name) { await api.patch("/users/me", { name: f.name.trim() }); updateProfile({ name: f.name.trim() }); }
-      setMsg({ ok: true, text: "Profile saved." });
+      setMsg({ ok: true, text: "Profile saved." }); setSaved((n) => n + 1);
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not save the profile" }); }
     finally { setBusy(false); }
   }
@@ -70,6 +72,7 @@ export function PmOrganisationProfile() {
             ))}
           </div>
         </section>
+        <AllDetails role="PLAN_MANAGER" refreshKey={saved} />
       </div>
       {dialog === "preview" && (
         <PmModal title="Public Plan Manager profile" onClose={() => setDialog(null)} footer={null}>

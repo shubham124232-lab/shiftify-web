@@ -19,8 +19,9 @@ import { CallPermissionDialog } from "@/components/shared/CallPermissionDialog";
 import { undoable } from "@/lib/undoable";
 import { timeLeftLabel } from "@/components/booking/offer-window";
 import { HandoffActions } from "@/components/pm/HandoffActions";
+import { CounterDeclinedChoice } from "@/components/jobs/CounterOffer";
 
-interface App { id: string; applicantUserId: string; status: string; applicationData?: unknown }
+interface App { id: string; applicantUserId: string; status: string; applicationData?: unknown; proposedRate?: number | string | null }
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
   scheduledStartAt: string; scheduledEndAt: string | null; totalHours?: number | string | null; isRecurring?: boolean; budgetPerHour?: number | string | null;
@@ -212,6 +213,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
       <WorkerAccessStrip />
       <div className="pd-page-head"><div><h1>{showConnection ? "Your connection" : label(job.category)}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">{showConnection ? `${label(job.category)} · ${job.suburb}` : selected ? when(job.scheduledStartAt) : `${job.suburb} · Posted by ${job.postedByRoleLabel ?? "a poster"}`}</p></div>{back}</div>
       {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
+      {app && job.status === "OPEN" && <CounterDeclinedChoice jobId={id} app={app} postedRate={job.budgetPerHour} onDone={(m) => { setToast(m); void load(); }} />}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {/* A Plan Manager handoff waits for the professional's answer here; renders nothing otherwise. */}
       <div className="mb-5 empty:hidden"><HandoffActions jobId={id} onAnswered={() => void load()} /></div>

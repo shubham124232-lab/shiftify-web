@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { cn } from "@/lib/utils";
+import { AU_STATES } from "@/lib/constants/states";
 
 export interface EligibleShift { id: string; title: string; urgency: string; suburb: string; scheduledStartAt: string; featuredUntil: string | null }
 
@@ -152,7 +153,7 @@ export function PlatinumSponsorshipFlow({ businessName, onClose, onDone }: { bus
                 <option value="METRO">Metro</option><option value="STATE">State</option><option value="NATIONAL">National</option></select></div>
             <div><label className={lab}>Campaign centre / state *</label>
               {d.coverage === "METRO" && <input className={inp} value={d.centre} onChange={(e) => up({ centre: e.target.value })} placeholder="e.g. Parramatta NSW" />}
-              {d.coverage === "STATE" && <select className={inp} value={d.state} onChange={(e) => up({ state: e.target.value })}><option value="">Select…</option>{["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"].map((s) => <option key={s}>{s}</option>)}</select>}
+              {d.coverage === "STATE" && <select className={inp} value={d.state} onChange={(e) => up({ state: e.target.value })}><option value="">Select…</option>{AU_STATES.map((s) => <option key={s}>{s}</option>)}</select>}
               {d.coverage === "NATIONAL" && <input className={cn(inp, "bg-slate-50")} value="All supported markets" disabled />}
               {d.coverage === "METRO" && <p className="m-0 mt-1 text-xs text-slate-500">Metro is one 30 km radius around a nominated centre.</p>}</div>
             <div><label className={lab}>Relevant service category *</label>

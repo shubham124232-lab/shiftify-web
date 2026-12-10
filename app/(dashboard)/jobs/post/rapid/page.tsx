@@ -25,8 +25,9 @@ import {
 import { postFailureMessage } from "@/lib/guestDraftResume";
 import { someoneElsePhoneError } from "@/components/jobs/post/shared";
 import { saveGuestDraft, loadGuestDraft, loadResumableDraft, clearGuestDraft, getPostAttemptId, loadGuestRole, type GuestPostingRole } from "@/lib/store/guestJobDraft";
+import { AU_STATES } from "@/lib/constants/states";
 
-const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
+const STATES = AU_STATES;
 
 // Coordinators select the participant and confirm authority before anything else (SC-P00/P01).
 type StepKey = "timing" | "person" | "service" | "tasks" | "location" | "duration" | "requirements" | "safety" | "funding" | "review";

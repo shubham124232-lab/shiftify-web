@@ -11,8 +11,10 @@ import { upsertProfile } from "@/lib/api/profile";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { FileUploadField } from "@/components/registration/fields/FileUploadField";
+import { TagInput } from "@/components/registration/fields/TagInput";
 import { cn } from "@/lib/utils";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
+import { AllDetails } from "@/components/profile/AllDetails";
 
 interface Profile {
   businessName?: string | null; legalEntityName?: string | null; abn?: string | null; logoUrl?: string | null;
@@ -23,7 +25,7 @@ interface Profile {
   accessibilityCapabilities?: string[] | null; serviceMode?: string | null; socialLinks?: { facebook?: string; instagram?: string; linkedin?: string } | null;
   termsAccepted?: boolean | null; privacyPolicyAccepted?: boolean | null; platformRulesAccepted?: boolean | null;
 }
-interface Me { user: { status: string; emailVerified?: boolean; providerProfile?: Profile | null }; phoneVerified?: boolean; marketplace: { missing: string[] } | null }
+interface Me { user: { status: string; emailVerified?: boolean; defaultSuburb?: string | null; defaultState?: string | null; providerProfile?: Profile | null }; phoneVerified?: boolean; marketplace: { missing: string[] } | null }
 interface Doc { docType: string; status: string; expiryDate: string | null }
 
 const SERVICES = ["Personal Care", "Community Access", "Daily Living", "Overnight Support", "Complex Care", "Behaviour Support", "Transport", "Respite", "Psychosocial Support"];
@@ -86,6 +88,9 @@ export function OrganisationProfile() {
   const statusLabel = me.user.status === "SUSPENDED" ? "Restricted / Suspended"
     : verified ? (registered ? "NDIS Registration Verified" : "Business Verified") : onlyPlanLeft ? "Pending" : "Draft";
   const badge = registered && verified ? "NDIS Registration Verified" : verified ? "Business Verified" : null;
+  // Coverage shows the service areas; without them, the base suburb from the account so the location is never blank.
+  const base = [me.user.defaultSuburb, me.user.defaultState].filter(Boolean).join(", ");
+  const coverage = (p.serviceAreas ?? []).join(" · ") || (base ? `Based in ${base}` : "Not set");
 
   return (
     <div className="pd-workspace">
@@ -119,7 +124,7 @@ export function OrganisationProfile() {
             <h3>Services</h3>
             <div className="pd-tags">{(p.coreServices ?? []).length ? p.coreServices!.map((s) => <span key={s} className="pd-badge pd-badge-pink">{svcLabel(s)}</span>) : <p>None selected</p>}</div>
           </div>
-          <div className="pd-detail-block"><h3>Coverage</h3><p>{(p.serviceAreas ?? []).join(" · ") || "Not set"}</p></div>
+          <div className="pd-detail-block"><h3>Coverage</h3><p>{coverage}</p></div>
           <div className="pd-detail-block"><h3>Languages and communication</h3><p>{(p.languages ?? []).join(", ") || "Not set"}</p></div>
           <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>Funding accepted</h3>
           <p className="pd-card-body" style={{ margin: "0 0 24px" }}>{(p.fundingAccepted ?? []).join(", ") || "Not set"}</p>
@@ -128,7 +133,7 @@ export function OrganisationProfile() {
 
         <section className="pd-panel pd-panel-pad">
           <h2>Private organisation details</h2>
-          {[["Legal name", p.legalEntityName || "Not set"], ["ABN", p.abn || "Not set"], ["Business contact", p.primaryContactEmail || "Not set"]].map(([k, v]) => (
+          {[["Legal name", p.legalEntityName || "Not set"], ["ABN", p.abn || "Not set"], ["Business contact", p.primaryContactEmail || "Not set"], ["Business address", p.businessAddress || "Not set"]].map(([k, v]) => (
             <div key={k} className="pd-review-row"><span>{k}</span><strong style={k === "Legal name" ? undefined : { fontWeight: 400 }}>{v}</strong></div>
           ))}
           <div className="pd-review-row"><span>Verification</span><span className={`pd-badge ${/Verified/.test(statusLabel) ? "pd-badge-green" : "pd-badge-orange"}`} style={{ justifySelf: "start" }}>{statusLabel}</span></div>
@@ -141,6 +146,7 @@ export function OrganisationProfile() {
           </div>
         </section>
       </div>
+      <div className="mt-6"><AllDetails role="PROVIDER" user={me.user} /></div>
       </div>
 
       {dialog === "edit" && <EditProfile p={p} onClose={() => setDialog(null)} onSaved={async (msg) => { setDialog(null); setNotice(msg); await load(); }} />}
@@ -151,12 +157,23 @@ export function OrganisationProfile() {
 }
 
 // ── 3-step editor ────────────────────────────────────────────────────────────────────────────────
+// Defined at module level, not inside EditProfile: a component declared inside another component's body is a new
+// type on every render, so React rebuilds these checkboxes and keyboard focus is lost after each tick.
+function Chips({ options, value, onToggle }: { options: string[]; value: string[]; onToggle: (o: string) => void }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+      {options.map((o) => <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={value.includes(o)} onChange={() => onToggle(o)} />{o}</label>)}
+    </div>
+  );
+}
+
 function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void; onSaved: (msg: string) => void }) {
   const [step, setStep] = useState(0);
   const [d, setD] = useState({
     businessName: p.businessName ?? "", legalEntityName: p.legalEntityName ?? "", abn: p.abn ?? "", logoUrl: p.logoUrl ?? "",
     businessDescription: p.businessDescription ?? "", primaryContactEmail: p.primaryContactEmail ?? "", primaryContactPhone: p.primaryContactPhone ?? "",
     coreServices: (p.coreServices ?? []).map(svcLabel), languages: p.languages ?? [], fundingAccepted: p.fundingAccepted ?? [],
+    serviceAreas: p.serviceAreas ?? [], businessAddress: p.businessAddress ?? "",
     continuityModel: p.continuityModel || CONTINUITY[0], websiteUrl: p.websiteUrl ?? "",
     intakeProcess: p.intakeProcess || INTAKE[0], directEnquiryAudience: p.directEnquiryAudience || ENQUIRERS[0], displayPublicPhone: !!p.displayPublicPhone,
   });
@@ -175,6 +192,7 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
       businessDescription: d.businessDescription.trim() || undefined, primaryContactEmail: d.primaryContactEmail.trim() || undefined,
       primaryContactPhone: d.primaryContactPhone.trim() || undefined, logoUrl: d.logoUrl || undefined,
       coreServices: d.coreServices, languages: d.languages, fundingAccepted: d.fundingAccepted,
+      serviceAreas: d.serviceAreas, businessAddress: d.businessAddress.trim() || undefined,
       continuityModel: d.continuityModel, websiteUrl: d.websiteUrl.trim(), intakeProcess: d.intakeProcess, directEnquiryAudience: d.directEnquiryAudience, displayPublicPhone: d.displayPublicPhone,
     };
     try { await upsertProfile("PROVIDER", body); onSaved(final ? "Organisation profile saved." : "Draft saved."); }
@@ -183,11 +201,6 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 
   const titles = ["Organisation identity", "Services and coverage", "Enquiries and public preview"];
   const subtitle = ["Public marketing fields are separate from private verification.", "Capability claims require current evidence and scope.", "Only permitted marketing fields appear publicly."];
-  const Chips = ({ k, options }: { k: "coreServices" | "languages" | "fundingAccepted"; options: string[] }) => (
-    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-      {options.map((o) => <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={d[k].includes(o)} onChange={() => toggle(k, o)} />{o}</label>)}
-    </div>
-  );
 
   return (
     <ModalShell title="Organisation profile" onClose={onClose}>
@@ -202,6 +215,7 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
             <div><label className={lab}>Public trading name *</label><input className={inp} value={d.businessName} onChange={(e) => up({ businessName: e.target.value })} /></div>
             <div><label className={lab}>Private legal name *</label><input className={inp} value={d.legalEntityName} onChange={(e) => up({ legalEntityName: e.target.value })} /></div>
             <div><label className={lab}>Private ABN *</label><input className={inp} value={d.abn} onChange={(e) => up({ abn: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={lab}>Private business address</label><input className={inp} value={d.businessAddress} onChange={(e) => up({ businessAddress: e.target.value })} placeholder="Street, suburb, state, postcode" maxLength={300} /></div>
             <div className="sm:col-span-2">
               <FileUploadField label="Logo (rectangular or square)" accept=".jpg,.jpeg,.png,.heic,.webp" maxSizeMb={5} uploadOptions={{ category: "avatars" }} currentValue={d.logoUrl || null} optional onUploaded={(url) => up({ logoUrl: url })} />
             </div>
@@ -213,9 +227,10 @@ function EditProfile({ p, onClose, onSaved }: { p: Profile; onClose: () => void;
 
         {step === 1 && (
           <div className="space-y-4">
-            <div><label className={lab}>Service categories *</label><Chips k="coreServices" options={SERVICES} /></div>
-            <div><label className={lab}>Languages / communication</label><Chips k="languages" options={LANGUAGES} /></div>
-            <div><label className={lab}>Funding accepted *</label><Chips k="fundingAccepted" options={FUNDING} /></div>
+            <div><label className={lab}>Service categories *</label><Chips options={SERVICES} value={d.coreServices} onToggle={(o) => toggle("coreServices", o)} /></div>
+            <div><label className={lab}>Languages / communication</label><Chips options={LANGUAGES} value={d.languages} onToggle={(o) => toggle("languages", o)} /></div>
+            <div><label className={lab}>Funding accepted *</label><Chips options={FUNDING} value={d.fundingAccepted} onToggle={(o) => toggle("fundingAccepted", o)} /></div>
+            <TagInput label="Service areas" value={d.serviceAreas} onChange={(v) => up({ serviceAreas: v })} placeholder="Type suburb, postcode or state and press Enter" />
             <div><label className={lab}>Website</label><input className={inp} value={d.websiteUrl} onChange={(e) => up({ websiteUrl: e.target.value })} placeholder="https://" /></div>
             <details>
               <summary className="cursor-pointer text-sm font-semibold text-brand-600">Add more details</summary>

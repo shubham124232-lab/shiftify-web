@@ -28,6 +28,8 @@ interface ProfileFields {
 }
 interface ProfileResponse {
   kind: "PROVIDER" | "SUPPORT_WORKER";
+  /** The person shares only basic details (name and initial, role, suburb, rating). */
+  limited?: boolean;
   user: { id: string; name: string; avatarUrl: string | null; phoneVerified: boolean };
   profile: ProfileFields | null;
   listings: Listing[];
@@ -108,6 +110,13 @@ export default function PublicProfilePage() {
         </CardContent>
       </Card>
 
+      {data.limited && (
+        <Card><CardContent className="py-5 text-sm text-slate-600">
+          <p className="m-0"><strong className="text-slate-900">{isProvider ? "Provider" : "Support Worker"}</strong></p>
+          <p className="m-0 mt-1">This person has chosen to share only basic details on their profile. Use the request&apos;s messages to ask anything else.</p>
+        </CardContent></Card>
+      )}
+      {!data.limited && <>
       {sent && <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{sent}</div>}
       {error && <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
@@ -173,6 +182,7 @@ export default function PublicProfilePage() {
           </CardContent>
         </Card>
       )}
+      </>}
     </div>
   );
 }

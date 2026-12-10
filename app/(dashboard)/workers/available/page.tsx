@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UpgradePrompt } from "@/components/dashboard/upgrade-prompt";
 import { ProviderWorkerBoard } from "@/components/provider/ProviderWorkerBoard";
+import { AU_STATES } from "@/lib/constants/states";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -310,7 +311,7 @@ function BrowseWorkersPage() {
               </div>
               <div className="w-40">
                 <label className={lbl}>State</label>
-                <input className={inp} placeholder="e.g. NSW" value={filters.state} onChange={e => setFilters(f => ({ ...f, state: e.target.value }))} />
+                <select className={inp} value={filters.state} onChange={e => setFilters(f => ({ ...f, state: e.target.value }))}><option value="">Any state</option>{AU_STATES.map(s => <option key={s} value={s}>{s}</option>)}</select>
               </div>
               <label className="flex items-center gap-2 text-sm text-slate-700 h-10">
                 <input type="checkbox" checked={filters.availableNow} onChange={e => setFilters(f => ({ ...f, availableNow: e.target.checked }))} />

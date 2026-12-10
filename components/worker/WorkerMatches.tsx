@@ -64,7 +64,7 @@ export function WorkerMatches() {
         ))}</div>
         <form className="pd-panel pd-panel-pad flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setApplied({ search, service, sort }); }}>
           <input className="h-10 min-w-[200px] flex-1 rounded-lg border border-[#e4e6ed] px-3 text-sm" placeholder="Suburb or service" aria-label="Search suburb or service" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <select className="h-10 rounded-lg border border-[#e4e6ed] px-3 text-sm" aria-label="Filter service" value={service} onChange={(e) => setService(e.target.value)}><option value="">All services</option>{JOB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
+          <select className="h-10 max-w-full rounded-lg border border-[#e4e6ed] px-3 text-sm" aria-label="Filter service" value={service} onChange={(e) => setService(e.target.value)}><option value="">All services</option>{JOB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
           <select className="h-10 rounded-lg border border-[#e4e6ed] px-3 text-sm" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>{["Soonest", "Highest rate"].map((s) => <option key={s}>{s}</option>)}</select>
           <div className="pd-buttons"><button className="pd-btn pd-btn-primary">Apply filters</button><button type="button" className="pd-btn" onClick={() => { setSearch(""); setService(""); setSort("Soonest"); setTier(""); setChip("Best matches"); setApplied({ search: "", service: "", sort: "Soonest" }); }}>Clear</button></div>
         </form>

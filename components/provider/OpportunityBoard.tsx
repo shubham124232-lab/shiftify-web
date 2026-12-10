@@ -16,6 +16,7 @@ import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_TIERS, TimingCards } from "@/components/provider/timing";
 import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
 import { shiftText } from "@/lib/schedule";
+import { AU_STATES } from "@/lib/constants/states";
 
 // Provider opportunity lists (Browse / Matched / Saved Requests). One card layout and one set of popups, three data sources.
 export type BoardMode = "browse" | "matched" | "saved";
@@ -172,7 +173,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
             <option value="">Any funding</option>{Object.entries(FUNDING).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
           <select className={field} value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Region">
-            <option value="">All regions</option>{["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"].map((st) => <option key={st} value={st}>{st}</option>)}
+            <option value="">All regions</option>{AU_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
           </select>
           <select className={field} value={schedule} onChange={(e) => setSchedule(e.target.value)} aria-label="One-off or recurring">
             <option value="">One-off or recurring</option><option value="ONE_OFF">One-off</option><option value="RECURRING">Recurring</option>

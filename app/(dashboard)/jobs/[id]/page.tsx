@@ -33,6 +33,7 @@ import { AcceptOfferPanel, type OfferTerms } from "@/components/booking/AcceptOf
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
 import { MakeOfferDialog, type OfferTermsValues } from "@/components/jobs/MakeOfferDialog";
 import { RespondBy } from "@/components/booking/RespondBy";
+import { offerDeadline } from "@/components/booking/offer-window";
 import { UndoBar } from "@/components/booking/UndoBar";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 import { JobActivity } from "@/components/jobs/JobActivity";
@@ -50,6 +51,7 @@ interface Applicant {
   ownerNote?: string | null; decisionReason?: string | null;
   rateResponse?: string | null; proposedRate?: number | string | null; availabilityType?: string | null;
   applicationData?: {
+    offerSentAt?: string; offerAcceptedAt?: string;
     providerResponse?: boolean; deliveryOption?: string;
     proposedStartAt?: string; proposedEndAt?: string; responseType?: string; availability?: "FULL" | "PARTIAL";
     serviceCapability?: { services?: string; coverage?: string; complexSupports?: string; continuity?: string };
@@ -2088,7 +2090,10 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                               </div>
                             </td>
                             <td className="py-2.5 pr-3 text-xs whitespace-nowrap">{new Date(app.createdAt).toLocaleDateString("en-AU")}</td>
-                            <td className="py-2.5 pr-3 font-semibold whitespace-nowrap" style={{ color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>{app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}</td>
+                            <td className="py-2.5 pr-3 font-semibold whitespace-nowrap" style={{ color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>{app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}
+                              {app.status === "SELECTED" && !job.workerConfirmedAt && app.applicationData?.offerSentAt && !app.applicationData?.offerAcceptedAt && (
+                                <RespondBy deadline={offerDeadline(app.applicationData.offerSentAt, job.scheduledStartAt)} />
+                              )}</td>
                             {job.status === "OPEN" && (
                               <td className="py-2.5 pr-3">
                                 {["INTERESTED", "SHORTLISTED"].includes(app.status) ? (
@@ -2194,6 +2199,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                     <span style={{ fontSize: 12, fontWeight: 600, color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>
                       {app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}
                     </span>
+                    {app.status === "SELECTED" && !job.workerConfirmedAt && app.applicationData?.offerSentAt && !app.applicationData?.offerAcceptedAt && (
+                      <RespondBy deadline={offerDeadline(app.applicationData.offerSentAt, job.scheduledStartAt)} />
+                    )}
                     {job.status === "OPEN" && ["INTERESTED", "SHORTLISTED"].includes(app.status) && (
                       <div style={{ display: "flex", gap: 6 }}>
                         {app.status === "INTERESTED" && canShortlist && (

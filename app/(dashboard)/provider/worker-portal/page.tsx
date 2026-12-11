@@ -10,44 +10,31 @@ import { NearbyRequestsDialog } from "@/components/provider/RequestDialogs";
 import { shiftText } from "@/lib/schedule";
 
 interface Member { key: string; name: string; kind: "MANAGED" | "ROSTER" }
-interface Reply { id: string; memberName: string; status: "PENDING" | "AVAILABLE" | "CONDITIONS" | "UNAVAILABLE"; conditionsNote?: string | null }
-interface Req { id: string; title: string; startsAt: string | null; replies: Reply[] }
 interface Assignment { id: string; title: string; suburb: string; scheduledStartAt: string; workerName: string }
 
 const fmt = (iso: string) => shiftText(iso, new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }));
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
-const REPLY_LABEL = { PENDING: "Pending", AVAILABLE: "Available", CONDITIONS: "Available with conditions", UNAVAILABLE: "Unavailable" } as const;
 
 // Provider "Internal worker portal" (approved demo): preview what one internal worker sees and answer on their behalf.
 export default function ProviderWorkerPortalPage() {
   const [members, setMembers] = useState<Member[] | null>(null);
-  const [requests, setRequests] = useState<Req[]>([]);
   const [offers, setOffers] = useState<InternalOffer[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [who, setWho] = useState("");
   const [viewing, setViewing] = useState<string | null>(null);
-  const [condFor, setCondFor] = useState<string | null>(null);
-  const [condNote, setCondNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
   const load = useCallback(() => Promise.all([
-    api.get<{ members: Member[]; requests: Req[] }>("/provider-workspace/team-availability"),
+    api.get<{ members: Member[] }>("/provider-workspace/team-availability"),
     api.get<{ internalOffers?: InternalOffer[]; assignments: Assignment[] }>("/provider-workspace/offers-assignments"),
   ]).then(([t, o]) => {
-    setMembers(t.members ?? []); setRequests(t.requests ?? []); setOffers(o.internalOffers ?? []); setAssignments(o.assignments ?? []);
+    setMembers(t.members ?? []); setOffers(o.internalOffers ?? []); setAssignments(o.assignments ?? []);
     setWho((cur) => cur || (t.members?.[0]?.name ?? ""));
   }).catch((e) => { setError(e instanceof Error ? e.message : "Could not load the portal"); setMembers([]); }), []);
   useEffect(() => { load(); }, [load]);
 
-  async function answer(replyId: string, status: "AVAILABLE" | "CONDITIONS" | "UNAVAILABLE", conditionsNote?: string) {
-    setError(null);
-    try { await api.patch(`/provider-workspace/team-availability/replies/${replyId}`, { status, ...(conditionsNote ? { conditionsNote } : {}) }); setCondFor(null); setCondNote(""); await load(); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not record the answer"); }
-  }
-
-  const mine = requests.map((r) => ({ r, reply: r.replies.find((x) => x.memberName === who) })).filter((x) => x.reply);
   const myOffers = offers.filter((o) => o.memberName === who);
   const myAssignments = assignments.filter((a) => a.workerName === who);
   const viewingOffer = myOffers.find((o) => o.id === viewing) ?? null;
@@ -90,38 +77,7 @@ export default function ProviderWorkerPortalPage() {
               </div>
             </div>
 
-            <div className="pd-grid2">
-              <section className="pd-panel">
-                <div className="pd-panel-head"><h2>My availability requests</h2></div>
-                {mine.length === 0 ? (
-                  <div className="pd-empty"><LayoutGrid /><h3>No availability requests</h3><p>Your Provider can send a personal availability request.</p></div>
-                ) : mine.map(({ r, reply }) => (
-                  <div key={r.id} className="pd-task-row" style={{ alignItems: "flex-start", flexDirection: "column" }}>
-                    <div>
-                      <strong>{r.title}</strong>
-                      <p>{r.startsAt ? fmt(r.startsAt) : "Time to be confirmed"}</p>
-                      <span className="pd-badge" style={{ marginTop: 8 }}>{REPLY_LABEL[reply!.status]}</span>
-                      {reply!.status === "CONDITIONS" && reply!.conditionsNote && <p>Conditions: {reply!.conditionsNote}</p>}
-                    </div>
-                    {reply!.status === "PENDING" && (
-                      <div className="pd-buttons">
-                        <button type="button" className="pd-btn pd-btn-primary pd-btn-sm" onClick={() => answer(reply!.id, "AVAILABLE")}>Available</button>
-                        <button type="button" className="pd-btn pd-btn-sm" onClick={() => { setCondFor(reply!.id); setCondNote(""); }}>Available with conditions</button>
-                        <button type="button" className="pd-btn pd-btn-sm" onClick={() => answer(reply!.id, "UNAVAILABLE")}>Unavailable</button>
-                      </div>
-                    )}
-                    {condFor === reply!.id && (
-                      <div className="pd-buttons" style={{ width: "100%" }}>
-                        <input value={condNote} onChange={(e) => setCondNote(e.target.value)} maxLength={500} placeholder="e.g. Can start after 10am" aria-label="Conditions"
-                          style={{ flex: 1, minHeight: 40, padding: "0 12px", border: "1px solid var(--pd-line)", borderRadius: 8 }} />
-                        <button type="button" className="pd-btn pd-btn-primary pd-btn-sm" disabled={!condNote.trim()} onClick={() => answer(reply!.id, "CONDITIONS", condNote.trim())}>Send</button>
-                        <button type="button" className="pd-btn pd-btn-sm" onClick={() => setCondFor(null)}>Cancel</button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </section>
-
+            <div>
               <section className="pd-panel">
                 <div className="pd-panel-head"><h2>My assignments and calendar</h2></div>
                 {myAssignments.length === 0 ? (

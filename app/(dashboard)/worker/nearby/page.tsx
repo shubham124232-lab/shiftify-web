@@ -13,7 +13,7 @@ import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { shiftText } from "@/lib/schedule";
 
 interface Job { id: string; title: string; category: string; urgency: string; suburb: string; scheduledStartAt: string; totalHours?: number | string | null; budgetPerHour?: number | string | null; distanceKm?: number; suburbCentre?: { lat: number; lng: number } | null }
-const TIMINGS: [string, string][] = [["All", ""], ["Last Min", "RAPID"], ["Urgent", "URGENT"], ["Short Notice", "LAST_MINUTE"], ["Routine", "ROUTINE"]];
+const TIMINGS: [string, string][] = [["All", ""], ["Last Minute", "LAST_MINUTE"], ["Urgent", "URGENT"], ["Short Notice", "SHORT_NOTICE"], ["Routine", "ROUTINE"]];
 
 export default function WorkerNearbyPage() {
   const [base, setBase] = useState("");

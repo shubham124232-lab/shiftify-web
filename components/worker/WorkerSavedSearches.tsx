@@ -14,10 +14,10 @@ interface Saved { id: string; label: string | null; isActive: boolean; filters: 
 type Alerts = Record<string, { on: boolean; frequency: string }>;
 interface Prefs { emailEnabled: boolean; jobUpdates: boolean; connectionsAndInvites: boolean; providerPrefs?: ({ workerAlerts?: Alerts } & Record<string, unknown>) | null }
 
-const TIMING: [string, string][] = [["", "All"], ["RAPID", "Last Min"], ["URGENT", "Urgent"], ["LAST_MINUTE", "Short Notice"], ["ROUTINE", "Routine"]];
+const TIMING: [string, string][] = [["", "All"], ["LAST_MINUTE", "Last Minute"], ["URGENT", "Urgent"], ["SHORT_NOTICE", "Short Notice"], ["ROUTINE", "Routine"]];
 const ALERT_TIMING: [string, string, string[]][] = [
-  ["ALL", "Last Min, Urgent, Short Notice & Routine", ["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"]],
-  ["FAST", "Last Min & Urgent", ["RAPID", "URGENT"]],
+  ["ALL", "Last Minute, Urgent, Short Notice & Routine", ["LAST_MINUTE", "URGENT", "SHORT_NOTICE", "ROUTINE"]],
+  ["FAST", "Last Minute & Urgent", ["LAST_MINUTE", "URGENT"]],
   ["ROUTINE", "Routine only", ["ROUTINE"]],
 ];
 const lbl = (list: [string, string][], v?: string) => list.find(([k]) => k === (v ?? ""))?.[1] ?? "All";
@@ -38,7 +38,7 @@ export function WorkerSavedSearches() {
     api.get<{ preference: Prefs }>("/notifications/preferences").then((r) => {
       const p = r.preference; setPrefs(p);
       const wa = p.providerPrefs?.workerAlerts ?? {};
-      const onTypes = ["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"].filter((t) => wa[t]?.on !== false);
+      const onTypes = ["LAST_MINUTE", "URGENT", "SHORT_NOTICE", "ROUTINE"].filter((t) => wa[t]?.on !== false);
       setA({ matching: p.jobUpdates ? "On" : "Off", timing: onTypes.length === 1 && onTypes[0] === "ROUTINE" ? "ROUTINE" : onTypes.length === 2 && !onTypes.includes("ROUTINE") ? "FAST" : "ALL",
         delivery: p.emailEnabled ? "In-app & email" : "In-app", digest: wa.ROUTINE?.on === false ? "Off" : wa.ROUTINE?.frequency === "WEEKLY" ? "Weekly" : "Daily", invitations: p.connectionsAndInvites });
     }).catch(() => setPrefs({ emailEnabled: false, jobUpdates: true, connectionsAndInvites: true }));
@@ -63,7 +63,7 @@ export function WorkerSavedSearches() {
     const types = ALERT_TIMING.find(([k]) => k === a.timing)![2];
     const existing = prefs.providerPrefs ?? {};
     const workerAlerts: Alerts = { ...(existing.workerAlerts ?? {}) };
-    for (const t of ["RAPID", "URGENT", "LAST_MINUTE"]) workerAlerts[t] = { on: types.includes(t), frequency: "INSTANT" };
+    for (const t of ["LAST_MINUTE", "URGENT", "SHORT_NOTICE"]) workerAlerts[t] = { on: types.includes(t), frequency: "INSTANT" };
     workerAlerts.ROUTINE = { on: types.includes("ROUTINE") && a.digest !== "Off", frequency: a.digest === "Weekly" ? "WEEKLY" : "DAILY" };
     workerAlerts.INVITATIONS = { on: a.invitations, frequency: "INSTANT" };
     await run(() => api.patch("/notifications/preferences", { jobUpdates: a.matching === "On", emailEnabled: a.delivery === "In-app & email", connectionsAndInvites: a.invitations, providerPrefs: { ...existing, workerAlerts } }), "Alert preferences saved.");

@@ -1,7 +1,7 @@
 "use client";
 
 // Shared UI building blocks for the 4 participant posting journeys
-// (Last Min/Urgent/Short Notice/Routine). Each journey page composes these the
+// (Last Minute/Urgent/Short Notice/Routine). Each journey page composes these the
 // same way the old flat jobs/post/page.tsx composed its own Step1..Step8 —
 // just shared across 4 files instead of duplicated, since all 4 journeys ask
 // nearly the same service/safety/funding/requirements questions.
@@ -44,13 +44,13 @@ export function locationOptions(audience: PostingAudience, tier: PostingTier): L
   if (audience === "PROVIDER") {
     return [{ v: "HOME", l: "Participant's home" }, { v: "PROVIDER", l: "Provider setting" }, { v: "OTHER", l: "Other approved location" }];
   }
-  if (tier === "RAPID" || tier === "URGENT") {
+  if (tier === "LAST_MINUTE" || tier === "URGENT") {
     return [
       { v: "HOME", l: "Participant's home" }, { v: "COMMUNITY", l: "In the community" },
       { v: "APPOINTMENT", l: "Appointment or activity" }, { v: "PICKUP_DROPOFF", l: "Pick-up/drop-off" }, { v: "OTHER", l: "Other" },
     ];
   }
-  if (tier === "LAST_MINUTE") {
+  if (tier === "SHORT_NOTICE") {
     return audience === "COORDINATOR"
       ? [
           { v: "HOME", l: "Participant's home" }, { v: "COMMUNITY", l: "Community" }, { v: "APPOINTMENT", l: "Appointment/activity" },
@@ -878,7 +878,7 @@ export function PersonStep({
 }
 
 // ─── Service category picker (category tiles only) ────────────────────────────
-// Single-select for Last Min/Urgent/Short Notice (R-03/U-03/L-03); multi-select for
+// Single-select for Last Minute/Urgent/Short Notice (R-03/U-03/L-03); multi-select for
 // Routine (O-03, "primary service required; additional services allowed").
 
 export function CategoryPickerStep({
@@ -1250,8 +1250,6 @@ export function FundingStep({ value, onChange, audience = "PARTICIPANT" }: { val
           options={[
             { v: "NDIS_RATE", l: "Use the applicable NDIS rate" },
             { v: "OFFERED_RATE", l: "Enter an offered hourly rate" },
-            { v: "ASK_WORKERS", l: "Ask workers/providers to provide their rate" },
-            { v: "DECIDE_LATER", l: "Decide after connecting" },
           ]}
         />
       </div>
@@ -1416,7 +1414,6 @@ export function ProviderRateStep({ value, onChange }: { value: FundingChoice; on
           options={[
             { v: "OFFERED_RATE", l: "Enter an offered hourly rate" },
             { v: "NDIS_RATE", l: "Use the applicable NDIS rate" },
-            { v: "ASK_WORKERS", l: "Ask the worker to provide their rate" },
           ]}
         />
       </div>
@@ -1501,8 +1498,6 @@ export function RateStep({ value, onChange }: { value: FundingChoice; onChange: 
           options={[
             { v: "NDIS_RATE", l: "Use the applicable NDIS rate" },
             { v: "OFFERED_RATE", l: "Enter an offered hourly rate" },
-            { v: "ASK_WORKERS", l: "Ask workers/providers to provide their rate" },
-            { v: "DECIDE_LATER", l: "Decide after connecting" },
           ]}
         />
       </div>
@@ -1630,7 +1625,7 @@ export function RoutinePreferencesStep({ value, onChange, audience = "PARTICIPAN
 // ─── Live-request confirmation screen (shared, tier-aware) ─────────────────────
 
 const LIVE_SCREEN_CONFIG: Record<PostingTier, { items: string[]; buttonLabel: string }> = {
-  RAPID: {
+  LAST_MINUTE: {
     items: ["Matching suitable workers and providers", "Time since posted", "Responses received", "View responses", "Message", "Edit essential details", "Cancel request"],
     buttonLabel: "View matches",
   },
@@ -1638,7 +1633,7 @@ const LIVE_SCREEN_CONFIG: Record<PostingTier, { items: string[]; buttonLabel: st
     items: ["Request summary and time remaining", "Responses", "View profiles", "Message", "Edit", "Cancel"],
     buttonLabel: "View responses",
   },
-  LAST_MINUTE: {
+  SHORT_NOTICE: {
     items: ["Request status", "Responses", "Shortlist", "Message", "Edit", "Withdraw request"],
     buttonLabel: "View responses",
   },
@@ -1653,7 +1648,7 @@ const COORDINATOR_LIVE_ITEMS: Partial<Record<PostingTier, string[]>> = {
   // SC-U10 also lists "Use Emergency Match Boost if available"; Pricing V2 dropped paid
   // urgency boosts, so that item is intentionally omitted.
   URGENT: ["Matching progress", "Responses", "Invite workers/providers", "Message", "Edit", "Cancel"],
-  LAST_MINUTE: ["Matched professionals", "Responses", "Invite saved professionals", "Message", "Edit", "Rebroadcast", "Cancel"],
+  SHORT_NOTICE: ["Matched professionals", "Responses", "Invite saved professionals", "Message", "Edit", "Rebroadcast", "Cancel"],
   ROUTINE: ["Responses", "Compare", "Invite professionals", "Edit", "Pause", "Extend", "Repeat", "Close"],
 };
 const PROVIDER_LIVE_ITEMS = [
@@ -1706,7 +1701,7 @@ export function LiveRequestScreen({ tier, tierLabel, jobId, isDraft, audience, v
   );
 }
 
-// Last Min/Urgent/Short Notice store the flat task array; when the service's follow-up questions
+// Last Minute/Urgent/Short Notice store the flat task array; when the service's follow-up questions
 // were answered, the same {primaryCategory, categories[]} object Routine uses carries them too,
 // so the answers are not dropped on the way to the database.
 export function buildSelectedTasksPayload(c: CatalogueSelection) {

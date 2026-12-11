@@ -9,7 +9,7 @@ import { ModalShell } from "@/components/jobs/post/shared";
 interface Report {
   from: string; to: string;
   staffingRequests: number;
-  lanes: Record<"RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE", number>;
+  lanes: Record<"LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "ROUTINE", number>;
   confirmedAssignments: number;
   convertedEnquiries: number;
   applicationsReceived: number;
@@ -21,7 +21,7 @@ interface Report {
 }
 
 const LANES: { key: keyof Report["lanes"]; label: string }[] = [
-  { key: "RAPID", label: "Last Min" }, { key: "URGENT", label: "Urgent" }, { key: "LAST_MINUTE", label: "Short Notice" }, { key: "ROUTINE", label: "Routine" },
+  { key: "LAST_MINUTE", label: "Last Minute" }, { key: "URGENT", label: "Urgent" }, { key: "SHORT_NOTICE", label: "Short Notice" }, { key: "ROUTINE", label: "Routine" },
 ];
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);

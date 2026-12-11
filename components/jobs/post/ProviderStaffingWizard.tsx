@@ -64,9 +64,6 @@ const ONBOARDING = [
   { v: "INDUCTION", l: "Participant-specific induction" }, { v: "MEET_GREET", l: "Meet-and-greet" }, { v: "SHADOW", l: "Shadow shift" },
   { v: "PAPERWORK", l: "Paperwork first" }, { v: "INDUCTED", l: "Already inducted" },
 ];
-const DISTRIBUTION_MODES = [
-  { v: "EXTERNAL_NOW", l: "External now" }, { v: "INTERNAL_FIRST", l: "Internal first" }, { v: "INTERNAL_THEN_EXTERNAL", l: "Internal then external" },
-];
 const ESCALATIONS = [
   { v: "MANUAL_REVIEW", l: "Manual review before external publish" }, { v: "NOTIFY_NO_RESPONSE", l: "Notify me if no internal response" },
 ];
@@ -76,7 +73,7 @@ const optLabel = (list: { v: string; l: string }[], v: string) => list.find((o) 
 
 interface BranchOpt { id: string; name: string; isActive?: boolean }
 interface AdminOpt { id: string; status: string; user: { id: string; name: string } }
-interface MemberOpt { key: string; name: string; status: string }
+interface CaseOpt { id: string; name: string; suburb: string; canPost?: boolean }
 
 const DURATION_OPTIONS = [
   { v: "0.5", l: "30 minutes" }, { v: "1", l: "1 hour" }, { v: "2", l: "2 hours" }, { v: "3", l: "3 hours" },
@@ -105,8 +102,8 @@ const AGE_GROUPS = [
 const SCREENING_CHECKS = ["NDIS Worker Screening Check", "Working With Children Check", "Police check"];
 const INTRO_STEPS = ["Phone introduction", "Meet and greet", "Interview", "Trial shift"];
 
-const ARRIVAL_WINDOWS: Record<"RAPID" | "URGENT", { v: string; l: string }[]> = {
-  RAPID: [{ v: "15", l: "Within 15 minutes of start" }, { v: "30", l: "Within 30 minutes of start" }, { v: "60", l: "Within 60 minutes of start" }, { v: "120", l: "Anytime within the 2-hour window" }],
+const ARRIVAL_WINDOWS: Record<"LAST_MINUTE" | "URGENT", { v: string; l: string }[]> = {
+  LAST_MINUTE: [{ v: "15", l: "Within 15 minutes of start" }, { v: "30", l: "Within 30 minutes of start" }, { v: "60", l: "Within 60 minutes of start" }, { v: "120", l: "Anytime within the 2-hour window" }],
   URGENT: [{ v: "30", l: "Within 30 minutes of start" }, { v: "60", l: "Within 1 hour of start" }, { v: "120", l: "Within 2 hours of start" }, { v: "360", l: "Anytime within the 6-hour window" }],
 };
 
@@ -156,13 +153,13 @@ const COVER_REASONS = [
   { v: "ROSTER_GAP", l: "Roster gap" }, { v: "ADDITIONAL_DEMAND", l: "Additional participant demand" }, { v: "OTHER", l: "Other" },
 ];
 
-const TIER_NAME: Record<PostingTier, string> = { RAPID: "Last Min", URGENT: "Urgent", LAST_MINUTE: "Short Notice", ROUTINE: "Routine" };
+const TIER_NAME: Record<PostingTier, string> = { LAST_MINUTE: "Last Minute", URGENT: "Urgent", SHORT_NOTICE: "Short Notice", ROUTINE: "Routine" };
 
 // Minutes from now → [min, max] the start must fall in for each tier (PR-P01).
 const START_WINDOW: Record<PostingTier, { min: number; max: number; msg: string }> = {
-  RAPID: { min: -1, max: 120, msg: "Last Min must start within 2 hours. For a later start choose Urgent, Short Notice or Routine." },
-  URGENT: { min: 120, max: 360, msg: "Urgent starts after 2 hours and within 6 hours. Choose Last Min for sooner or Short Notice for later." },
-  LAST_MINUTE: { min: 360, max: 48 * 60, msg: "Short Notice starts after 6 hours and within 48 hours. Choose Urgent for sooner or Routine for later." },
+  LAST_MINUTE: { min: -1, max: 120, msg: "Last Minute must start within 2 hours. For a later start choose Urgent, Short Notice or Routine." },
+  URGENT: { min: 120, max: 360, msg: "Urgent starts after 2 hours and within 6 hours. Choose Last Minute for sooner or Short Notice for later." },
+  SHORT_NOTICE: { min: 360, max: 48 * 60, msg: "Short Notice starts after 6 hours and within 48 hours. Choose Urgent for sooner or Routine for later." },
   ROUTINE: { min: 48 * 60, max: Number.POSITIVE_INFINITY, msg: "Routine starts more than 48 hours from now. Choose Short Notice for sooner." },
 };
 
@@ -210,10 +207,10 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   // PR-R01 — when
   const [timing, setTiming] = useState<"ASAP" | "CHOOSE">("ASAP");
   const [startAt, setStartAt] = useState("");
-  const [arrivalWindow, setArrivalWindow] = useState(startTier === "RAPID" ? "30" : "60");
+  const [arrivalWindow, setArrivalWindow] = useState(startTier === "LAST_MINUTE" ? "30" : "60");
   function setTier(t: PostingTier) {
     setTierState(t);
-    setArrivalWindow(t === "RAPID" ? "30" : "60");
+    setArrivalWindow(t === "LAST_MINUTE" ? "30" : "60");
     setError(null);
   }
 
@@ -229,7 +226,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   const [branches, setBranches] = useState<BranchOpt[]>([]);
   const [admins, setAdmins] = useState<AdminOpt[]>([]);
   const [owner, setOwner] = useState<string>("");
-  const [members, setMembers] = useState<MemberOpt[]>([]);
+  const [cases, setCases] = useState<CaseOpt[]>([]);
   const [reuseOpen, setReuseOpen] = useState(false);
   const [pastPosts, setPastPosts] = useState<JobSummary[]>([]);
   // Step 2/4 extras
@@ -314,7 +311,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   // New requests open with the demo's sample timing for the chosen lane; a saved request keeps its own times.
   useEffect(() => {
     if (editJobId || startAt) return;
-    const lead: Record<PostingTier, number> = { RAPID: 45, URGENT: 180, LAST_MINUTE: 720, ROUTINE: 4 * 24 * 60 };
+    const lead: Record<PostingTier, number> = { LAST_MINUTE: 45, URGENT: 180, SHORT_NOTICE: 720, ROUTINE: 4 * 24 * 60 };
     const start = new Date(Date.now() + lead[startTier] * 60000);
     setStartAt(localInput(start));
     setEndAt(localInput(new Date(start.getTime() + 4 * 3600000)));
@@ -358,7 +355,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       setAdmins((r.administrators ?? []).filter((a) => a.status === "ACTIVE"));
       setOwner(r.owner?.name ?? "");
     }).catch(() => undefined);
-    api.get<{ members: MemberOpt[] }>("/provider-workspace/team-availability").then((r) => setMembers((r.members ?? []).filter((m) => m.status !== "INVITED"))).catch(() => undefined);
+    api.get<{ cases: CaseOpt[] }>("/provider-cases").then((r) => setCases((r.cases ?? []).filter((c) => c.canPost !== false))).catch(() => undefined);
     api.get<{ jobs: JobSummary[] }>("/jobs/my").then((r) => setPastPosts(r.jobs ?? [])).catch(() => undefined);
   }, []);
 
@@ -451,7 +448,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       if (prefs.minimumExperience) setExperience(str(prefs.minimumExperience));
       if (prefs.onboardingRequirement) setOnboarding(str(prefs.onboardingRequirement));
       if (prefs.consistencyPreference === "ONE_REGULAR" || prefs.consistencyPreference === "SMALL_TEAM") setConsistency(prefs.consistencyPreference);
-      const aw = tier === "RAPID" || tier === "URGENT" ? ARRIVAL_WINDOWS[tier].find((a) => a.l === prefs.arrivalWindow) : undefined;
+      const aw = tier === "LAST_MINUTE" || tier === "URGENT" ? ARRIVAL_WINDOWS[tier].find((a) => a.l === prefs.arrivalWindow) : undefined;
       if (aw) setArrivalWindow(aw.v);
 
       // Safety
@@ -552,7 +549,6 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       if (branches.length > 0 && !branchId) return "Choose the operational Branch.";
       if (!suburb.trim()) return "Enter the public suburb / postcode.";
       if (!addressLine.trim()) return "Enter the private exact address.";
-      if (distMode !== "EXTERNAL_NOW" && internalTeam.length === 0) return "Choose at least one internal team member to contact first.";
     }
     if (key === "review") {
       if (!authority || !agreeShare) return "Confirm the details are accurate and that you have appropriate authority and consent.";
@@ -616,7 +612,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         rateBasis: RATE_BASES.find((o) => o.v === rateBasis)?.l,
         engagementArrangement: ENGAGEMENTS.find((o) => o.v === engagementSel)?.l,
         invoiceRoute: INVOICE_ROUTES.find((o) => o.v === invoiceRoute)?.l,
-        arrivalWindow: (tier === "RAPID" || tier === "URGENT") && (arrivalFlex === "W15" || arrivalFlex === "W30")
+        arrivalWindow: (tier === "LAST_MINUTE" || tier === "URGENT") && (arrivalFlex === "W15" || arrivalFlex === "W30")
           ? `Within ${arrivalFlex === "W15" ? 15 : 30} minutes of start` : undefined,
         arrivalFlexibility: flexLabel,
         startPreference: START_MODES.find((s) => s.v === startMode)?.l,
@@ -647,8 +643,8 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         totalHours: total,
         isRecurring,
         recurrencePattern,
-        timeFlexibility: tier === "LAST_MINUTE" ? (arrivalFlex === "EXACT" ? "EXACT" : flexLabel) : undefined,
-        requestPurposeCategory: tier === "LAST_MINUTE" ? reason : undefined,
+        timeFlexibility: tier === "SHORT_NOTICE" ? (arrivalFlex === "EXACT" ? "EXACT" : flexLabel) : undefined,
+        requestPurposeCategory: tier === "SHORT_NOTICE" ? reason : undefined,
         suburb: suburb.trim(),
         state: stateFromPostcode(postcode.trim(), state),
         postcode: postcode.trim() || undefined,
@@ -688,7 +684,6 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
         if (draftEdit && !asDraft) {
           // Resuming a saved draft: post it like a new request (external now) or ask the internal team first.
           if (distMode !== "EXTERNAL_NOW") {
-            if (internalTeam.length > 0) await api.post("/provider-workspace/team-availability/requests", { jobId: editId, memberKeys: internalTeam }).catch(() => undefined);
             setSubmitted({ id: editId, isDraft: true, verificationRequired: false, scheduledFor: null });
             return;
           }
@@ -702,10 +697,6 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       const internalFirst = distMode !== "EXTERNAL_NOW";
       const res = await api.post<{ job: { id: string; status?: string } }>("/jobs", { ...payload, ...(internalFirst ? { asDraft: true, clientRequestId: undefined } : {}) }, { timeout: 45_000 });
       clearPostAttemptId();
-      // Internal first: nothing is published externally yet (so no action is used); the chosen people are asked now.
-      if (internalFirst && !asDraft && internalTeam.length > 0) {
-        await api.post("/provider-workspace/team-availability/requests", { jobId: res.job.id, memberKeys: internalTeam }).catch(() => undefined);
-      }
       // PR-R06 — incomplete minimum verification: the server keeps the request as a draft to resume.
       const held = !asDraft && !internalFirst && res.job.status === "DRAFT";
       setSubmitted({ id: res.job.id, isDraft: asDraft || held || internalFirst, verificationRequired: held, scheduledFor: publishAt ? publishAt.toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : null });
@@ -741,7 +732,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
   }
 
   const category = getCatalogueCategory(catalogue.categoryId);
-  const nextLabel = key === "review" ? (editId && !draftEdit ? "Save changes" : distMode !== "EXTERNAL_NOW" ? "Save and ask internal team" : tier === "RAPID" || tier === "URGENT" ? `Verify and Post ${name} Request` : "Publish request")
+  const nextLabel = key === "review" ? (editId && !draftEdit ? "Save changes" : distMode !== "EXTERNAL_NOW" ? "Save and ask internal team" : tier === "LAST_MINUTE" || tier === "URGENT" ? `Verify and Post ${name} Request` : "Publish request")
     : "Continue";
   const startWindow = START_WINDOW[tier];
 
@@ -867,7 +858,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
           <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
             <div><label className={lbl}>Timing lane *</label>
               <select className={inp} value={tier} disabled={!!editId} onChange={(e) => setTier(e.target.value as PostingTier)}>
-                {(["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"] as PostingTier[]).map((t) => <option key={t} value={t}>{TIER_NAME[t]}</option>)}
+                {(["LAST_MINUTE", "URGENT", "SHORT_NOTICE", "ROUTINE"] as PostingTier[]).map((t) => <option key={t} value={t}>{TIER_NAME[t]}</option>)}
               </select></div>
             <div><label className={lbl}>Start date and time *</label>
               <input type="datetime-local" className={inp} value={startAt} onChange={(e) => setStartAt(e.target.value)} /></div>
@@ -908,8 +899,12 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
       {key === "where" && (
         <div className="space-y-5">
           <p className="m-0 text-sm text-slate-500">Private location and who may respond.</p>
-          {caseName && <p className="m-0 text-sm font-semibold text-slate-700">Linked to participant case: {caseName}</p>}
           <div className="pd-fgrid grid grid-cols-1 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label className={lbl}>Participant (optional)</label>
+              <select className={inp} value={providerCaseId} onChange={(e) => setProviderCaseId(e.target.value)}>
+                <option value="">No participant</option>
+                {cases.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.suburb}</option>)}
+              </select></div>
             <div><label className={lbl}>Branch *</label>
               <select className={inp} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
                 {branches.length === 0 ? <option value="">No branches yet</option> : branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -923,13 +918,6 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
             <div className="sm:col-span-2"><label className={lbl}>Private exact address *</label>
               <input className={inp} value={addressLine} onChange={(e) => setAddressLine(e.target.value)} />
               <p className="pd-note m-0 mt-1">Shared only at the permitted connection/confirmation stage.</p></div>
-            <div><label className={lbl}>Distribution *</label>
-              <select className={inp} value={distMode} onChange={(e) => setDistMode(e.target.value)}>{DISTRIBUTION_MODES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
-            <div className="sm:col-span-2"><label className={lbl}>Internal team to contact</label>
-              {members.length === 0 ? <p className="m-0 text-sm text-slate-500">No internal team members yet. Add them from Internal Team.</p>
-                : <div className="flex flex-wrap gap-x-6 gap-y-2">{members.map((m) => (
-                  <label key={m.key} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={internalTeam.includes(m.key)} onChange={() => setInternalTeam(toggle(internalTeam, m.key))} />{m.name}</label>
-                ))}</div>}</div>
             <div><label className={lbl}>External audience</label>
               <select className={inp} value={audience} onChange={(e) => setAudience(e.target.value)}>{AUDIENCES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
           </div>
@@ -984,7 +972,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
               ["Where", [
                 ["Branch", branches.find((b) => b.id === branchId)?.name ?? ""], ["Public suburb / postcode", publicLoc.trim()], ["Private exact address", addressLine.trim()],
                 ["Support setting", optLabel(SUPPORT_SETTINGS.map((x) => ({ v: x.v, l: x.l })), supportSetting)], ["Travel radius (km)", travelRadiusKm],
-                ["Distribution", optLabel(DISTRIBUTION_MODES, distMode)], ["Internal team to contact", members.filter((m) => internalTeam.includes(m.key)).map((m) => m.name).join(", ")],
+                ["Participant", cases.find((c) => c.id === providerCaseId)?.name ?? ""],
                 ["External escalation", optLabel(ESCALATIONS, escalation)], ["External audience", optLabel(AUDIENCES, audience)], ["Matching", optLabel(MATCHING, matching)],
                 ["Internal Provider notes", internalNotes.trim()],
               ]],
@@ -995,11 +983,6 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
               </div>
             ))}
             <div className="pd-info-banner">Public preview excludes exact addresses, private care notes, escalation contacts and internal Provider notes. Evidence visibility follows the selected audience.</div>
-            {distMode !== "EXTERNAL_NOW" && (
-              <p className="m-0 rounded-lg border border-brand-200 bg-brand-50/50 px-3 py-2.5 text-xs text-slate-700">
-                Publication trigger: nothing is published externally when you save. The selected team members are asked first. This request goes to external workers, and uses one action, only when you publish the saved draft yourself.
-              </p>
-            )}
             {allowance?.applies && (
               <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 m-0">
                 {`Publishing uses one of your once-only Provider Actions (${allowance.remaining} of ${allowance.limit} remaining). Urgency never costs extra and drafts are free.`}
@@ -1007,7 +990,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
             )}
             <CheckboxRow checked={authority && agreeShare} onChange={(v) => { setAuthority(v); setAgreeShare(v); }}
               label="I confirm these details are accurate, I have appropriate authority and consent, and I will update capacity or shift status when it changes." />
-            {(tier === "ROUTINE" || tier === "LAST_MINUTE") && (
+            {(tier === "ROUTINE" || tier === "SHORT_NOTICE") && (
               <div className="rounded-lg border border-slate-200 px-3 py-2.5 space-y-2">
                 <p className="text-xs font-semibold text-slate-700 m-0">Schedule instead of publishing now</p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1020,7 +1003,7 @@ export function ProviderStaffingWizard({ tier: startTier, onClose, onBackToLanes
                       if (!(at.getTime() > Date.now() + 60_000)) { setError("Choose a publish time in the future."); return; }
                       const start = effectiveStart();
                       if (start && at.getTime() >= start.getTime()) { setError("The publish time must be before the shift starts."); return; }
-                      if (tier === "LAST_MINUTE" && start && start.getTime() - at.getTime() > 48 * 3600000) { setError("A Short Notice request can be published at most 48 hours before it starts."); return; }
+                      if (tier === "SHORT_NOTICE" && start && start.getTime() - at.getTime() > 48 * 3600000) { setError("A Short Notice request can be published at most 48 hours before it starts."); return; }
                       void submit(true, at);
                     }}
                     className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"

@@ -1,6 +1,6 @@
 "use client";
 
-// Last Min Support journey — support needed now or within 2 hours. Shortest journey: no
+// Last Minute Support journey — support needed now or within 2 hours. Shortest journey: no
 // mandatory long-form writing. Authoritative documents per role:
 //   Participant → Participant Posting Journeys R-01..R-11
 //   Coordinator → SC Journey SC-P00..P02 (participant + authority first) then SC-R01..R10
@@ -95,7 +95,7 @@ function RapidJourneyBase() {
   // Guest: pick up role + any in-progress draft saved before login.
   useEffect(() => {
     if (!isAuth) setGuestRole(loadGuestRole());
-    const d = (isAuth ? loadResumableDraft("RAPID", activeRole) : loadGuestDraft("RAPID")) as Record<string, unknown> | null;
+    const d = (isAuth ? loadResumableDraft("LAST_MINUTE", activeRole) : loadGuestDraft("LAST_MINUTE")) as Record<string, unknown> | null;
     if (!d) {
       const def = loadPostingDefaults();
       if (def?.suburb) setSuburb(def.suburb);
@@ -129,7 +129,7 @@ function RapidJourneyBase() {
     if (key === "timing" && timing === "CHOOSE_TIME") {
       const m = (new Date(chosenTime).getTime() - Date.now()) / 60000;
       if (m < -1) return "Choose a time from now onwards.";
-      if (m > 120) return "Last Min Support must start within 2 hours. For a later start, post an Urgent, Short Notice or Routine request.";
+      if (m > 120) return "Last Minute Support must start within 2 hours. For a later start, post an Urgent, Short Notice or Routine request.";
     }
     if (key === "person" && isCoordinator && person.who !== "SOMEONE_ELSE" && person.who !== "EXISTING_PARTICIPANT") return "Select who this request is for.";
     if (key === "person" && person.who === "EXISTING_PARTICIPANT" && !person.existingParticipantId) return "Select a participant.";
@@ -144,6 +144,7 @@ function RapidJourneyBase() {
     if (key === "requirements" && audience !== "PROVIDER" && !hasRequirementsChoice(requirements)) return "Select what is essential, or choose No additional requirement.";
     if (key === "safety" && audience !== "PROVIDER" && !hasSafetyChoice(safety)) return "Select any essential safety information, or choose No special safety information.";
     if (key === "funding" && audience !== "PROVIDER") { const e = fundingChoiceError(funding); if (e) return e; }
+    if (key === "funding" && audience === "PROVIDER" && !funding.rateChoice) return "Choose how you'd like to set the rate.";
     if (key === "funding" && audience === "PROVIDER" && funding.rateChoice === "OFFERED_RATE" && !(parseFloat(funding.offeredRate) > 0)) return "Enter the offered hourly rate.";
     if (key === "review" && isProvider && !postingAuthorityConfirmed) return "Confirm you're authorised to post this request for your organisation.";
     if (key === "review" && isProvider) { const e = providerContextError(providerCtx, null); if (e) return e; }
@@ -171,7 +172,7 @@ function RapidJourneyBase() {
       void submitCommon(false); return;
     }
     const nextStep = step + 1;
-    if (!isAuth) saveGuestDraft("RAPID", guestRole ?? "PARTICIPANT", draftState(nextStep));
+    if (!isAuth) saveGuestDraft("LAST_MINUTE", guestRole ?? "PARTICIPANT", draftState(nextStep));
     setStep(nextStep);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -179,14 +180,14 @@ function RapidJourneyBase() {
   function back() {
     setError(null);
     const prevStep = Math.max(0, step - 1);
-    if (!isAuth) saveGuestDraft("RAPID", guestRole ?? "PARTICIPANT", draftState(prevStep));
+    if (!isAuth) saveGuestDraft("LAST_MINUTE", guestRole ?? "PARTICIPANT", draftState(prevStep));
     setStep(prevStep);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function submitCommon(asDraft: boolean) {
     if (!isAuth) {
-      saveGuestDraft("RAPID", guestRole ?? "PARTICIPANT", draftState(step));
+      saveGuestDraft("LAST_MINUTE", guestRole ?? "PARTICIPANT", draftState(step));
       router.push("/register");
       return;
     }
@@ -198,10 +199,10 @@ function RapidJourneyBase() {
       const category = getCatalogueCategory(catalogue.categoryId);
 
       const body: Record<string, unknown> = {
-        title: `${category?.label ?? "Support"} — Last Min Support`,
-        description: catalogue.otherTask || `Last Min support request: ${category?.label ?? ""}`,
+        title: `${category?.label ?? "Support"} — Last Minute Support`,
+        description: catalogue.otherTask || `Last Minute support request: ${category?.label ?? ""}`,
         category: catalogue.categoryId,
-        urgency: "RAPID",
+        urgency: "LAST_MINUTE",
         scheduledStartAt: start.toISOString(),
         scheduledEndAt: end.toISOString(),
         totalHours: DURATION_HOURS[duration],
@@ -237,12 +238,12 @@ function RapidJourneyBase() {
     }
   }
 
-  if (submitted) return <LiveRequestScreen tier="RAPID" tierLabel="Last Min Support" jobId={submitted.id} isDraft={submitted.isDraft} verificationRequired={submitted.verificationRequired} audience={isProvider ? "PROVIDER" : isCoordinator ? "COORDINATOR" : undefined} />;
+  if (submitted) return <LiveRequestScreen tier="LAST_MINUTE" tierLabel="Last Minute Support" jobId={submitted.id} isDraft={submitted.isDraft} verificationRequired={submitted.verificationRequired} audience={isProvider ? "PROVIDER" : isCoordinator ? "COORDINATOR" : undefined} />;
 
   const category = getCatalogueCategory(catalogue.categoryId);
   const titles: Record<StepKey, string> = {
     timing: isCoordinator ? "When should the worker arrive?" : "When do you need the worker to arrive?",
-    person: isCoordinator ? "Who is this support request for?" : isProvider ? "Staffing request for your organisation" : "Who needs this Last Min Support?",
+    person: isCoordinator ? "Who is this support request for?" : isProvider ? "Staffing request for your organisation" : "Who needs this Last Minute Support?",
     service: "What support is needed right now?",
     tasks: "What must the worker help with?",
     location: "Where is the support needed?",
@@ -250,17 +251,17 @@ function RapidJourneyBase() {
     requirements: "What is essential for this request?",
     safety: "Is there anything essential a worker must know before accepting?",
     funding: isProvider ? "Rate and engagement" : "How will this support be paid for?",
-    review: isCoordinator ? "Check the Last Min Support request" : "Check your Last Min Support request",
+    review: isCoordinator ? "Check the Last Minute Support request" : "Check your Last Minute Support request",
   };
   const nextLabel =
-    key === "funding" ? "Review Last Min request"
-    : key === "review" ? (isAuth ? (isProvider ? "Verify and Post Last Min Request" : "Post Last Min request" + (isCoordinator ? "" : " — Free")) : "Sign up to post this request")
+    key === "funding" ? "Review Last Minute request"
+    : key === "review" ? (isAuth ? (isProvider ? "Verify and Post Last Minute Request" : "Post Last Minute request" + (isCoordinator ? "" : " — Free")) : "Sign up to post this request")
     : "Continue";
 
   return (
     <WizardScreen
       stage={stageForKey(key)}
-      tierLabel="Last Min Support" screenTitle={titles[key]} step={step} total={TOTAL_STEPS}
+      tierLabel="Last Minute Support" screenTitle={titles[key]} step={step} total={TOTAL_STEPS}
       error={error} onBack={back} onNext={next} nextLabel={nextLabel} saving={saving}
       belowError={shiftPassBlocked ? (
         <ShiftPassPrompt onPurchased={() => { setShiftPassBlocked(false); void submitCommon(false); }} onDismiss={() => setShiftPassBlocked(false)} />
@@ -281,7 +282,7 @@ function RapidJourneyBase() {
 
       {key === "person" && (
         <PersonStep
-          value={person} onChange={patch(setPerson, person)} tierLabel="Last Min Support" isCoordinator={isCoordinator} isProvider={isProvider} providerContext={providerCtx} onProviderContextChange={patchProviderCtx}
+          value={person} onChange={patch(setPerson, person)} tierLabel="Last Minute Support" isCoordinator={isCoordinator} isProvider={isProvider} providerContext={providerCtx} onProviderContextChange={patchProviderCtx}
           authorityConfirmed={postingAuthorityConfirmed} onAuthorityChange={setPostingAuthorityConfirmed}
         />
       )}
@@ -299,7 +300,7 @@ function RapidJourneyBase() {
       {key === "location" && (
         <div className="space-y-4">
           <label className={lbl}>Where is the support needed?</label>
-          <RadioCards value={locationType} onChange={setLocationType} options={locationOptions(audience, "RAPID")} />
+          <RadioCards value={locationType} onChange={setLocationType} options={locationOptions(audience, "LAST_MINUTE")} />
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2"><label className={lbl}>Suburb / postcode *</label><input className={inp} value={suburb} onChange={(e) => setSuburb(e.target.value)} placeholder="Parramatta" /></div>
             <div><label className={lbl}>State</label><select className={inp} value={state} onChange={(e) => setState(e.target.value)}>{STATES.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
@@ -369,6 +370,6 @@ function RapidJourneyBase() {
 // Providers have their own staffing-request journey (Provider doc PR-R01–R05); every other role uses this one.
 export default function RapidJourney() {
   const { activeRole } = useAuth();
-  if (activeRole === "PROVIDER") return <ProviderStaffingWizard tier="RAPID" />;
+  if (activeRole === "PROVIDER") return <ProviderStaffingWizard tier="LAST_MINUTE" />;
   return <RapidJourneyBase />;
 }

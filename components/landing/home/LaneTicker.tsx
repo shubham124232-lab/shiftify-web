@@ -5,7 +5,7 @@ import { useHomeData, type HomeData } from './useHomeData';
 interface Item { label: string; text: string; color: string }
 
 const items: Item[] = [
-  { label: 'Last Min',        text: 'Support needed in the next 2 hours',        color: 'var(--sf-rapid-core)'   },
+  { label: 'Last Minute',        text: 'Support needed in the next 2 hours',        color: 'var(--sf-rapid-core)'   },
   { label: 'Urgent',       text: 'Support needed in over 2 to 6 hours',               color: 'var(--sf-urgent-core)'  },
   { label: 'Short Notice',  text: 'Support needed in over 6 to 48 hours',              color: 'var(--sf-lastmin-core)' },
   { label: 'Routine',      text: 'One-time or recurring support beyond 48 hours', color: 'var(--sf-routine-core)' },
@@ -14,7 +14,7 @@ const items: Item[] = [
 
 function withCounts(data: HomeData | null): Item[] {
   if (!data) return items;
-  const keys = ['RAPID', 'URGENT', 'LAST_MINUTE', 'ROUTINE'] as const;
+  const keys = ['LAST_MINUTE', 'URGENT', 'SHORT_NOTICE', 'ROUTINE'] as const;
   return items.map((i, idx) => {
     if (idx < 4) {
       const n = data.lanes[keys[idx]];

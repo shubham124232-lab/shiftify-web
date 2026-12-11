@@ -12,7 +12,7 @@ interface Lane {
 const lanes: Lane[] = [
   {
     Icon: IconRapid,
-    title: 'Last Min',
+    title: 'Last Minute',
     meta: 'Immediate replacement',
     desc: 'When support falls through, find available workers quickly.',
     accent: 'var(--sf-rapid)',

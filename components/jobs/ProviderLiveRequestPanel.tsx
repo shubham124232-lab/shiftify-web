@@ -34,7 +34,7 @@ export function ProviderLiveRequestPanel({ urgency, createdAt, scheduledStartAt,
   const toStart = new Date(scheduledStartAt).getTime() - now;
   const sincePosted = now - new Date(createdAt).getTime();
   const responses = liveStats?.responses ?? 0;
-  const fast = urgency === "RAPID" || urgency === "URGENT";
+  const fast = urgency === "LAST_MINUTE" || urgency === "URGENT";
 
   return (
     <Card>

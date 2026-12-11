@@ -49,7 +49,7 @@ const TIMING = [SCHEDULE_TBC_LABEL, "Scheduled support"];
 
 function band(iso: string) {
   const h = (new Date(iso).getTime() - Date.now()) / 3_600_000;
-  return h <= 2 ? "RAPID" : h <= 6 ? "URGENT" : h <= 48 ? "LAST_MINUTE" : "ROUTINE";
+  return h <= 2 ? "LAST_MINUTE" : h <= 6 ? "URGENT" : h <= 48 ? "SHORT_NOTICE" : "ROUTINE";
 }
 // Edit / Continue draft: the private note is written as "Label: value" lines (see payload), so it can be read back.
 const NOTE_KEYS: [string, string][] = [
@@ -379,7 +379,7 @@ export default function PostReferralPage() {
                   {scheduled ? (
                     <>
                       {f.start && <>Timing category: <TierBadge urgency={band(f.start)} /></>}
-                      Last Min: now–2 h; Urgent: over 2–6 h; Short Notice: over 6–48 h; Routine: over 48 h. These describe the required start, not a fulfilment guarantee.
+                      Last Minute: now–2 h; Urgent: over 2–6 h; Short Notice: over 6–48 h; Routine: over 48 h. These describe the required start, not a fulfilment guarantee.
                     </>
                   ) : "Discovery requests with an undecided schedule are not given an immediate-start category. The response deadline governs follow-up; it does not guarantee support."}
                 </p>

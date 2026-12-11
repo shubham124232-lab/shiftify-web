@@ -26,13 +26,13 @@ import { saveGuestRole, loadGuestRole, type GuestPostingRole } from "@/lib/store
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { ParticipantPostWizard } from "@/components/participant/ParticipantPostWizard";
 
-const TIER_ORDER: PostingTier[] = ["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
+const TIER_ORDER: PostingTier[] = ["LAST_MINUTE", "URGENT", "SHORT_NOTICE", "ROUTINE"];
 
 // Lane colours match the homepage timing lanes and the wizard side panel.
 const TIER_ACCENT: Record<PostingTier, string> = {
-  RAPID: "#FF2340",
+  LAST_MINUTE: "#FF2340",
   URGENT: "#FF8500",
-  LAST_MINUTE: "#00A06A",
+  SHORT_NOTICE: "#00A06A",
   ROUTINE: "#547FC4",
 };
 
@@ -47,9 +47,9 @@ function PickerShell({ title, description, children }: { title: string; descript
 }
 
 const TIER_DESCRIPTIONS: Record<PostingTier, string> = {
-  RAPID: "Shortest journey — essential information only, no long-form writing required.",
+  LAST_MINUTE: "Shortest journey — essential information only, no long-form writing required.",
   URGENT: "Still fast, with a little more scheduling detail to reduce unsuitable responses.",
-  LAST_MINUTE: "Fuller detail while remaining selection-led.",
+  SHORT_NOTICE: "Fuller detail while remaining selection-led.",
   ROUTINE: "One-time or recurring — the most detailed journey, still mostly selections.",
 };
 
@@ -109,9 +109,9 @@ function ProviderPostExtras({ children, onContinue }: { children?: React.ReactNo
 }
 
 const PROVIDER_LANES: Record<PostingTier, { title: string; timing: string; badge: string; cls: string; icon: React.ReactNode }> = {
-  RAPID:       { title: "Last Min staffing",    timing: "Now–2 hours",           badge: "Last Min",       cls: "pd-badge-rapid",       icon: <Zap /> },
+  LAST_MINUTE:       { title: "Last Minute staffing",    timing: "Now–2 hours",           badge: "Last Minute",       cls: "pd-badge-rapid",       icon: <Zap /> },
   URGENT:      { title: "Urgent staffing",      timing: "Over 2–6 hours",  badge: "Urgent",      cls: "pd-badge-urgent",   icon: <Clock /> },
-  LAST_MINUTE: { title: "Short Notice staffing", timing: "Over 6–48 hours",        badge: "Short Notice", cls: "pd-badge-last-minute", icon: <Timer /> },
+  SHORT_NOTICE: { title: "Short Notice staffing", timing: "Over 6–48 hours",        badge: "Short Notice", cls: "pd-badge-last-minute", icon: <Timer /> },
   ROUTINE:     { title: "Routine staffing",     timing: "More than 48 hours", badge: "Routine", cls: "pd-badge-routine",     icon: <CalendarDays /> },
 };
 

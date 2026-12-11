@@ -294,7 +294,7 @@ function SubscriptionPage() {
           </div>
         )}
         <p className="text-xs leading-relaxed text-slate-500">
-          Prices include GST. Available Now is self-reported worker status, not a paid worker ranking. Rapid matching and ordinary replacement support are core features. Add-ons do not guarantee a match or faster care.
+          Prices include GST. Available Now is self-reported worker status, not a paid worker ranking. Last Minute matching and ordinary replacement support are core features. Add-ons do not guarantee a match or faster care.
         </p>
 
         <Panel title="Pay as you go" action={<WsOutline href="/jobs/post">Start support request</WsOutline>}>

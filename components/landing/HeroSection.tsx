@@ -2,7 +2,7 @@
 'use client';
 
 const quickSupport = [
-  { icon: 'bi-exclamation-triangle-fill', title: 'Last Min',              desc: 'A worker has cancelled',       color: 'var(--td-pink)', href: '#emergency',   time: '< 60 mins' },
+  { icon: 'bi-exclamation-triangle-fill', title: 'Last Minute',              desc: 'A worker has cancelled',       color: 'var(--td-pink)', href: '#emergency',   time: '< 60 mins' },
   { icon: 'bi-clock-fill',                title: 'Urgent Support',        desc: 'Needed within a few hours',     color: 'var(--td-black)', href: '#marketplace', time: '1-4 hrs'            },
   { icon: 'bi-calendar-check-fill',       title: 'Last-Minute Support',   desc: 'Needed today or soon',          color: 'var(--td-dark-text)', href: '#marketplace', time: '24-48 hrs'          },
   { icon: 'bi-people-fill',               title: 'Regular Support',       desc: 'Future or recurring',           color: 'var(--td-dark-text-soft)', href: '#marketplace', time: 'Routine'            },

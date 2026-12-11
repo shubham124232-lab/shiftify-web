@@ -45,9 +45,16 @@ export function useCoordinatorParticipants() {
 }
 
 // The selected participant view is shared by every coordinator page, so it survives navigation.
-let scope = "ALL";
+// It is also kept in this tab's session storage, so a reload or a direct link keeps the same participant.
+const SCOPE_KEY = "shiftify_coordinator_scope";
+const storedScope = () => (typeof window === "undefined" ? null : window.sessionStorage.getItem(SCOPE_KEY));
+let scope = storedScope() || "ALL";
 const scopeListeners = new Set<() => void>();
-function setScope(v: string) { scope = v; scopeListeners.forEach((l) => l()); }
+function setScope(v: string) {
+  scope = v;
+  if (typeof window !== "undefined") window.sessionStorage.setItem(SCOPE_KEY, v);
+  scopeListeners.forEach((l) => l());
+}
 function subscribeScope(l: () => void) { scopeListeners.add(l); return () => { scopeListeners.delete(l); }; }
 
 /** "ALL" or a participant id; same value on every coordinator page. */
@@ -375,9 +382,9 @@ export function Avatar({ name, tone = "pink" }: { name: string; tone?: "pink" | 
 // ── Request timing ───────────────────────────────────────────────────────────
 
 export const TIERS: { key: string; label: string; range: string }[] = [
-  { key: "RAPID",       label: "Last Min",     range: "Now–2 hours" },
+  { key: "LAST_MINUTE",       label: "Last Minute",     range: "Now–2 hours" },
   { key: "URGENT",      label: "Urgent",       range: "Over 2–6 hours" },
-  { key: "LAST_MINUTE", label: "Short Notice", range: "Over 6–48 hours" },
+  { key: "SHORT_NOTICE", label: "Short Notice", range: "Over 6–48 hours" },
   { key: "ROUTINE",     label: "Routine",      range: "Over 48 hours" },
 ];
 export const TIER_LABEL: Record<string, string> = Object.fromEntries(TIERS.map((t) => [t.key, t.label]));
@@ -385,9 +392,9 @@ export const TIER_LABEL: Record<string, string> = Object.fromEntries(TIERS.map((
 // Coordinator-workspace palette (display only; stored urgency values are unchanged).
 const TIER_STYLE: Record<string, { bg: string; color: string; solid: string }> = {
   ALL:         { bg: "#ffeaed", color: "#b71d3e", solid: "#d62056" },
-  RAPID:       { bg: "#ffeaed", color: "#b71d3e", solid: "#d62056" },
+  LAST_MINUTE:       { bg: "#ffeaed", color: "#b71d3e", solid: "#d62056" },
   URGENT:      { bg: "#fff5e7", color: "#b96608", solid: "#d58b22" },
-  LAST_MINUTE: { bg: "#e9f1ff", color: "#315aa0", solid: "#3a9d94" },
+  SHORT_NOTICE: { bg: "#e9f1ff", color: "#315aa0", solid: "#3a9d94" },
   ROUTINE:     { bg: "#edf2ff", color: "#476ac0", solid: "#587cc1" },
 };
 export const tierStyle = (urgency?: string) => TIER_STYLE[urgency || "ROUTINE"] ?? TIER_STYLE.ROUTINE;

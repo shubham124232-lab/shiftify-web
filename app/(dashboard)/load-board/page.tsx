@@ -13,9 +13,9 @@ import { PmSharedRequests } from "@/components/pm/PmNetwork";
 import { shiftText } from "@/lib/schedule";
 
 const URGENCY_BADGE: Record<string, string> = {
-  RAPID:       "bg-red-100 text-red-700",
+  LAST_MINUTE:       "bg-red-100 text-red-700",
   URGENT:      "bg-orange-100 text-orange-700",
-  LAST_MINUTE: "bg-teal-100 text-teal-700",
+  SHORT_NOTICE: "bg-teal-100 text-teal-700",
   ROUTINE:     "bg-slate-100 text-slate-500",
 };
 
@@ -25,7 +25,7 @@ const CATEGORIES = [
   "OVERNIGHT_SUPPORT", "SIL_SUPPORT", "RESPITE", "OTHER",
 ];
 
-const URGENCIES = ["", "RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
+const URGENCIES = ["", "LAST_MINUTE", "URGENT", "SHORT_NOTICE", "ROUTINE"];
 
 export default function LoadBoardRoute() {
   const { activeRole } = useAuth();

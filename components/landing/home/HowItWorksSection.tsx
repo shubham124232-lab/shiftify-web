@@ -7,13 +7,13 @@ import { IconLastMinute, IconRapid, IconRoutine, IconUrgent } from './PremiumIco
    readable on the lane's filled button. */
 const lanes = [
   {
-    key: 'rapid', window: 'Now → 2 hrs', name: 'Last Min support', Icon: IconRapid,
+    key: 'rapid', window: 'Now → 2 hrs', name: 'Last Minute support', Icon: IconRapid,
     accent: 'var(--sf-rapid)', onAccent: '#fff',
     heading: 'Support needed in the next 2 hours. Post it now.',
     body: 'A short request alerts suitable people who are available now and within your chosen area.',
-    cta: 'Post Last Min request',
+    cta: 'Post Last Minute request',
     steps: [
-      { title: 'Post your immediate need', desc: 'Flag it as Last Min and it goes out right away.' },
+      { title: 'Post your immediate need', desc: 'Flag it as Last Minute and it goes out right away.' },
       { title: 'Nearby workers are notified first', desc: 'Matching narrows to workers who can start within 2 hours.' },
       { title: 'Confirm as soon as someone responds', desc: 'Lock in the worker and shift details fast.' },
     ],

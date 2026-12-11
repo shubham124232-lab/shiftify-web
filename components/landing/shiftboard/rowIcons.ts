@@ -6,9 +6,9 @@ import { IconLastMinute, IconRapid, IconRoutine, IconUrgent } from '../home/Prem
 // Lane icons shared by the home hero board, the public shiftboard (rows and
 // timing tabs) and the Live Dashboard: the home page's duotone set.
 const LANE_ICON: Record<ShiftboardUrgency, typeof IconRapid> = {
-  RAPID: IconRapid,
+  LAST_MINUTE: IconRapid,
   URGENT: IconUrgent,
-  LAST_MINUTE: IconLastMinute,
+  SHORT_NOTICE: IconLastMinute,
   ROUTINE: IconRoutine,
 };
 

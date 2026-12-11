@@ -1,7 +1,7 @@
 "use client";
 
 // Booking flow v3 (Part A, front end 1): Support Worker Respond keeps today's two-card layout with the acknowledgement
-// ticks, the optional note and the earliest-arrival field for Last Min and Urgent. "Respond with details" adds a
+// ticks, the optional note and the earliest-arrival field for Last Minute and Urgent. "Respond with details" adds a
 // proposed rate and adjusted hours. An empty body responds on the posted terms.
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
@@ -39,12 +39,13 @@ const toLocalInput = (iso: string) => {
 
 export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
   const [message, setMessage] = useState("");
-  // Last Min (RAPID) and Urgent requests ask for the earliest time the worker can arrive.
-  const asksArrival = job.urgency === "RAPID" || job.urgency === "URGENT";
+  // Last Minute (LAST_MINUTE) and Urgent requests ask for the earliest time the worker can arrive.
+  const asksArrival = job.urgency === "LAST_MINUTE" || job.urgency === "URGENT";
   const [arrival, setArrival] = useState("");
   const arrivalOk = !asksArrival || (!!arrival && new Date(arrival).getTime() > Date.now());
   const [showDetails, setShowDetails] = useState(false);
   const [rate, setRate] = useState("");
+  const [rateReason, setRateReason] = useState("");
   const [hoursStart, setHoursStart] = useState(toLocalInput(job.scheduledStartAt));
   const [hoursEnd, setHoursEnd] = useState(job.scheduledEndAt ? toLocalInput(job.scheduledEndAt) : "");
   const hoursOk = !showDetails || (!!hoursStart && !!hoursEnd && new Date(hoursEnd).getTime() > new Date(hoursStart).getTime());
@@ -66,7 +67,7 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
       const details = withDetails
         ? {
             ...(message.trim() ? { note: message.trim() } : {}),
-            ...(rate ? { proposedRate: Number(rate) } : {}),
+            ...(rate ? { proposedRate: Number(rate), ...(rateReason.trim() ? { counterReason: rateReason.trim() } : {}) } : {}),
             proposedStartAt: new Date(hoursStart).toISOString(),
             proposedEndAt: new Date(hoursEnd).toISOString(),
           }
@@ -140,6 +141,14 @@ export function ApplyModal({ job, onClose, onSuccess }: ApplyModalProps) {
                   <input type="number" min={0} max={9999} step="0.01" value={rate} onChange={(e) => setRate(e.target.value)}
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
                 </label>
+                {rate && (
+                  <label className="block text-sm">
+                    <span className="mb-1 block text-xs font-semibold text-slate-700">Reason for your rate (optional, max 500)</span>
+                    <textarea rows={2} maxLength={500} value={rateReason} onChange={(e) => setRateReason(e.target.value)}
+                      placeholder="Only the poster sees this."
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
+                  </label>
+                )}
                 <label className="block text-sm">
                   <span className="mb-1 block text-xs font-semibold text-slate-700">Hours you can cover: start</span>
                   <input type="datetime-local" value={hoursStart} onChange={(e) => setHoursStart(e.target.value)}

@@ -13,7 +13,7 @@ import { WorkerInvitations } from "@/components/worker/WorkerInvitations";
 import { WORKER_EXTRAS } from "@/lib/feature-flags";
 import { shiftText } from "@/lib/schedule";
 
-const URGENCY_LABEL: Record<string, string> = { RAPID: "Last Min", URGENT: "Urgent", LAST_MINUTE: "Short Notice", ROUTINE: "Routine" };
+const URGENCY_LABEL: Record<string, string> = { LAST_MINUTE: "Last Minute", URGENT: "Urgent", SHORT_NOTICE: "Short Notice", ROUTINE: "Routine" };
 
 interface JobInvite {
   id: string;

@@ -453,7 +453,7 @@ function JobsBrowsePage() {
         {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
         {canApply && (
           <div className="flex gap-2 mb-4 flex-wrap">
-            {([["", "Best matches"], ["RAPID", "Last Min"], ["URGENT", "Urgent"], ["LAST_MINUTE", "Short Notice"], ["ROUTINE", "Routine"], ["SAVED", "Saved"]] as [string, string][]).map(([v, l]) => {
+            {([["", "Best matches"], ["LAST_MINUTE", "Last Minute"], ["URGENT", "Urgent"], ["SHORT_NOTICE", "Short Notice"], ["ROUTINE", "Routine"], ["SAVED", "Saved"]] as [string, string][]).map(([v, l]) => {
               const active = v === "SAVED" ? savedOnly : !savedOnly && appliedFilters.urgency === v;
               return (
                 <button key={v} type="button"

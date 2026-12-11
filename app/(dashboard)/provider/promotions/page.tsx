@@ -59,9 +59,9 @@ export default function ProviderPromotionsPage() {
           <article className="pd-record-card">
             <Star className="pd-icon-plain" />
             <h2>Featured Shift</h2>
-            <p className="pd-card-body" style={{ margin: 0 }}>Paid visibility for live Short Notice and Routine requests only. Last Min and Urgent receive ordinary matching without a Featured upsell.</p>
+            <p className="pd-card-body" style={{ margin: 0 }}>Paid visibility for live Short Notice and Routine requests only. Last Minute and Urgent receive ordinary matching without a Featured upsell.</p>
             <div>
-              {FEATURED_PRICE.filter((p) => p.urgency === "LAST_MINUTE" || p.urgency === "ROUTINE").map((p) => (
+              {FEATURED_PRICE.filter((p) => p.urgency === "SHORT_NOTICE" || p.urgency === "ROUTINE").map((p) => (
                 <div key={p.urgency} className="pd-review-row"><span>{p.label} · {p.window}</span><strong>${p.price.toFixed(2)}</strong></div>
               ))}
             </div>

@@ -128,7 +128,6 @@ export function RequestDetailDialog({ jobId, own, onClose }: { jobId: string; ow
                 <div><dt className="text-xs text-[#69707e]">Owner</dt><dd className="m-0 font-semibold text-[#17181d]">{job.staffing?.ownerName ?? job.postedBy?.name ?? "—"}</dd></div>
               </dl>
               <div className="space-y-2">
-                <Button variant="outline" className="!h-9 w-full !text-sm" onClick={() => setFlow("team")}>Check internal team</Button>
                 <Button className="!h-9 w-full bg-[#c91355] !text-sm hover:bg-[#b01048]" onClick={() => setFlow("applications")}>View applications</Button>
                 <Link href={`/messages?job=${job.id}`} className="block"><Button variant="outline" className="!h-9 w-full !text-sm">Assignment conversation</Button></Link>
               </div>
@@ -205,7 +204,7 @@ const STATE_CENTRE: Record<string, { lat: number; lng: number }> = {
   NSW: { lat: -33.87, lng: 151.0 }, VIC: { lat: -37.81, lng: 144.96 }, QLD: { lat: -27.47, lng: 153.03 },
   WA: { lat: -31.95, lng: 115.86 }, SA: { lat: -34.93, lng: 138.6 }, TAS: { lat: -42.88, lng: 147.33 }, ACT: { lat: -35.28, lng: 149.13 },
 };
-const PIN_COLOUR: Record<string, string> = { RAPID: "#dc2626", URGENT: "#d97706", LAST_MINUTE: "#ea580c", ROUTINE: "#2563eb" };
+const PIN_COLOUR: Record<string, string> = { LAST_MINUTE: "#dc2626", URGENT: "#d97706", SHORT_NOTICE: "#ea580c", ROUTINE: "#2563eb" };
 const SCENARIOS = [
   { value: "normal", label: "Normal demo", factor: 1 },
   { value: "slow", label: "Slow traffic demo", factor: 1.6 },
@@ -373,7 +372,7 @@ export function NearbyRequestsDialog({ requests, onClose, onOpen, mode = "staffi
                     </a>
                     {mode === "opportunity"
                       ? onRespond && <Button size="sm" onClick={() => { setTravelAck(false); setConfirmTravel({ id: j.id, title: j.title, travel, ok }); }}>Respond as Provider</Button>
-                      : <Link href="/provider/workforce"><Button size="sm" type="button">Check internal team</Button></Link>}
+                      : <Link href="/provider/workforce"><Button size="sm" type="button">Open internal team</Button></Link>}
                   </div>
                 </li>
               );

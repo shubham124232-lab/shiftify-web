@@ -120,7 +120,7 @@ const options: Option[] = [
 
 /* Featured Shift rows carry their lane colour. */
 const laneClass: Record<string, string> = {
-  'Last Min': 'is-rapid',
+  'Last Minute': 'is-rapid',
   Urgent: 'is-urgent',
   'Short Notice': 'is-lastmin',
   Routine: 'is-routine',

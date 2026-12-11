@@ -1,5 +1,5 @@
 // Master support-service catalogue shared by all four participant posting
-// journeys (Last Min/Urgent/Short Notice/Routine). Category ids map onto the
+// journeys (Last Minute/Urgent/Short Notice/Routine). Category ids map onto the
 // EXISTING Backend JobCategory enum (Backend/prisma/schema.prisma) — no new
 // category values were added; a few of the doc's 13 categories intentionally
 // collapse onto one existing enum value (e.g. "Transport and appointment

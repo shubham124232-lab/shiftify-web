@@ -17,9 +17,9 @@ const rotatingWords = [
 ] as const;
 
 const tabs = [
-  { label: 'Last Min',       board: 'Last Min',       sub: 'Now – 2 hours',   key: 'rapid',   accent: 'var(--sf-rapid)',   urgency: 'RAPID'       },
+  { label: 'Last Minute',       board: 'Last Minute',       sub: 'Now – 2 hours',   key: 'rapid',   accent: 'var(--sf-rapid)',   urgency: 'LAST_MINUTE'       },
   { label: 'Urgent',      board: 'Urgent',      sub: '2 – 6 hours',    key: 'urgent',  accent: 'var(--sf-urgent)',  urgency: 'URGENT'      },
-  { label: 'Short Notice', board: 'Short Notice', sub: '6 – 48 hours',    key: 'lastmin', accent: 'var(--sf-lastmin)', urgency: 'LAST_MINUTE' },
+  { label: 'Short Notice', board: 'Short Notice', sub: '6 – 48 hours',    key: 'lastmin', accent: 'var(--sf-lastmin)', urgency: 'SHORT_NOTICE' },
   { label: 'Routine',     board: 'Routine',     sub: 'Beyond 48 hours', key: 'routine', accent: 'var(--sf-routine)', urgency: 'ROUTINE'     },
 ] as const;
 

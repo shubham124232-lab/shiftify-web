@@ -121,7 +121,7 @@ function LastMinuteJourneyBase() {
 
   useEffect(() => {
     if (!isAuth) setGuestRole(loadGuestRole());
-    const d = (isAuth ? loadResumableDraft("LAST_MINUTE", activeRole) : loadGuestDraft("LAST_MINUTE")) as Record<string, unknown> | null;
+    const d = (isAuth ? loadResumableDraft("SHORT_NOTICE", activeRole) : loadGuestDraft("SHORT_NOTICE")) as Record<string, unknown> | null;
     if (!d) {
       const def = loadPostingDefaults();
       if (def?.suburb) setSuburb(def.suburb);
@@ -176,7 +176,7 @@ function LastMinuteJourneyBase() {
       const m = (new Date(startDateTime).getTime() - Date.now()) / 60000;
       if (!startDateTime) return "Date, start time and duration are required.";
       if (m < -1) return "Choose a start time from now onwards.";
-      if (m <= 360) return "Short Notice Support starts more than 6 hours from now. For sooner support, post an Urgent or Last Min request.";
+      if (m <= 360) return "Short Notice Support starts more than 6 hours from now. For sooner support, post an Urgent or Last Minute request.";
       if (m > 48 * 60) return "Short Notice Support must start within 48 hours. For a later start, post a Routine request.";
     }
     if (key === "schedule" && !(isCoordinator && endTime) && !(parseFloat(durationHours) > 0)) return isCoordinator ? "Enter an end time or a duration." : "Date, start time and duration are required.";
@@ -194,6 +194,7 @@ function LastMinuteJourneyBase() {
     if (key === "requirements" && audience === "COORDINATOR" && !hasRequirementsChoice(requirements)) return "Select what is essential, or choose No additional requirement.";
     if (key === "safety" && audience !== "PROVIDER" && !hasSafetyChoice(safety)) return "Select any essential safety information, or choose No special safety information.";
     if (key === "funding" && audience !== "PROVIDER") { const e = fundingChoiceError(funding); if (e) return e; }
+    if (key === "funding" && audience === "PROVIDER" && !funding.rateChoice) return "Choose how you'd like to set the rate.";
     if (key === "funding" && audience === "PROVIDER" && funding.rateChoice === "OFFERED_RATE" && !(parseFloat(funding.offeredRate) > 0)) return "Enter the offered hourly rate.";
     if (key === "updates" && isCoordinator && !updateMethods.some((m) => COORDINATOR_OWN_METHODS.includes(m))) return "Select at least one way for you to receive updates (in-app, SMS or email).";
     if (key === "updates" && !isCoordinator && updateMethods.length === 0) return "Select at least one update method.";
@@ -222,21 +223,21 @@ function LastMinuteJourneyBase() {
       void submitCommon(false); return;
     }
     const nextStep = step + 1;
-    if (!isAuth) saveGuestDraft("LAST_MINUTE", guestRole ?? "PARTICIPANT", draftState(nextStep));
+    if (!isAuth) saveGuestDraft("SHORT_NOTICE", guestRole ?? "PARTICIPANT", draftState(nextStep));
     setStep(nextStep);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function back() {
     setError(null);
     const prevStep = Math.max(0, step - 1);
-    if (!isAuth) saveGuestDraft("LAST_MINUTE", guestRole ?? "PARTICIPANT", draftState(prevStep));
+    if (!isAuth) saveGuestDraft("SHORT_NOTICE", guestRole ?? "PARTICIPANT", draftState(prevStep));
     setStep(prevStep);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function submitCommon(asDraft: boolean) {
     if (!isAuth) {
-      saveGuestDraft("LAST_MINUTE", guestRole ?? "PARTICIPANT", draftState(step));
+      saveGuestDraft("SHORT_NOTICE", guestRole ?? "PARTICIPANT", draftState(step));
       router.push("/register");
       return;
     }
@@ -253,7 +254,7 @@ function LastMinuteJourneyBase() {
         title: `${category?.label ?? "Support"} — Short Notice Support`,
         description: note.trim() || `Short Notice support request: ${category?.label ?? ""}`,
         category: catalogue.categoryId,
-        urgency: "LAST_MINUTE",
+        urgency: "SHORT_NOTICE",
         scheduledStartAt: start.toISOString(),
         scheduledEndAt: end.toISOString(),
         totalHours: hours,
@@ -290,7 +291,7 @@ function LastMinuteJourneyBase() {
     } finally { setSaving(false); }
   }
 
-  if (submitted) return <LiveRequestScreen tier="LAST_MINUTE" tierLabel="Short Notice Support" jobId={submitted.id} isDraft={submitted.isDraft} verificationRequired={submitted.verificationRequired} audience={isProvider ? "PROVIDER" : isCoordinator ? "COORDINATOR" : undefined} />;
+  if (submitted) return <LiveRequestScreen tier="SHORT_NOTICE" tierLabel="Short Notice Support" jobId={submitted.id} isDraft={submitted.isDraft} verificationRequired={submitted.verificationRequired} audience={isProvider ? "PROVIDER" : isCoordinator ? "COORDINATOR" : undefined} />;
 
   const category = getCatalogueCategory(catalogue.categoryId);
   const titles: Record<StepKey, string> = {
@@ -383,7 +384,7 @@ function LastMinuteJourneyBase() {
       {key === "location" && (
         <div className="space-y-4">
           <label className={lbl}>Where will support take place?</label>
-          <RadioCards value={locationType} onChange={setLocationType} options={locationOptions(audience, "LAST_MINUTE")} />
+          <RadioCards value={locationType} onChange={setLocationType} options={locationOptions(audience, "SHORT_NOTICE")} />
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2"><label className={lbl}>Suburb/postcode *</label><input className={inp} value={suburb} onChange={(e) => setSuburb(e.target.value)} /></div>
             <div><label className={lbl}>State</label><select className={inp} value={state} onChange={(e) => setState(e.target.value)}>{STATES.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
@@ -500,6 +501,6 @@ function LastMinuteJourneyBase() {
 // Providers have their own staffing-request journey (Provider doc PR-R01–R05); every other role uses this one.
 export default function LastMinuteJourney() {
   const { activeRole } = useAuth();
-  if (activeRole === "PROVIDER") return <ProviderStaffingWizard tier="LAST_MINUTE" />;
+  if (activeRole === "PROVIDER") return <ProviderStaffingWizard tier="SHORT_NOTICE" />;
   return <LastMinuteJourneyBase />;
 }

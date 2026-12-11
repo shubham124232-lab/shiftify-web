@@ -9,7 +9,7 @@ import { listAdminJobs, cancelJob, type AdminJob } from "@/lib/api/admin";
 import { shiftText } from "@/lib/schedule";
 
 const STATUSES   = ["", "OPEN", "OFFERED", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CONFIRMED", "CANCELLED", "DRAFT"];
-const URGENCIES  = ["", "RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
+const URGENCIES  = ["", "LAST_MINUTE", "URGENT", "SHORT_NOTICE", "ROUTINE"];
 
 export default function AdminJobsPage() {
   const [jobs, setJobs]       = useState<AdminJob[]>([]);
@@ -92,7 +92,7 @@ export default function AdminJobsPage() {
                       <td className="px-4 py-3 text-slate-500">{j.category.replace("_", " ")}</td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                          j.urgency === "RAPID"  ? "bg-red-100 text-red-700" :
+                          j.urgency === "LAST_MINUTE"  ? "bg-red-100 text-red-700" :
                           j.urgency === "URGENT" ? "bg-orange-100 text-orange-700" :
                           "bg-slate-100 text-slate-600"
                         }`}>{urgencyLabel(j.urgency)}</span>

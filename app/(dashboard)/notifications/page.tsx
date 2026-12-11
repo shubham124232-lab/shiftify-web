@@ -59,7 +59,7 @@ function providerTarget(n: Notif): string {
     case "DOCUMENT_EXPIRING": case "DOC_VERIFIED": case "DOC_REJECTED": return "/documents";
     case "NEW_JOB_NEARBY": return "/provider/matched-requests";
     case "NEW_MESSAGE": return "/messages";
-    case "TEAM_AVAILABILITY_REQUEST": return "/provider/team-availability";
+    case "TEAM_AVAILABILITY_REQUEST": return "/provider/workforce";
     case "PROVIDER_JOIN_REQUEST": return "/provider/administrators";
     case "DIRECT_INQUIRY_RECEIVED": return "/provider/enquiries";
     default: return jobId ? `/jobs/${jobId}` : "/jobs/my";

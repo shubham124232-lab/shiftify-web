@@ -102,8 +102,6 @@ export default function ProviderDashboardPage() {
   const [referral, setReferral] = useState<{ qualified: number; target: number; rewardUnlocked: boolean } | null>(null);
   useEffect(() => { api.get<{ qualified: number; target: number; rewardUnlocked: boolean }>("/refer-and-earn/me").then(setReferral).catch(() => undefined); }, []);
   const [reviewJob, setReviewJob] = useState<JobSummary | null>(null);
-  // Team availability replies per shift: jobId → { available, awaiting }.
-  const [teamReplies, setTeamReplies] = useState<Record<string, { available: number; awaiting: number }>>({});
   const [reposting, setReposting] = useState<string | null>(null);
   const [repostError, setRepostError] = useState<string | null>(null);
   const [postOpen, setPostOpen] = useState(false);
@@ -134,21 +132,6 @@ export default function ProviderDashboardPage() {
       .then((d) => setData(d as ProviderDashboard))
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-
-    api.get<{ requests: { jobId?: string | null; replies: { status: string }[] }[] }>("/provider-workspace/team-availability")
-      .then((r) => {
-        const m: Record<string, { available: number; awaiting: number }> = {};
-        for (const req of r.requests ?? []) {
-          if (!req.jobId) continue;
-          const cur = (m[req.jobId] ??= { available: 0, awaiting: 0 });
-          for (const rep of req.replies ?? []) {
-            if (rep.status === "AVAILABLE") cur.available += 1;
-            else if (rep.status === "PENDING") cur.awaiting += 1;
-          }
-        }
-        setTeamReplies(m);
-      })
-      .catch(() => setTeamReplies({}));
 
     api.get<{ jobs: StaffingRow[] }>("/jobs/my")
       .then((r) => setPast(r.jobs ?? []))
@@ -446,32 +429,6 @@ export default function ProviderDashboardPage() {
               ))}
             </div>
           </section>
-
-          <details className="pd-panel pd-disclosure">
-            <summary>
-              <span className="pd-icon-tile"><Users /></span>
-              <span>
-                <strong>Team availability</strong>
-                <small>Check replies for a specific shift</small>
-              </span>
-              <span className="pd-disclosure-chevron">⌄</span>
-            </summary>
-            {attention.length === 0 ? (
-              <p className="pd-quiet-empty m-0">No open shifts to check.</p>
-            ) : attention.slice(0, 3).map((j) => {
-              const t = teamReplies[j.id] ?? { available: 0, awaiting: 0 };
-              return (
-                <div key={j.id} className="pd-task-row">
-                  <div>
-                    <strong>{j.title}</strong>
-                    <p>{`${shiftText(j.scheduledStartAt, new Date(j.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))} · ${j.suburb}`}<br />{t.available} available · {t.awaiting} awaiting response</p>
-                  </div>
-                  <Link href={`/provider/team-availability?jobId=${j.id}`} className="pd-btn">Check</Link>
-                </div>
-              );
-            })}
-            <div className="pd-disclosure-footer"><Link href="/provider/team-availability" className="pd-btn pd-btn-ghost pd-btn-sm">View team availability</Link></div>
-          </details>
 
           <div className="pd-shortcut">
             <span className="pd-icon-tile"><RefreshCw /></span>

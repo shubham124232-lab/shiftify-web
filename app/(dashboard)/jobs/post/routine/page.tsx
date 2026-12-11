@@ -219,7 +219,7 @@ function RoutineJourneyBase() {
     if (isRecurringPattern(pattern) && !(parseFloat(ongoingHoursPerVisit) > 0)) return "Enter the hours per visit.";
     if (ongoingEndDate && isRecurringPattern(pattern) && new Date(ongoingEndDate) < new Date(ongoingStartDate)) return "The end date must be after the start date.";
     const m = (firstStartEnd().start.getTime() - Date.now()) / 60000;
-    if (m <= 48 * 60) return "Routine Support starts more than 48 hours from now. For sooner support, post a Short Notice, Urgent or Last Min request.";
+    if (m <= 48 * 60) return "Routine Support starts more than 48 hours from now. For sooner support, post a Short Notice, Urgent or Last Minute request.";
     return null;
   }
 
@@ -238,6 +238,7 @@ function RoutineJourneyBase() {
     if (key === "prefs" && isCoordinator && !hasRoutinePreferenceChoice(routinePrefs)) return "Select what matters for a good match, or choose No additional preference.";
     if (key === "safety" && audience !== "PROVIDER" && !hasSafetyChoice(safety)) return "Select any relevant safety information, or choose No special safety information.";
     if (key === "fundingType" && audience !== "PROVIDER" && !funding.fundingType) return "Choose how this support will be paid for (\"I'm not sure\" is allowed).";
+    if (key === "fundingType" && audience === "PROVIDER" && !funding.rateChoice) return "Choose how you'd like to set the rate.";
     if (key === "fundingType" && audience === "PROVIDER" && funding.rateChoice === "OFFERED_RATE" && !(parseFloat(funding.offeredRate) > 0)) return "Enter the offered hourly rate.";
     if (key === "rate" && !funding.rateChoice) return "Choose how you'd like to set the rate.";
     if (key === "rate" && funding.rateChoice === "OFFERED_RATE" && !(parseFloat(funding.offeredRate) > 0)) return "Enter the offered hourly rate.";

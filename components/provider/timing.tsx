@@ -4,11 +4,11 @@ import { Zap, Clock, Timer, CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Provider timing categories (approved demo names and windows; stored tiers keep their keys):
-// RAPID 0–2 h → "Last Min", URGENT 2–6 h, LAST_MINUTE 6–48 h → "Short Notice", ROUTINE 48 h+.
+// LAST_MINUTE 0–2 h → "Last Minute", URGENT 2–6 h, SHORT_NOTICE 6–48 h → "Short Notice", ROUTINE 48 h+.
 export const PROVIDER_TIERS = [
-  { key: "RAPID",       label: "Last Min",     hint: "Now–2 hours",     icon: Zap,          badge: "pd-badge-rapid" },
+  { key: "LAST_MINUTE",       label: "Last Minute",     hint: "Now–2 hours",     icon: Zap,          badge: "pd-badge-rapid" },
   { key: "URGENT",      label: "Urgent",       hint: "Over 2–6 hours",  icon: Clock,        badge: "pd-badge-urgent" },
-  { key: "LAST_MINUTE", label: "Short Notice", hint: "Over 6–48 hours", icon: Timer,        badge: "pd-badge-last-minute" },
+  { key: "SHORT_NOTICE", label: "Short Notice", hint: "Over 6–48 hours", icon: Timer,        badge: "pd-badge-last-minute" },
   { key: "ROUTINE",     label: "Routine",      hint: "Over 48 hours",   icon: CalendarDays, badge: "pd-badge-routine" },
 ] as const;
 

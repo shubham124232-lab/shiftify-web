@@ -169,9 +169,9 @@ export function WorkerScheduleForm() {
 
 // ── Available Now ────────────────────────────────────────────────────────────
 const REQUEST_TYPES: [string, string, string[]][] = [
-  ["ALL", "Last Min, Urgent, Short Notice & Replacement", ["RAPID", "URGENT", "LAST_MINUTE", "REPLACEMENT"]],
-  ["FAST", "Last Min & Urgent", ["RAPID", "URGENT"]],
-  ["SHORT", "Short Notice & Replacement", ["LAST_MINUTE", "REPLACEMENT"]],
+  ["ALL", "Last Minute, Urgent, Short Notice & Replacement", ["LAST_MINUTE", "URGENT", "SHORT_NOTICE", "REPLACEMENT"]],
+  ["FAST", "Last Minute & Urgent", ["LAST_MINUTE", "URGENT"]],
+  ["SHORT", "Short Notice & Replacement", ["SHORT_NOTICE", "REPLACEMENT"]],
 ];
 const localNow = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 

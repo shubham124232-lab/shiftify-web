@@ -91,9 +91,9 @@ export default function InvoiceDetailPage() {
 
   const catLabel = JOB_CATEGORIES.find(c => c.value === invoice.job.category)?.label ?? invoice.job.category;
   const urgencyColors: Record<string, { bg: string; color: string }> = {
-    RAPID:       { bg: "var(--td-pink-tint)", color: "var(--td-pink-hover)" },
+    LAST_MINUTE:       { bg: "var(--td-pink-tint)", color: "var(--td-pink-hover)" },
     URGENT:      { bg: "var(--td-grey)", color: "var(--td-ink-700)" },
-    LAST_MINUTE: { bg: "var(--td-pink-tint)", color: "var(--td-pink)" },
+    SHORT_NOTICE: { bg: "var(--td-pink-tint)", color: "var(--td-pink)" },
     ROUTINE:     { bg: "var(--td-grey)", color: "var(--td-dark-text-soft)" },
   };
   const urg = urgencyColors[invoice.job.urgency] ?? urgencyColors.ROUTINE;

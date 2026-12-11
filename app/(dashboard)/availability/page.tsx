@@ -55,7 +55,7 @@ const EXPIRY_OPTIONS: [string, string][] = [["UNTIL_PAUSED", "Until paused"], ["
 const RATE_OPTIONS: [string, string][] = [["SAVED", "Saved profile rate"], ["DISCUSS", "Discuss per request"], ["RANGE", "Show rate range"]];
 
 interface AvailableNowSettings {
-  requestTypes?: ("RAPID" | "URGENT" | "LAST_MINUTE" | "REPLACEMENT")[];
+  requestTypes?: ("LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "REPLACEMENT")[];
   areaMode?: "SAVED" | "TODAY";
   suburb?: string;
   servicesMode?: "SAVED" | "SELECT";
@@ -69,9 +69,9 @@ interface AvailableNowSettings {
   scheduledPending?: boolean;
 }
 
-const AN_REQUEST_TYPES: { value: "RAPID" | "URGENT" | "LAST_MINUTE" | "REPLACEMENT"; label: string }[] = [
-  { value: "RAPID", label: "Last Min" }, { value: "URGENT", label: "Urgent" },
-  { value: "LAST_MINUTE", label: "Short Notice" }, { value: "REPLACEMENT", label: "Replacement" },
+const AN_REQUEST_TYPES: { value: "LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "REPLACEMENT"; label: string }[] = [
+  { value: "LAST_MINUTE", label: "Last Minute" }, { value: "URGENT", label: "Urgent" },
+  { value: "SHORT_NOTICE", label: "Short Notice" }, { value: "REPLACEMENT", label: "Replacement" },
 ];
 const VISIBLE_TO_LABEL: Record<string, string> = {
   ALL: "All eligible users", PARTICIPANTS: "Participants", COORDINATORS: "Support Coordinators", PROVIDERS: "Providers", PAUSED: "Nobody (paused)",
@@ -107,7 +107,7 @@ export default function AvailabilityPage() {
   const [fromInput, setFromInput] = useState("");
   const [togglingNow, setTogglingNow] = useState(false);
   const [nowError, setNowError] = useState<string | null>(null);
-  const [anSettings, setAnSettings] = useState<AvailableNowSettings>({ requestTypes: ["RAPID", "URGENT", "LAST_MINUTE"], areaMode: "SAVED", servicesMode: "SAVED" });
+  const [anSettings, setAnSettings] = useState<AvailableNowSettings>({ requestTypes: ["LAST_MINUTE", "URGENT", "SHORT_NOTICE"], areaMode: "SAVED", servicesMode: "SAVED" });
   const [anEditing, setAnEditing] = useState(false);
   const [anVisibleTo, setAnVisibleTo] = useState("All eligible users");
   const anPaused = !availableNow && !!anSettings.paused;

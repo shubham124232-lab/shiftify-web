@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
 export interface HomeData {
-  lanes: Record<'RAPID' | 'URGENT' | 'LAST_MINUTE' | 'ROUTINE', number>;
+  lanes: Record<'LAST_MINUTE' | 'URGENT' | 'SHORT_NOTICE' | 'ROUTINE', number>;
   totalOpen: number;
   housing: {
     liveCount: number;

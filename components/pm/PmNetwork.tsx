@@ -261,7 +261,7 @@ export function PmSharedRequests() {
       else setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not send the suggestion" });
     } finally { setBusy(false); }
   }
-  const TIMING: Record<string, string> = { "Last Min": "LAST_MINUTE", Urgent: "URGENT", "Short Notice": "SHORT_NOTICE", Routine: "ROUTINE" };
+  const TIMING: Record<string, string> = { "Last Minute": "SHORT_NOTICE", Urgent: "URGENT", "Short Notice": "SHORT_NOTICE", Routine: "ROUTINE" };
   const needle = q.trim().toLowerCase();
   const shown = (rows ?? []).filter((d) => inScope(scope, d.participantId) && !hidden.includes(d.id) && (poster === "All" || d.poster === poster) && (service === "All" || d.category === service)
     && (timing === "All" || d.urgency === TIMING[timing]) && (!needle || [d.title, d.suburb].join(" ").toLowerCase().includes(needle)));
@@ -276,7 +276,7 @@ export function PmSharedRequests() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title or suburb" aria-label="Search requests" />
           <select value={poster} onChange={(e) => setPoster(e.target.value)} aria-label="Posted by"><option value="All">All posters</option><option>Participant</option><option>Support Coordinator</option></select>
           <select value={service} onChange={(e) => setService(e.target.value)} aria-label="Service"><option value="All">All services</option>{JOB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
-          <select value={timing} onChange={(e) => setTiming(e.target.value)} aria-label="Timing category">{["All", "Last Min", "Urgent", "Short Notice", "Routine"].map((t) => <option key={t}>{t}</option>)}</select>
+          <select value={timing} onChange={(e) => setTiming(e.target.value)} aria-label="Timing category">{["All", "Last Minute", "Urgent", "Short Notice", "Routine"].map((t) => <option key={t}>{t}</option>)}</select>
         </div>
         <section className="pd-panel"><div className="pd-panel-head"><h2>Shared support demand</h2></div>
           {rows === null ? <div className="pd-quiet-empty">Loading…</div> : shown.length === 0 ? <div className="pd-quiet-empty">No relevant shared requests match your filters.</div> : (

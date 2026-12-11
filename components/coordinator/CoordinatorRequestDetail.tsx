@@ -21,6 +21,7 @@ import { CancelChoices, otherResponders, runCancel, type CancelMode } from "@/co
 import { AddToCalendarButton } from "@/components/jobs/AddToCalendarButton";
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
+import { RebookCandidates } from "@/components/jobs/RebookCandidates";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
@@ -87,7 +88,7 @@ const coverageOf = (a: Application) => {
 const isProvider = (a: Application) => a.applicantRole === "PROVIDER";
 // Offer acceptance window by timing band (mirrors components/booking/offer-window.ts).
 const OFFER_WINDOW_TEXT: Record<string, [string, string]> = {
-  RAPID: ["a Last Min", "30 minutes"], URGENT: ["an Urgent", "2 hours"], LAST_MINUTE: ["a Short Notice", "12 hours"], ROUTINE: ["a Routine", "24 hours"],
+  LAST_MINUTE: ["a Last Minute", "30 minutes"], URGENT: ["an Urgent", "2 hours"], SHORT_NOTICE: ["a Short Notice", "12 hours"], ROUTINE: ["a Routine", "24 hours"],
 };
 const roleLabel = (a: Application) => (isProvider(a) ? "Provider" : "Support Worker");
 const ndisLabel = (a: Application) => (a.applicant.providerSummary?.ndisRegistered ? "NDIS registered" : null);
@@ -218,9 +219,10 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
       <Link href="/jobs/my" className="text-sm text-[#c91355]">← Requests &amp; Responses</Link>
       {toast && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {job.status === "CANCELLED" && <RebookCandidates jobId={job.id} onBooked={() => { setToast("Booked with the applicant you chose."); void load(); }} />}
       {offerUndo && (
         <UndoBar
-          message={`Offer sent to ${offered?.applicant.name ?? "the worker"}.`}
+          message={offered?.applicantRole === "PROVIDER" ? `Booked with ${offered.applicant.name}.` : `Offer sent to ${offered?.applicant.name ?? "the worker"}.`}
           endpoint={`/jobs/${job.id}/undo-offer`}
           onDone={() => setOfferUndo(false)}
           onUndone={() => { setOfferUndo(false); setToast("Offer withdrawn."); void load(); }}
@@ -418,7 +420,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
 
           {stage === "offer" && (
             <Card><h2 className="m-0 text-base font-bold">Time to accept</h2>
-              <p className="m-0 mt-2 text-sm text-slate-600">Last Min 30 min · Urgent 2 h · Short Notice 12 h · Routine 24 h. Never later than the shift start.</p></Card>
+              <p className="m-0 mt-2 text-sm text-slate-600">Last Minute 30 min · Urgent 2 h · Short Notice 12 h · Routine 24 h. Never later than the shift start.</p></Card>
           )}
           {stage === "responses" && (
             <Card><h2 className="m-0 text-base font-bold">How booking works</h2>

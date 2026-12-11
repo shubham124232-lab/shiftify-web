@@ -77,9 +77,9 @@ const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() *
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Timing label follows the actual start (hours from now).
-export function tierForStart(startIso: string): "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE" {
+export function tierForStart(startIso: string): "LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "ROUTINE" {
   const h = (new Date(startIso).getTime() - Date.now()) / 3_600_000;
-  return h <= 2 ? "RAPID" : h <= 6 ? "URGENT" : h <= 48 ? "LAST_MINUTE" : "ROUTINE";
+  return h <= 2 ? "LAST_MINUTE" : h <= 6 ? "URGENT" : h <= 48 ? "SHORT_NOTICE" : "ROUTINE";
 }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -178,7 +178,7 @@ export function CoordinatorPostWizard() {
   const [continuity, setContinuity] = useState<string[]>([]);
   // 7
   const [funding, setFunding] = useState("SELF_MANAGED");
-  const [rateMode, setRateMode] = useState("QUOTE");
+  const [rateMode, setRateMode] = useState("OFFERED");
   const [rate, setRate] = useState("");
   const [travel, setTravel] = useState("DISCUSS");
   const [needAgreement, setNeedAgreement] = useState(false);
@@ -251,7 +251,7 @@ export function CoordinatorPostWizard() {
       setCommPrefs(typeof wp.communicationPreferences === "string" ? wp.communicationPreferences : "");
       if (typeof wp.searchRadiusKm === "number") setRadius(String(wp.searchRadiusKm));
       if (job.fundingType) setFunding(job.fundingType);
-      setRateMode(job.budgetType === "FIXED_HOURLY" ? "OFFERED" : job.budgetType === "DISCUSS" ? "DISCUSS" : "QUOTE");
+      setRateMode("OFFERED");
       setRate(job.budgetPerHour != null ? String(Number(job.budgetPerHour)) : "");
       if (job.travelReimbursement) setTravel(job.travelReimbursement);
       if (job.visibilityTarget && !job.visibilityTarget.startsWith("PAUSED:")) setAudience(job.visibilityTarget);
@@ -345,7 +345,7 @@ export function CoordinatorPostWizard() {
       ? { type: "ONE_TIME", flexible: flex !== "EXACT" }
       : { type: "ONGOING", arrangement: repeat, days: repeat === "WEEKLY" ? days : undefined, endDate: repeatUntil || undefined, flexible: flex !== "EXACT" };
     const hours = (new Date(end).getTime() - new Date(start).getTime()) / 3_600_000;
-    const fundingBudget = rateMode === "OFFERED" ? "FIXED_HOURLY" : rateMode === "QUOTE" ? "OPEN" : "DISCUSS";
+    const fundingBudget = "FIXED_HOURLY";
     const notes = [
       internalNote.trim(),
       needAgreement ? "Service agreement required before confirmation" : "",
@@ -389,7 +389,7 @@ export function CoordinatorPostWizard() {
       fundingType: funding || undefined,
       budgetType: fundingBudget,
       budgetPerHour: rateMode === "OFFERED" ? parseFloat(rate) : undefined,
-      allowQuotes: rateMode === "QUOTE",
+      allowQuotes: false,
       travelReimbursement: travel,
       internalNote: notes || undefined,
       visibilityTarget: audience,
@@ -427,7 +427,7 @@ export function CoordinatorPostWizard() {
     } finally { setBusy(false); }
   }
 
-  if (done) return <LiveRequestScreen tier={done.tier as "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE"} tierLabel={TIER_LABEL[done.tier] ?? "Support"} jobId={done.id} isDraft={done.draft} audience="COORDINATOR" />;
+  if (done) return <LiveRequestScreen tier={done.tier as "LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "ROUTINE"} tierLabel={TIER_LABEL[done.tier] ?? "Support"} jobId={done.id} isDraft={done.draft} audience="COORDINATOR" />;
 
   const row = (k: string, v: ReactNode) => (
     <div className="grid grid-cols-[130px_1fr] gap-3 border-b border-[#e4e6ed] py-2.5 text-sm last:border-0"><span className="text-[#69707e]">{k}</span><span className="text-[#17181d]">{v}</span></div>
@@ -541,7 +541,7 @@ export function CoordinatorPostWizard() {
                 </Field>
                 <Field label="Rate arrangement *">
                   <select className={ctl} value={rateMode} onChange={(e) => setRateMode(e.target.value)}>
-                    <option value="QUOTE">Ask for a quote</option><option value="OFFERED">Offered hourly rate</option><option value="DISCUSS">Discuss directly</option>
+                    <option value="OFFERED">Offered hourly rate</option>
                   </select>
                 </Field>
                 {rateMode === "OFFERED" && <Field label="Offered hourly rate ($) *"><input type="number" min={0} className={ctl} value={rate} onChange={(e) => setRate(e.target.value)} /></Field>}
@@ -593,7 +593,7 @@ export function CoordinatorPostWizard() {
                   <option value="EXACT">Exact start time</option><option value="FLEXIBLE_SLIGHT">Within 30 minutes</option><option value="FLEXIBLE_ANYTIME">Within 1 hour</option><option value="DISCUSS">Discuss with coordinator</option>
                 </select>
               </Field>
-              <p className="m-0 rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-600">Job category windows: Last Min 0–2 h; Urgent &gt;2–6 h; Short Notice &gt;6–48 h; Routine &gt;48 h. Chosen: <strong>{timing ? TIER_LABEL[timing] : "none yet"}</strong>. These labels do not guarantee a response.</p>
+              <p className="m-0 rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-600">Job category windows: Last Minute 0–2 h; Urgent &gt;2–6 h; Short Notice &gt;6–48 h; Routine &gt;48 h. Chosen: <strong>{timing ? TIER_LABEL[timing] : "none yet"}</strong>. These labels do not guarantee a response.</p>
             </>)}
 
             {step === 2 && (<>
@@ -658,7 +658,7 @@ export function CoordinatorPostWizard() {
                 {row("Location", `${suburb} ${jobState} ${postcode}`)}
                 {row("Seeking", `${seekingLabel} · ${workers} worker(s)`)}
                 {row("Requirements", checks.length ? checks.join(", ") : "—")}
-                {row("Rate", rateMode === "OFFERED" ? `Offered hourly rate: $${parseFloat(rate || "0").toFixed(2)}/hour` : rateMode === "QUOTE" ? "Ask for a quote" : "Discuss directly")}
+                {row("Rate", `Offered hourly rate: $${parseFloat(rate || "0").toFixed(2)}/hour`)}
                 {row("Visibility", audience === "ALL" ? "Eligible workers and providers" : audience === "WORKERS_ONLY" ? "Workers only" : audience === "PROVIDERS_ONLY" ? "Providers only" : "Invited professionals only")}
                 {row("Capability summary", capability || "—")}
               </div>

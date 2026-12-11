@@ -1,13 +1,13 @@
-// Matches the backend's JobUrgency enum (RAPID | URGENT | LAST_MINUTE | ROUTINE).
+// Matches the backend's JobUrgency enum (LAST_MINUTE | URGENT | SHORT_NOTICE | ROUTINE).
 export const URGENCY_TABS: { value: string; label: string }[] = [
   { value: "",            label: "All" },
-  { value: "RAPID",       label: "Last Min" },
+  { value: "LAST_MINUTE",       label: "Last Minute" },
   { value: "URGENT",      label: "Urgent" },
-  { value: "LAST_MINUTE", label: "Short Notice" },
+  { value: "SHORT_NOTICE", label: "Short Notice" },
   { value: "ROUTINE",     label: "Routine" },
 ];
 
-// Display label for a JobUrgency code (RAPID -> "Last Min"). Falls back to the code.
+// Display label for a JobUrgency code (LAST_MINUTE -> "Last Minute"). Falls back to the code.
 export function urgencyLabel(code: string | null | undefined): string {
   if (!code) return "";
   return URGENCY_TABS.find((t) => t.value === code)?.label ?? code.replace(/_/g, " ");
@@ -20,9 +20,9 @@ export function urgencyLabel(code: string | null | undefined): string {
 export interface UrgencyStyle { bg: string; color: string; solid: string }
 
 export const URGENCY_STYLE: Record<string, UrgencyStyle> = {
-  RAPID:        { bg: "var(--td-rapid-soft)",   color: "var(--td-rapid)",   solid: "var(--td-rapid)" },
+  LAST_MINUTE:        { bg: "var(--td-rapid-soft)",   color: "var(--td-rapid)",   solid: "var(--td-rapid)" },
   URGENT:       { bg: "var(--td-urgent-soft)",  color: "var(--td-urgent)",  solid: "var(--td-urgent)" },
-  LAST_MINUTE:  { bg: "var(--td-lastmin-soft)", color: "var(--td-lastmin)", solid: "var(--td-lastmin)" },
+  SHORT_NOTICE:  { bg: "var(--td-lastmin-soft)", color: "var(--td-lastmin)", solid: "var(--td-lastmin)" },
   ROUTINE:      { bg: "var(--td-routine-soft)", color: "var(--td-routine)", solid: "var(--td-routine)" },
 };
 

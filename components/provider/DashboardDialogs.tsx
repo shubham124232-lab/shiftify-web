@@ -14,7 +14,7 @@ export function PostShiftDialog({ onClose }: { onClose: () => void }) {
   const [viewId, setViewId] = useState<string | null>(null);
   if (viewId) return <RequestDetailDialog jobId={viewId} own onClose={onClose} />;
   // The demo opens the staffing form straight away; the timing lane is chosen on its first step.
-  return <ProviderStaffingWizard tier="RAPID" onClose={onClose} onViewRequest={setViewId} />;
+  return <ProviderStaffingWizard tier="LAST_MINUTE" onClose={onClose} onViewRequest={setViewId} />;
 }
 
 // "Service or specific capacity?" chooser, shared by the dashboard Create popup and the Services & Capacity page.
@@ -50,7 +50,7 @@ export function CreateDialog({ onClose }: { onClose: () => void }) {
   const [addingMember, setAddingMember] = useState(false);
   const go = (href: string) => { onClose(); router.push(href); };
 
-  if (addingMember) return <TeamMemberDialog onClose={onClose} onSaved={() => { onClose(); router.push("/provider/team-availability"); }} />;
+  if (addingMember) return <TeamMemberDialog onClose={onClose} onSaved={() => { onClose(); router.push("/provider/workforce"); }} />;
   if (chooser) return <ServiceOrCapacityDialog onClose={onClose} onBack={() => setChooser(false)} />;
 
   return (

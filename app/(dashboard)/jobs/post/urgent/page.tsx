@@ -4,7 +4,7 @@
 // documents per role:
 //   Participant → Participant Posting Journeys U-01..U-11
 //   Coordinator → SC Journey SC-P00..P02 (participant + authority first) then SC-U01..U10
-//   Provider    → Provider Journey PR-U01 ("Last Min structure" + broader window, optional alternative
+//   Provider    → Provider Journey PR-U01 ("Last Minute structure" + broader window, optional alternative
 //                 times, four-hour deadline) + PR-C01 confirmation
 
 import { useEffect, useState } from "react";
@@ -131,7 +131,7 @@ function UrgentJourneyBase() {
     if ((key === "start" || key === "schedule") && !startTime) return "Choose a start time (more than 2 hours and within 6 hours from now).";
     if (key === "start" || key === "schedule") {
       const m = (new Date(startTime).getTime() - Date.now()) / 60000;
-      if (m <= 120) return "Urgent Support starts more than 2 hours from now. For sooner support, post a Last Min request.";
+      if (m <= 120) return "Urgent Support starts more than 2 hours from now. For sooner support, post a Last Minute request.";
       if (m > 360) return "Urgent Support must start within 6 hours. For a later start, post a Short Notice or Routine request.";
     }
     if (key === "schedule" && duration === "OTHER" && !(parseFloat(otherHours) > 0)) return "Enter how long support is needed (in hours).";
@@ -146,6 +146,7 @@ function UrgentJourneyBase() {
     if (key === "requirements" && audience !== "PROVIDER" && !hasRequirementsChoice(requirements)) return "Select what is essential, or choose No additional requirement.";
     if (key === "safety" && audience !== "PROVIDER" && !hasSafetyChoice(safety)) return "Select any essential safety information, or choose No special safety information.";
     if (key === "funding" && audience !== "PROVIDER") { const e = fundingChoiceError(funding); if (e) return e; }
+    if (key === "funding" && audience === "PROVIDER" && !funding.rateChoice) return "Choose how you'd like to set the rate.";
     if (key === "funding" && audience === "PROVIDER" && funding.rateChoice === "OFFERED_RATE" && !(parseFloat(funding.offeredRate) > 0)) return "Enter the offered hourly rate.";
     if (key === "review" && isProvider && !postingAuthorityConfirmed) return "Confirm you're authorised to post this request for your organisation.";
     if (key === "review" && isProvider) { const e = providerContextError(providerCtx, null); if (e) return e; }

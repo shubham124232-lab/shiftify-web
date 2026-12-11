@@ -1,12 +1,12 @@
-// Shared types for the 4 participant posting journeys (Last Min/Urgent/Short Notice/Routine).
+// Shared types for the 4 participant posting journeys (Last Minute/Urgent/Short Notice/Routine).
 // See Web/app/(dashboard)/jobs/post/* and Web/components/jobs/post/shared.tsx.
 
-export type PostingTier = "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE";
+export type PostingTier = "LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "ROUTINE";
 
 export const TIER_META: Record<PostingTier, { label: string; timing: string; urgency: string; path: string }> = {
-  RAPID:       { label: "Last Min Support",       timing: "Now – 2 hours",              urgency: "RAPID",       path: "rapid" },
+  LAST_MINUTE:       { label: "Last Minute Support",       timing: "Now – 2 hours",              urgency: "LAST_MINUTE",       path: "rapid" },
   URGENT:      { label: "Urgent Support",       timing: "Over 2 hours, up to 6 hours", urgency: "URGENT",   path: "urgent" },
-  LAST_MINUTE: { label: "Short Notice Support",  timing: "Over 6 hours, up to 48 hours",   urgency: "LAST_MINUTE", path: "last-minute" },
+  SHORT_NOTICE: { label: "Short Notice Support",  timing: "Over 6 hours, up to 48 hours",   urgency: "SHORT_NOTICE", path: "last-minute" },
   ROUTINE:     { label: "Routine Support",      timing: "More than 48 hours, or ongoing", urgency: "ROUTINE",  path: "routine" },
 };
 

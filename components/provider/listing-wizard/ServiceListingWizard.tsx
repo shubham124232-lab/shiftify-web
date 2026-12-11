@@ -133,7 +133,7 @@ export function ServiceListingWizard({ listing, duplicate, kind = "service", onC
       { key: "availableFrom", label: "Available from", type: "date", required: true },
       { key: "availabilityEnd", label: "Availability end date", type: "date" },
       { key: "recurrence", label: "Recurrence", type: "select", options: RECURRENCE },
-      { key: "urgentIntake", label: "Last Min / urgent intake possible?", type: "select", options: URGENT_INTAKE },
+      { key: "urgentIntake", label: "Last Minute / urgent intake possible?", type: "select", options: URGENT_INTAKE },
     ] },
     { title: "Service area and fit", intro: "Describe relevant capability, access and intake limitations.", fields: [
       { key: "suburb", label: "Public region / suburbs", type: "text", required: true },

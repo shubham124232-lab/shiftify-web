@@ -35,9 +35,8 @@ interface Applicant {
   };
 }
 
-export type ApplicationsScreen = "manage" | "sent" | "replacement" | "applications" | "compare" | "offer" | "profile" | "team" | "teamIntro" | "offers" | "activity" | "direct" | "cancel" | "cancelled";
+export type ApplicationsScreen = "manage" | "replacement" | "applications" | "compare" | "offer" | "profile" | "offers" | "activity" | "direct" | "cancel" | "cancelled";
 
-interface TeamMember { key: string; name: string; branch: string | null; status: string; skills?: string[] }
 
 const MEMBER_STATUS: Record<string, string> = { AVAILABLE: "Available", ON_SHIFT: "On shift", INVITED: "Invited", NOT_SET: "Not set", VERIFIED: "Verified" };
 
@@ -109,8 +108,6 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   const [notice, setNotice] = useState<string | null>(null);
   const [undoApp, setUndoApp] = useState<string | null>(null);
   const [tab, setTab] = useState("Overview");
-  const [team, setTeam] = useState<TeamMember[] | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const [staffing, setStaffing] = useState<StaffingSummary | null>(job.staffing ?? null);
   // Server-side list controls: role, availability, sort and page (API: role, availability, sort, page, pageSize).
@@ -131,24 +128,6 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load applications"); setApps([]); }
   }, [job.id, listQuery, pageInfo.pageSize]);
   useEffect(() => { void load(); }, [load]);
-
-  useEffect(() => {
-    if (screen !== "team" || team !== null) return;
-    api.get<{ members: TeamMember[] }>("/provider-workspace/team-availability")
-      .then((r) => setTeam(r.members ?? []))
-      .catch((e) => { setError(e instanceof Error ? e.message : "Could not load your team"); setTeam([]); });
-  }, [screen, team]);
-
-  async function askAvailability(keys: string[]) {
-    if (keys.length === 0) return;
-    setBusy("ask"); setError(null);
-    try {
-      await api.post("/provider-workspace/team-availability/requests", { jobId: job.id, memberKeys: keys });
-      setPicked(new Set());
-      setScreen("sent");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not send the request"); }
-    finally { setBusy(null); }
-  }
 
   const live = (apps ?? []).filter((a) => !["DECLINED", "WITHDRAWN"].includes(a.status));
   const start0 = new Date(job.scheduledStartAt);
@@ -242,7 +221,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               setNotice(null); setError(null);
               if (key === "Overview") setTab("Overview");
               else if (key === "Applications") setScreen("applications");
-              else if (key === "Internal team") setScreen("teamIntro");
+              else if (key === "Internal team") { onClose(); router.push("/provider/workforce"); }
               else if (key === "Offers & confirmed") setScreen("offers");
               else if (key === "Messages") { onClose(); router.push(`/messages?job=${job.id}`); }
               else if (key === "Activity") setScreen("activity");
@@ -258,7 +237,6 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                 <p className="m-0 text-base font-semibold text-slate-900">Core matching</p>
                 <p className="m-0 mt-1 text-sm text-slate-900">Eligible worker suggestions and ordinary notifications are included. Review all required checks before confirmation.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setScreen("team")}>Check internal availability</Button>
                   <Link href="/workers/available"><Button variant="outline" size="sm">Find external workers</Button></Link>
                 </div>
               </div>
@@ -266,7 +244,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                 <p className="m-0 text-base font-semibold text-slate-900">Optional promotion</p>
                 <p className="m-0 mt-1 text-sm text-slate-900">Featured Shift is available for Short Notice and Routine only. Shift Blast adds optional SMS reach. Direct Connect is included in paid plans.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {["LAST_MINUTE", "ROUTINE"].includes(job.urgency) && (
+                  {["SHORT_NOTICE", "ROUTINE"].includes(job.urgency) && (
                     <Button variant="outline" size="sm" onClick={() => { if (job.status !== "OPEN") { setError("Feature a valid live external request."); return; } setError(null); setFeaturing(true); }}>Feature this Shift</Button>
                   )}
                   <Link href="/provider/shift-blast"><Button variant="outline" size="sm">Shift Blast — SMS</Button></Link>
@@ -331,77 +309,10 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
     return (
       <Modal title="Replacement workflow" onClose={onClose}
         footer={<>
-          <Button variant="outline" onClick={() => setScreen("team")}>Check internal backups</Button>
           <Button disabled={busy !== null} onClick={() => jobAction("duplicate")}>{busy === "duplicate" ? "Creating…" : "Draft a new replacement"}</Button>
         </>}>
         {Err}
         <p className="m-0 text-base font-semibold text-slate-900">{job.title}</p>
-      </Modal>
-    );
-  }
-
-  // ── Availability request sent ─────────────────────────────────────────────
-  if (screen === "sent") {
-    return (
-      <Modal title="Availability request sent" onClose={onClose}
-        footer={<>
-          <Button variant="outline" onClick={onClose}>Done</Button>
-          <Button onClick={() => { onClose(); router.push("/provider/worker-portal"); }}>Open worker portal</Button>
-        </>}>
-        <div className="flex flex-col items-center py-6 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Check className="h-7 w-7" /></span>
-          <p className="m-0 mt-4 text-xl font-semibold text-slate-900">Availability request sent</p>
-          <p className="m-0 mt-2 text-base text-slate-500">No Provider action was consumed. Preview the worker response in their personal portal.</p>
-        </div>
-      </Modal>
-    );
-  }
-
-  // ── Internal availability (the tab's first step; the demo asks before listing the team) ──
-  if (screen === "teamIntro") {
-    return (
-      <Modal title="Internal availability" onClose={onClose}
-        footer={<>
-          <Button variant="outline" onClick={() => setScreen("manage")}>Back</Button>
-          <Button onClick={() => setScreen("team")}>Request availability</Button>
-        </>}>
-        <p className="m-0 text-base font-semibold text-slate-900">{job.title}</p>
-        <div className="mt-4 rounded-xl border border-slate-200 p-6 text-center">
-          <p className="m-0 text-base font-semibold text-slate-900">No internal availability check</p>
-          <p className="m-0 mt-1 text-sm text-slate-500">Check eligible team members for this request.</p>
-        </div>
-      </Modal>
-    );
-  }
-
-  // ── Select internal team ──────────────────────────────────────────────────
-  if (screen === "team") {
-    return (
-      <Modal title="Select internal team" onClose={onClose}
-        footer={<>
-          <Button variant="outline" onClick={() => setScreen("manage")}>Back to request</Button>
-          <Button disabled={busy !== null || !team || team.length === 0} onClick={() => askAvailability((team ?? []).filter((m) => m.status !== "INVITED").map((m) => m.key))}>Ask all eligible internal workers</Button>
-        </>}>
-        {Err}{Ok}
-        <p className="m-0 text-base font-semibold text-slate-900">{job.title}</p>
-        <p className="m-0 mt-1 text-sm text-slate-500">Availability responses do not confirm an assignment.</p>
-        <div className="mt-4 space-y-3">
-          {team === null ? <div className="h-20 animate-pulse rounded-xl bg-slate-100" /> : team.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 p-6 text-center">
-              <p className="m-0 text-base font-semibold text-slate-900">No internal availability check</p>
-              <p className="m-0 mt-1 text-sm text-slate-500">Add internal Team Members, then check who is available for this request.</p>
-              <Link href="/provider/workforce"><Button className="mt-3" size="sm">Add internal team member</Button></Link>
-            </div>
-          ) : team.map((m) => (
-            <div key={m.key} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
-              <div className="min-w-0">
-                <p className="m-0 text-base font-semibold text-slate-900">{m.name}</p>
-                <p className="m-0 text-sm text-slate-500">{[(m.skills ?? []).join(", "), m.status === "INVITED" ? "Verification pending" : "Current"].filter(Boolean).join(" · ")}</p>
-              </div>
-              <Button size="sm" disabled={busy !== null || m.status === "INVITED"} onClick={() => askAvailability([m.key])}>Ask availability</Button>
-            </div>
-          ))}
-        </div>
       </Modal>
     );
   }
@@ -422,7 +333,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
         {offered.length === 0 ? (
           <div className="mt-4 rounded-xl border border-slate-200 p-6 text-center">
             <p className="m-0 text-base font-semibold text-slate-900">No offers</p>
-            <p className="m-0 mt-1 text-sm text-slate-500">Review applications or your internal team to send an offer.</p>
+            <p className="m-0 mt-1 text-sm text-slate-500">Review applications to send an offer.</p>
           </div>
         ) : (
           <div className="mt-4 space-y-3">
@@ -641,8 +552,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           <div className="flex flex-col items-center py-10 text-center">
             <LayoutGrid className="h-9 w-9 text-slate-300" />
             <p className="m-0 mt-3 text-base font-semibold text-slate-900">No external applications yet</p>
-            <p className="m-0 mt-1 max-w-md text-base text-slate-500">Check internal availability, invite an eligible worker or leave ordinary matching active.</p>
-            <Button className="mt-4" onClick={() => setScreen("team")}>Check internal team</Button>
+            <p className="m-0 mt-1 max-w-md text-base text-slate-500">Invite an eligible worker or leave ordinary matching active.</p>
           </div>
         ) : live.map((a) => {
           const w = a.applicant.workerProfile;

@@ -26,6 +26,7 @@ export function ProviderRespondModal({ job, onClose, onSuccess }: { job: JobSumm
   const [showDetails, setShowDetails] = useState(false);
   const [note, setNote] = useState("");
   const [rate, setRate] = useState("");
+  const [rateReason, setRateReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitBlocked, setLimitBlocked] = useState(false);
@@ -38,7 +39,7 @@ export function ProviderRespondModal({ job, onClose, onSuccess }: { job: JobSumm
     try {
       // An empty body means "respond on the posted terms".
       const body = withDetails
-        ? { ...(note.trim() ? { note: note.trim() } : {}), ...(rate ? { proposedRate: Number(rate) } : {}) }
+        ? { ...(note.trim() ? { note: note.trim() } : {}), ...(rate ? { proposedRate: Number(rate), ...(rateReason.trim() ? { counterReason: rateReason.trim() } : {}) } : {}) }
         : {};
       await api.post(`/jobs/${job.id}/apply`, body);
       onSuccess();
@@ -83,6 +84,14 @@ export function ProviderRespondModal({ job, onClose, onSuccess }: { job: JobSumm
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               {!rateValid && <span className="mt-1 block text-xs text-red-600">Enter a rate between 0 and 9999.</span>}
             </label>
+            {rate && (
+              <label className="block text-sm">
+                <span className="mb-1 block text-xs font-semibold text-slate-700">Reason for your rate (optional, max 500)</span>
+                <textarea rows={2} maxLength={500} value={rateReason} onChange={(e) => setRateReason(e.target.value)}
+                  placeholder="Only the poster sees this."
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              </label>
+            )}
             <label className="block text-sm">
               <span className="mb-1 block text-xs font-semibold text-slate-700">Note (optional, max 500)</span>
               <textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}

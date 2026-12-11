@@ -2,7 +2,7 @@
 
 // Support Worker demo request page, in three states:
 // 1. Before connecting: stage line, Request details, Privacy & control, "Apply for this shift" (consent, optional note,
-//    earliest arrival for Last Min and Urgent), Save, Report concern.
+//    earliest arrival for Last Minute and Urgent), Save, Report concern.
 // 2. Connected: Connection status (Message, Full request, Withdraw interest) and Next steps (Meet-and-greet).
 // 3. Offer or agreed support: Agreed arrangement, Essential instructions, Your next action by status, Stay connected.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -106,7 +106,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const me = user?.id;
   const app = (job.applications ?? []).find((a) => a.applicantUserId === me);
   const selected = job.selectedApplicant?.id === me || job.assignedWorker?.id === me;
-  const asksArrival = job.urgency === "RAPID" || job.urgency === "URGENT";
+  const asksArrival = job.urgency === "LAST_MINUTE" || job.urgency === "URGENT";
   const reqs = job.workerPreferences?.requirements ?? [];
   const phone = !!job.contactPreferences?.sharePhone;
   // The offer's final terms (rate, hours) win over the posted ones, as accepting copies them to the booking.

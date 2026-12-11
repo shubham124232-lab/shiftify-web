@@ -1,7 +1,7 @@
 "use client";
 
 // Participant demo "Post support request": one wizard with four steps, What, When, Where, Review.
-// The timing band (Last Min, Urgent, Short Notice, Routine) comes from the preferred start, never from a choice.
+// The timing band (Last Minute, Urgent, Short Notice, Routine) comes from the preferred start, never from a choice.
 // Posting is free for participants. The private location is released only after confirmation.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -37,11 +37,11 @@ interface Draft {
 }
 
 /** Same windows as the server's timing check: up to 2 hours, 6 hours, 48 hours, then Routine. */
-function urgencyFor(start: string): "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE" {
+function urgencyFor(start: string): "LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "ROUTINE" {
   const minutes = (new Date(start).getTime() - Date.now()) / 60_000;
-  if (minutes <= 120) return "RAPID";
+  if (minutes <= 120) return "LAST_MINUTE";
   if (minutes <= 360) return "URGENT";
-  if (minutes <= 2880) return "LAST_MINUTE";
+  if (minutes <= 2880) return "SHORT_NOTICE";
   return "ROUTINE";
 }
 const label = (list: [string, string][], v: string) => list.find(([k]) => k === v)?.[1] ?? v;

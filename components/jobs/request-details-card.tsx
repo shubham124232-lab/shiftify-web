@@ -84,7 +84,7 @@ function List({ items }: { items: string[] }) {
 export function RequestDetailsCard({ job, isOwner }: { job: RequestDetailsJob; isOwner: boolean }) {
   const rows: { label: string; body: React.ReactNode }[] = [];
 
-  // ── Tasks, follow-up answers, goals (flat array for Last Min/Urgent/Short Notice, object when answers/goals exist)
+  // ── Tasks, follow-up answers, goals (flat array for Last Minute/Urgent/Short Notice, object when answers/goals exist)
   const st = job.selectedTasks;
   if (Array.isArray(st) && st.length) {
     rows.push({ label: "Tasks", body: <List items={st.map(String)} /> });

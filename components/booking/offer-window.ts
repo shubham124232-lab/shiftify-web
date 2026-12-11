@@ -1,19 +1,20 @@
-// Offer response deadline (client demos, 18 Nov 2026) — mirrors the backend's lib/offer-window.ts.
-// Last Min 30 min · Urgent 2 h · Short Notice 12 h · Routine 24 h, always capped at the shift start.
+// Offer response deadline (booking flow spec, 11 Dec 2026) — mirrors the backend's lib/offer-window.ts.
+// Last Minute 5 min · Urgent 15 min · Short Notice 30 min · Routine 2 h, capped 30 min before the shift start (travel).
 const MIN = 60_000;
 const HOUR = 60 * MIN;
+export const TRAVEL_BUFFER_MS = 30 * MIN;
 
 export function offerWindowMs(start: Date, sentAt: Date): number {
   const h = (start.getTime() - sentAt.getTime()) / HOUR;
-  if (h <= 2) return 30 * MIN;
-  if (h <= 6) return 2 * HOUR;
-  if (h <= 48) return 12 * HOUR;
-  return 24 * HOUR;
+  if (h <= 2) return 5 * MIN;
+  if (h <= 6) return 15 * MIN;
+  if (h <= 48) return 30 * MIN;
+  return 2 * HOUR;
 }
 
 export function offerDeadline(sentAt: string | Date, start: string | Date): Date {
   const s = new Date(sentAt), st = new Date(start);
-  return new Date(Math.min(s.getTime() + offerWindowMs(st, s), st.getTime()));
+  return new Date(Math.min(s.getTime() + offerWindowMs(st, s), st.getTime() - TRAVEL_BUFFER_MS));
 }
 
 export function respondByLabel(deadline: string | Date | null | undefined, now: Date = new Date()): string {

@@ -1,6 +1,7 @@
 "use client";
 
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
+import { RebookCandidates } from "@/components/jobs/RebookCandidates";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -185,9 +186,9 @@ const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
 };
 // Pricing V2 §8 / 15.2 — must match Backend's FEATURED_SHIFT_CONFIG exactly.
 const FEATURED_SHIFT_INFO: Record<string, { priceAud: number; durationLabel: string }> = {
-  RAPID:       { priceAud: 19.99, durationLabel: "up to 60 minutes or until filled" },
+  LAST_MINUTE:       { priceAud: 19.99, durationLabel: "up to 60 minutes or until filled" },
   URGENT:      { priceAud: 14.99, durationLabel: "up to 24 hours or until filled" },
-  LAST_MINUTE: { priceAud: 9.99,  durationLabel: "up to 48 hours or until filled" },
+  SHORT_NOTICE: { priceAud: 9.99,  durationLabel: "up to 48 hours or until filled" },
   ROUTINE:     { priceAud: 21.99, durationLabel: "up to 7 days or until filled" },
 };
 
@@ -307,7 +308,7 @@ function SharedJobDetailPage() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReasonCategory, setCancelReasonCategory] = useState("");
   const [notifyReplacements, setNotifyReplacements] = useState(true);
-  const [cancelSummary, setCancelSummary] = useState<{ promotedTitle: string | null } | null>(null);
+  const [cancelSummary, setCancelSummary] = useState<{ promotedTitle: string | null; reopened?: boolean } | null>(null);
   const [compareView, setCompareView] = useState(false);
   // SC feature guide: compare up to three responses side by side.
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -565,13 +566,13 @@ function SharedJobDetailPage() {
   async function submitCancel() {
     setActing(true);
     try {
-      const res = await api.patch<{ job: { cancelled: any; promoted: { title: string } | null } }>(`/jobs/${id}/cancel`, {
+      const res = await api.patch<{ job: { cancelled: any; promoted: { title: string } | null; reopened?: boolean } }>(`/jobs/${id}/cancel`, {
         reasonCategory: cancelReasonCategory || undefined,
         reason: cancelNote.trim() || undefined,
         notifyReplacements,
       });
       const promoted = res.job.promoted;
-      setCancelSummary({ promotedTitle: promoted?.title ?? null });
+      setCancelSummary({ promotedTitle: promoted?.title ?? null, reopened: !!res.job.reopened });
       await loadJob();
     } catch (e: any) { setError(e.message); }
     finally { setActing(false); }
@@ -1221,7 +1222,12 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           );
         })()}
 
-        {/* Replacement support (SC-X01–X03) — cancelled job, outside the automatic 4-hour promotion window */}
+        {/* Booking flow spec: after a cancellation the poster can book an applicant they passed over (still free only). */}
+        {isOwner && job.status === "CANCELLED" && (
+          <RebookCandidates jobId={job.id} onBooked={() => { void loadJob(); }} />
+        )}
+
+        {/* Replacement support (SC-X01–X03) — cancelled job; the poster chooses the next step (no automatic post) */}
         {isOwner && job.status === "CANCELLED" && !job.promotedFromCancellation && canManageReplacements && (
           <Card>
             <CardContent className="pt-5 flex flex-col gap-3.5">
@@ -1238,9 +1244,9 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                     <label className="text-xs font-semibold text-slate-600 block mb-1">How quickly is replacement support needed?</label>
                     <select value={replUrgency} onChange={e => setReplUrgency(e.target.value)} className="h-9 px-2.5 border border-slate-200 rounded-md text-sm w-full">
                       <option value="">Keep original timing type</option>
-                      <option value="RAPID">Last Min — within 2 hours</option>
+                      <option value="LAST_MINUTE">Last Minute — within 2 hours</option>
                       <option value="URGENT">Urgent — within 6 hours</option>
-                      <option value="LAST_MINUTE">Short Notice — 6 to 48 hours</option>
+                      <option value="SHORT_NOTICE">Short Notice — 6 to 48 hours</option>
                       <option value="ROUTINE">Routine replacement — more than 48 hours</option>
                     </select>
                   </div>
@@ -1611,9 +1617,10 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
-        {isWorker && hasCap("BR") && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && job.status === "OFFERED" && (
+        {/* Providers no longer accept or decline: the poster's pick books them at once. */}
+        {isWorker && activeRole !== "PROVIDER" && hasCap("BR") && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && job.status === "OFFERED" && (
           <Card>
-            <CardHeader><CardTitle>{activeRole === "PROVIDER" ? "Offer for your organisation" : "You've been offered this support"}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>You&apos;ve been offered this support</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3">
               {/* Connect Window 4 / Window 30 — the final arrangement, in one place, before the worker accepts */}
               <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
@@ -1628,14 +1635,12 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 <div className="sm:col-span-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cancellation</dt><dd className="m-0 text-slate-800">You can cancel later from My Support with a reason. Late cancellations are recorded on your reliability profile.</dd></div>
               </dl>
               <p className="text-[15px] text-slate-700 m-0">
-                {activeRole === "PROVIDER"
-                  ? "Accepting confirms the booking for your organisation. You assign an eligible employee to the shift afterwards from the booking."
-                  : "Accepting confirms the booking and releases the exact address and the participant's contact details to you. If something needs to change first, request a change instead of declining."}
+                Accepting confirms the booking and releases the exact address and the participant&apos;s contact details to you. If something needs to change first, request a change instead of declining.
               </p>
               <AcceptOfferPanel
                 jobId={job.id}
                 respondBy={job.respondBy}
-                isProvider={activeRole === "PROVIDER"}
+                isProvider={false}
                 offerTerms={job.myOfferTerms ?? null}
                 onAccepted={() => { setJustAccepted(true); void loadJob(); }}
                 extraActions={<>
@@ -1651,6 +1656,11 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
 
         {offerUndo && isOwner && job.status === "OFFERED" && (
           <UndoBar message={`Offer sent to ${job.selectedApplicant?.name ?? "the professional"}. Accepting confirms the booking.`} endpoint={`/jobs/${job.id}/undo-offer`}
+            onDone={() => setOfferUndo(false)} onUndone={() => { setOfferUndo(false); void loadJob(); }} />
+        )}
+        {/* A Provider pick books at once; Undo stays available for the same short time. */}
+        {offerUndo && isOwner && job.status === "ASSIGNED" && (job.applications ?? []).some((a) => a.applicantUserId === job.selectedApplicant?.id && a.applicantRole === "PROVIDER") && (
+          <UndoBar message={`Booked with ${job.selectedApplicant?.name ?? "the Provider"}.`} endpoint={`/jobs/${job.id}/undo-offer`}
             onDone={() => setOfferUndo(false)} onUndone={() => { setOfferUndo(false); void loadJob(); }} />
         )}
         {isOwner && job.status === "OFFERED" && !offerUndo && job.respondBy && (
@@ -1715,7 +1725,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
 
         {/* Meet-and-greet (SW doc Window 29) — optional introduction for Short Notice or Routine only,
             offered while OPEN or ASSIGNED-unconfirmed */}
-        {["LAST_MINUTE", "ROUTINE"].includes(job.urgency) && ["OPEN", "OFFERED", "ASSIGNED"].includes(job.status) && (isOwner || ownApp || job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && (
+        {["SHORT_NOTICE", "ROUTINE"].includes(job.urgency) && ["OPEN", "OFFERED", "ASSIGNED"].includes(job.status) && (isOwner || ownApp || job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && (
           <Card>
             <CardHeader className="flex items-center justify-between flex-row">
               <CardTitle>Meet-and-greet</CardTitle>
@@ -1797,7 +1807,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 {hasCap("SE") && <Button disabled={acting} onClick={() => jobAction("start")}>Check in</Button>}
                 <Button variant="outline" data-messaging-ui onClick={() => document.getElementById("job-messages")?.scrollIntoView({ behavior: "smooth" })}>Message poster</Button>
                 <Button variant="outline" onClick={() => document.getElementById("job-report")?.scrollIntoView({ behavior: "smooth" })}>Report issue</Button>
-                {hasCap("BR") && <Button variant="ghost" disabled={acting} onClick={() => setShowCancelModal(true)} className="text-red-600">Cancel my confirmed support</Button>}
+                {hasCap("BR") && <Button variant="ghost" disabled={acting} onClick={() => setShowCancelModal(true)} className="text-red-600">{activeRole === "PROVIDER" ? "Cancel booking" : "Cancel my confirmed support"}</Button>}
               </div>
             </CardContent>
           </Card>
@@ -2443,7 +2453,15 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-5"
           onClick={() => { if (!cancelSummary) setShowCancelModal(false); }}>
           <div className="bg-white rounded-xl p-6 w-full max-w-md flex flex-col gap-3.5" onClick={e => e.stopPropagation()}>
-            {cancelSummary ? (
+            {cancelSummary?.reopened ? (
+              <>
+                <h3 className="text-base font-bold text-slate-800 m-0">Booking cancelled</h3>
+                <p className="text-sm text-slate-600 m-0">The poster has been told. Their request is open again, and your workers no longer need to attend.</p>
+                <div className="flex justify-end mt-1">
+                  <Button onClick={() => { setShowCancelModal(false); setCancelSummary(null); }}>Done</Button>
+                </div>
+              </>
+            ) : cancelSummary ? (
               /* SW doc Window 36 — poster cancellation summary screen */
               <>
                 <h3 className="text-base font-bold text-slate-800 m-0">Request cancelled</h3>
@@ -2461,9 +2479,10 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
               </>
             ) : (
               <>
-                <h3 className="text-base font-bold text-slate-800 m-0">{isOwner ? "Cancel this request" : "Cancel your confirmed support"}</h3>
-                {!isOwner && <p className="text-xs text-slate-500 m-0">The poster is told straight away and can find a replacement. Late cancellations are recorded on your reliability history.</p>}
-                {!isOwner && (() => {
+                <h3 className="text-base font-bold text-slate-800 m-0">{isOwner ? "Cancel this request" : activeRole === "PROVIDER" ? "Cancel this booking" : "Cancel your confirmed support"}</h3>
+                {!isOwner && activeRole === "PROVIDER" && <p className="text-xs text-slate-500 m-0">Cancelling is free. The poster is told straight away and the request opens again for them.</p>}
+                {!isOwner && activeRole !== "PROVIDER" && <p className="text-xs text-slate-500 m-0">The poster is told straight away and can find a replacement. Late cancellations are recorded on your reliability history.</p>}
+                {!isOwner && activeRole !== "PROVIDER" && (() => {
                   const hrs = Math.round((new Date(job.scheduledStartAt).getTime() - Date.now()) / 3_600_000);
                   return (
                     <p className="text-xs m-0 rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-slate-600">
@@ -2487,13 +2506,13 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 <label className="text-xs font-semibold text-slate-500">Note (optional)</label>
                 <textarea rows={2} maxLength={500} value={cancelNote} onChange={e => setCancelNote(e.target.value)}
                   className="px-2.5 py-2 border border-slate-200 rounded-lg text-sm resize-y" placeholder="Anything the poster should know" />
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+                {!(activeRole === "PROVIDER" && !isOwner) && <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input type="checkbox" checked={notifyReplacements} onChange={e => setNotifyReplacements(e.target.checked)} />
                   Notify suitable replacement workers
-                </label>
+                </label>}
                 <div className="flex gap-2.5 justify-end mt-1">
                   <Button variant="ghost" onClick={() => setShowCancelModal(false)}>Back</Button>
-                  <Button disabled={acting} onClick={submitCancel} className="border-red-500 text-red-500">
+                  <Button disabled={acting} onClick={submitCancel}>
                     {acting ? "Cancelling…" : "Confirm cancellation"}
                   </Button>
                 </div>

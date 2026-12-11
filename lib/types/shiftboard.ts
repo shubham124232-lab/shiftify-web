@@ -2,7 +2,7 @@
 // Kept separate from the authenticated live-dashboard job shape (job-card.tsx)
 // since this response is deliberately a smaller, privacy-safe field set.
 
-export type ShiftboardUrgency = "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE";
+export type ShiftboardUrgency = "LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "ROUTINE";
 export type TimeOfDay = "MORNING" | "AFTERNOON" | "EVENING" | "OVERNIGHT";
 export type DatePreset = "today" | "tomorrow" | "week" | "month";
 

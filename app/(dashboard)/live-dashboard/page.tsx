@@ -28,7 +28,7 @@ const ShiftboardMap = dynamic(() => import("@/components/landing/shiftboard/Shif
 
 const PAGE_SIZE = 20;
 // The dashboard feed has no per-lane counts; the "All" tab shows the total instead.
-const NO_COUNTS = { ALL: 0, RAPID: 0, URGENT: 0, LAST_MINUTE: 0, ROUTINE: 0 };
+const NO_COUNTS = { ALL: 0, LAST_MINUTE: 0, URGENT: 0, SHORT_NOTICE: 0, ROUTINE: 0 };
 const SYDNEY = { lat: -33.8688, lng: 151.2093 };
 
 // What each row's action means, shown only to the role that can meet it.

@@ -50,9 +50,9 @@ const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
 };
 
 const URGENCY_STYLE: Record<string, { bg: string; color: string }> = {
-  RAPID:        { bg: "var(--td-pink)", color: "var(--td-white)" },
+  LAST_MINUTE:        { bg: "var(--td-pink)", color: "var(--td-white)" },
   URGENT:       { bg: "var(--td-pink-tint)", color: "var(--td-pink-hover)" },
-  LAST_MINUTE:  { bg: "var(--td-border)", color: "var(--td-dark-text)" },
+  SHORT_NOTICE:  { bg: "var(--td-border)", color: "var(--td-dark-text)" },
   ROUTINE:      { bg: "var(--td-grey-tint)", color: "var(--td-muted-dark)" },
 };
 

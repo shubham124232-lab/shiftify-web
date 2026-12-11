@@ -20,7 +20,7 @@ const variantClasses: Record<Variant, string> = {
   ghost:
     "bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-50",
   danger:
-    "bg-emergency-600 text-white hover:bg-emergency-700 active:bg-emergency-800 disabled:bg-emergency-300",
+    "bg-emergency text-white hover:bg-emergency-dark active:bg-emergency-dark disabled:opacity-50",
   outline:
     "btn-outline bg-transparent text-brand-700 border border-brand-300 hover:bg-brand-50 active:bg-brand-100 disabled:opacity-50",
 };

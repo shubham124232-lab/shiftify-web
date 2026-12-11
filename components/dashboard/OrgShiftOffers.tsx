@@ -26,6 +26,8 @@ export function OrgShiftOffers() {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cancelFor, setCancelFor] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
 
   const load = useCallback(() => {
     api.get<{ offers: Row[] }>("/provider-workspace/my-internal-offers")
@@ -38,6 +40,15 @@ export function OrgShiftOffers() {
     setBusy(id); setError(null);
     try { await api.post(`/provider-workspace/my-internal-offers/${id}/respond`, { status }); load(); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not send your reply"); }
+    finally { setBusy(null); }
+  }
+
+  async function cancelBooking(jobId: string) {
+    setBusy(jobId); setError(null);
+    try {
+      await api.post(`/provider-workspace/my-bookings/${jobId}/cancel`, { reason: reason.trim() || undefined });
+      setCancelFor(null); setReason(""); load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not cancel the booking"); }
     finally { setBusy(null); }
   }
 
@@ -65,7 +76,21 @@ export function OrgShiftOffers() {
                   <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => respond(r.id, "DECLINED")}>Decline</Button>
                 </span>
               ) : (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_LABEL[r.status].cls}`}>{STATUS_LABEL[r.status].text}</span>
+                <span className="flex flex-col items-end gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_LABEL[r.status].cls}`}>{STATUS_LABEL[r.status].text}</span>
+                  {r.status === "CONFIRMED" && cancelFor !== r.job.id && (
+                    <Button size="sm" variant="outline" onClick={() => { setCancelFor(r.job.id); setReason(""); }}>Cancel booking</Button>
+                  )}
+                  {r.status === "CONFIRMED" && cancelFor === r.job.id && (
+                    <span className="flex w-64 flex-col gap-2">
+                      <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} placeholder="Reason (optional)" aria-label="Reason for cancelling" className="w-full rounded-md border border-slate-300 p-2 text-sm" />
+                      <span className="flex gap-2 justify-end">
+                        <Button size="sm" variant="outline" disabled={busy === r.job.id} onClick={() => setCancelFor(null)}>Keep booking</Button>
+                        <Button size="sm" disabled={busy === r.job.id} onClick={() => cancelBooking(r.job.id)}>Confirm cancel</Button>
+                      </span>
+                    </span>
+                  )}
+                </span>
               )}
             </li>
           ))}

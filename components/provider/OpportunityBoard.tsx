@@ -32,7 +32,7 @@ const URGENCY: Record<string, { label: string; cls: string; icon: React.ReactNod
 );
 const FUNDING: Record<string, string> = { SELF_MANAGED: "Self-managed", PLAN_MANAGED: "Plan-managed", NDIA_MANAGED: "NDIA-managed", PRIVATE: "Private", MIXED: "Mixed", DISCUSS: "To discuss" };
 const RESPONSE: Record<string, string> = { INTERESTED: "Responded", SHORTLISTED: "Shortlisted", SELECTED: "Accepted", DECLINED: "Unsuccessful", WITHDRAWN: "Withdrawn", REQUEST_FILLED: "Closed" };
-const URGENCY_RANK = ["RAPID", "URGENT", "LAST_MINUTE", "ROUTINE"];
+const URGENCY_RANK = ["LAST_MINUTE", "URGENT", "SHORT_NOTICE", "ROUTINE"];
 // Which requests each shared status filter covers. Statuses a request cannot have (Draft, Confirmed, Paused) match none.
 function matchesStatus(r: ProviderRequestRow, s: ProviderStatusFilter) {
   const open = r.open !== false;

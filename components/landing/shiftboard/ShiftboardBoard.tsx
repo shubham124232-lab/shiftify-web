@@ -24,7 +24,7 @@ const ShiftboardMap = dynamic(() => import('./ShiftboardMap'), {
   loading: () => <div className="sf-sb-map" aria-hidden="true" />,
 });
 
-const EMPTY_COUNTS = { ALL: 0, RAPID: 0, URGENT: 0, LAST_MINUTE: 0, ROUTINE: 0 } as const;
+const EMPTY_COUNTS = { ALL: 0, LAST_MINUTE: 0, URGENT: 0, SHORT_NOTICE: 0, ROUTINE: 0 } as const;
 
 function presetRange(preset: DatePreset): { from: Date; to: Date } {
   const day = 86_400_000;

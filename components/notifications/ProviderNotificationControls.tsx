@@ -1,6 +1,6 @@
 "use client";
 
-// Provider PR-N02 notification controls: channels by urgency, quiet hours with Last Min/Urgent exception,
+// Provider PR-N02 notification controls: channels by urgency, quiet hours with Last Minute/Urgent exception,
 // location and service filters, assigned and backup administrator. Saved per change.
 
 import { useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { JOB_CATEGORIES } from "@/lib/constants/categories";
 
 type Channel = "PUSH" | "SMS" | "EMAIL";
-type Urgency = "RAPID" | "URGENT" | "LAST_MINUTE" | "ROUTINE";
+type Urgency = "LAST_MINUTE" | "URGENT" | "SHORT_NOTICE" | "ROUTINE";
 interface ProviderPrefs {
   quietHoursEnabled?: boolean; quietStart?: string; quietEnd?: string; urgentExceptions?: boolean;
   locationFilter?: string[]; serviceFilter?: string[]; assignedAdminId?: string | null; backupAdminId?: string | null;
@@ -17,9 +17,9 @@ interface ProviderPrefs {
 interface Admin { id: string; user: { id: string; name: string } }
 
 const URGENCIES: { v: Urgency; l: string; d: Channel[] }[] = [
-  { v: "RAPID", l: "Last Min", d: ["PUSH", "SMS", "EMAIL"] },
+  { v: "LAST_MINUTE", l: "Last Minute", d: ["PUSH", "SMS", "EMAIL"] },
   { v: "URGENT", l: "Urgent", d: ["PUSH", "SMS", "EMAIL"] },
-  { v: "LAST_MINUTE", l: "Short Notice", d: ["PUSH", "EMAIL"] },
+  { v: "SHORT_NOTICE", l: "Short Notice", d: ["PUSH", "EMAIL"] },
   { v: "ROUTINE", l: "Routine", d: ["PUSH"] },
 ];
 const CHANNELS: { v: Channel; l: string }[] = [{ v: "PUSH", l: "Push" }, { v: "SMS", l: "SMS" }, { v: "EMAIL", l: "Email" }];
@@ -81,7 +81,7 @@ export function ProviderNotificationControls({ initial }: { initial: ProviderPre
           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs">
             <label>From <input type="time" className="rounded border border-slate-200 px-1" value={prefs.quietStart ?? "21:00"} onChange={(e) => save({ quietStart: e.target.value })} /></label>
             <label>To <input type="time" className="rounded border border-slate-200 px-1" value={prefs.quietEnd ?? "07:00"} onChange={(e) => save({ quietEnd: e.target.value })} /></label>
-            <label className="flex items-center gap-1"><input type="checkbox" checked={prefs.urgentExceptions !== false} onChange={(e) => save({ urgentExceptions: e.target.checked })} />Still alert me for Last Min and Urgent</label>
+            <label className="flex items-center gap-1"><input type="checkbox" checked={prefs.urgentExceptions !== false} onChange={(e) => save({ urgentExceptions: e.target.checked })} />Still alert me for Last Minute and Urgent</label>
           </div>
         )}
       </div>

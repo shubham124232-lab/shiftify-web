@@ -16,6 +16,7 @@ import { JOB_CATEGORIES } from "@/lib/constants/categories";
 import { shiftText } from "@/lib/schedule";
 import { undoable } from "@/lib/undoable";
 import { HandoffActions } from "@/components/pm/HandoffActions";
+import { RebookCandidates } from "@/components/jobs/RebookCandidates";
 import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
 import { CounterOfferControls } from "@/components/jobs/CounterOffer";
@@ -206,6 +207,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
           <Panel title="Next action"><div className="p-5">{next}</div></Panel>
+          {job.status === "CANCELLED" && <div className="mt-5"><RebookCandidates jobId={id} onBooked={() => void load()} /></div>}
           <Panel title="Request details"><div className="px-5 py-2">
             <Row k="Person" v={str(job.responsePreferences?.whoNeedsSupport) || job.forParticipant?.name || job.postedBy.name} />
             <Row k="Service" v={service} />
@@ -239,7 +241,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
                     {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
                     {stage === "Responses received" && (
                       <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy}
-                        onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), isProvider ? "Offer sent to the Provider." : "Offer sent to the support worker.")}>
+                        onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), isProvider ? `Booked with ${a.applicant.name}.` : "Offer sent to the support worker.")}>
                         {isProvider ? "Agree & select Provider" : "Agree & select worker"}</button>
                     )}
                   </div>

@@ -50,7 +50,6 @@ export function WorkerChangeForm({ id, cancel }: { id: string; cancel: boolean }
   const job = useJob(id);
   const [type, setType] = useState(cancel ? "ILLNESS" : "TIME");
   const [details, setDetails] = useState("");
-  const [replacement, setReplacement] = useState("Yes");
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +58,7 @@ export function WorkerChangeForm({ id, cancel }: { id: string; cancel: boolean }
     setBusy(true); setError(null);
     const text = details.trim();
     try {
-      if (cancel) await api.patch(`/jobs/${id}/cancel`, { reasonCategory: type, reason: text || undefined, notifyReplacements: replacement === "Yes" });
+      if (cancel) await api.patch(`/jobs/${id}/cancel`, { reasonCategory: type, reason: text || undefined });
       else await api.post(`/jobs/${id}/change-request`, { changeType: type, reason: text.slice(0, 500), alternative: { details: text } });
       router.push(`/jobs/${id}?done=${cancel ? "cancel" : "change"}`);
     } catch (e) { setError(e instanceof Error ? e.message : "That didn't work"); setBusy(false); }
@@ -71,7 +70,6 @@ export function WorkerChangeForm({ id, cancel }: { id: string; cancel: boolean }
       <label className="pd-form-field">{cancel ? "Reason" : "Change type"}
         <select value={type} onChange={(e) => setType(e.target.value)}>{(cancel ? CANCEL : CHANGE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <label className="pd-form-field">{cancel ? "Optional message" : "Proposed details / explanation *"}<textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} /></label>
-      {cancel && <label className="pd-form-field">Notify suitable replacement workers?<select value={replacement} onChange={(e) => setReplacement(e.target.value)}><option>Yes</option><option>No</option></select></label>}
       <p className="pd-info-banner">{cancel ? "Review the agreed cancellation arrangement. No fee or replacement guarantee is assumed." : "Your proposal does not overwrite the accepted arrangement."}</p>
       <label className="pd-checkline"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />{cancel ? "I understand this will cancel the selected support." : "I confirm these are proposed changes."}</label>
       <button type="button" className="pd-btn pd-btn-primary mt-2" style={cancel ? { background: "#da2950", borderColor: "#da2950" } : undefined}

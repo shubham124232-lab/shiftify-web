@@ -27,11 +27,11 @@ export interface BranchRow {
   contact?: string | null;
   serviceRadiusKm?: number | null;
   isActive: boolean;
-  _count: { administrators: number; teamMembers: number };
+  _count: { administrators: number; workerLinks: number };
 }
 
 interface Administrator { id: string; user: { id: string; name: string; email: string }; branches?: { id: string; name: string }[] }
-interface TeamPerson { id: string; name: string; branch: { id: string; name: string } }
+interface TeamPerson { id: string; workerUserId: string; name: string; branch: { id: string; name: string } }
 
 const TIMEZONES = [
   "Australia/Sydney", "Australia/Melbourne", "Australia/Brisbane", "Australia/Adelaide",
@@ -149,7 +149,11 @@ export default function ProviderBranchesPage() {
     setSaving(true); setError(null);
     try {
       const toMove = people.filter((p) => picked.has(p.id) && p.branch.id !== assigning.id);
-      await Promise.all(toMove.map((p) => api.patch(`/provider-org/team-members/${p.id}`, { branchId: assigning.id })));
+      // Team = worker links: link the worker to this Branch, then remove the old link.
+      await Promise.all(toMove.map(async (p) => {
+        await api.post("/provider-org/worker-links", { workerUserId: p.workerUserId, branchId: assigning.id });
+        await api.del(`/provider-org/worker-links/${p.id}`);
+      }));
       setAssigning(null);
       await load();
     } catch (e) { handleError(e); } finally { setSaving(false); }

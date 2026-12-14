@@ -3,6 +3,7 @@
 // Support Coordinator request page, built to the Option A booking-flow PDF (pages 1, 2 and 4).
 // Left: progress, who responded / offer sent / who's coming, support details, care notes, responses.
 // Right: WHEN card, how booking works or time to accept, Manage actions. Each action calls an existing job endpoint.
+import { UnavailableBadge, type Unavailable } from "@/components/jobs/Unavailable";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,6 +37,7 @@ interface Job {
 }
 interface Application {
   id: string; applicantUserId: string; status: string; applicantRole?: string;
+  unavailable?: Unavailable;
   proposedRate?: number | string | null; rate?: number | null; rating?: number | null; createdAt: string; note?: string | null;
   applicationData?: Record<string, unknown> | null;
   applicant: {
@@ -196,6 +198,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
   const stageIdx = stage === "responses" ? 1 : stage === "offer" ? 2 : stage === "confirmed" ? 4 : 1;
 
   const sorted = [...live].sort((x, y) => {
+    if (!x.unavailable !== !y.unavailable) return x.unavailable ? 1 : -1; // booked applicants go last
     if (sort === "rate") return Number(rateOf(x) ?? Infinity) - Number(rateOf(y) ?? Infinity);
     if (sort === "rating") return Number(x.applicant.workerProfile?.rating ?? x.applicant.providerSummary?.rating ?? 0) > Number(y.applicant.workerProfile?.rating ?? y.applicant.providerSummary?.rating ?? 0) ? -1 : 1;
     return 0;
@@ -265,20 +268,20 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
               </label>
               <ul className="mt-4 space-y-3 p-0">
                 {sorted.map((a, i) => (
-                  <li key={a.id} className={`flex flex-wrap items-center gap-4 rounded-xl border p-4 ${i === 0 ? "border-2 border-[#c91355]" : "border-[#e4e6ed]"}`}>
+                  <li key={a.id} className={`flex flex-wrap items-center gap-4 rounded-xl border p-4 ${i === 0 ? "border-2 border-[#c91355]" : "border-[#e4e6ed]"} ${a.unavailable ? "bg-slate-50 opacity-60" : ""}`}>
                     <Initials name={a.applicant.name} tone={i === 0 ? "rose" : isProvider(a) ? "dark" : "light"} />
                     <div className="min-w-0 flex-1 basis-48">
-                      <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{a.applicant.name}</strong>
+                      <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{a.applicant.name}</strong><UnavailableBadge reason={a.unavailable} />
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{roleLabel(a)}</span>
                         {ndisLabel(a) && <span className="rounded-full bg-[#e3f5f0] px-2 py-0.5 text-xs font-semibold text-[#17805f]">{ndisLabel(a)}</span>}
-                        {i === 0 && <span className="rounded-full bg-[#fbe6ee] px-2 py-0.5 text-xs font-semibold text-[#c91355]">Best match</span>}
+                        {i === 0 && !a.unavailable && <span className="rounded-full bg-[#fbe6ee] px-2 py-0.5 text-xs font-semibold text-[#c91355]">Best match</span>}
                       </div>
                       {isProvider(a) && a.applicant.providerSummary?.businessName && <p className="m-0 mt-1 text-sm text-slate-500">{a.applicant.providerSummary.businessName}</p>}
                       <p className="m-0 mt-1 text-sm text-slate-500">{[ratingLabel(a), rateLabel(rateOf(a)), coverageOf(a), `Responded ${agoLabel(a.createdAt)}`].filter(Boolean).join(" · ")}</p>
                       <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={busy} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Make offer</button>
+                      <button type="button" disabled={busy || !!a.unavailable} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Make offer</button>
                       {/* Approved PDF: worker cards offer Message, Provider cards View profile. */}
                       {isProvider(a)
                         ? <button type="button" onClick={() => setProfileFor(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>

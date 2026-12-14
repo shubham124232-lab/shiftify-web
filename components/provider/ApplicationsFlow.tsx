@@ -1,5 +1,7 @@
 "use client";
 
+import { UnavailableBadge, type Unavailable } from "@/components/jobs/Unavailable";
+import { JobTeamCard } from "@/components/provider/JobTeamCard";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,6 +27,7 @@ import { shiftText } from "@/lib/schedule";
 // Applicant as returned by GET /jobs/:id/applications (poster view).
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string; updatedAt?: string;
+  unavailable?: Unavailable;
   applicationData?: Record<string, unknown> | null;
   proposedRate?: number | string | null; availabilityType?: string | null; note?: string | null;
   applicant: {
@@ -194,6 +197,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
   }
   if (screen === "manage") {
     const tabs = ["Overview", `Applications (${live.length})`, "Internal team", "Offers & confirmed", "Messages", "Activity"];
+    const canOfferTeam = job.status === "OPEN" && start0 > new Date() && can(job, "WA");
     return (<>
       {featuring && <FeaturedShiftFlow initialId={job.id}
         shifts={[{ id: job.id, title: job.title, urgency: job.urgency, suburb: job.suburb, scheduledStartAt: job.scheduledStartAt, featuredUntil: (job as { featuredUntil?: string | null }).featuredUntil ?? null }]}
@@ -221,7 +225,10 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
               setNotice(null); setError(null);
               if (key === "Overview") setTab("Overview");
               else if (key === "Applications") setScreen("applications");
-              else if (key === "Internal team") { onClose(); router.push("/provider/workforce"); }
+              else if (key === "Internal team") {
+                if (canOfferTeam) setTab("Internal team");
+                else { onClose(); router.push("/provider/workforce"); }
+              }
               else if (key === "Offers & confirmed") setScreen("offers");
               else if (key === "Messages") { onClose(); router.push(`/messages?job=${job.id}`); }
               else if (key === "Activity") setScreen("activity");
@@ -274,6 +281,8 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
             <p className="m-0">{live.length === 0 ? "No applications yet." : `${live.length} application${live.length === 1 ? "" : "s"} to review.`}</p>
             <Button className="mt-3" size="sm" onClick={() => setScreen("applications")}>Review applications</Button>
           </div>
+        ) : tab === "Internal team" && canOfferTeam ? (
+          <div className="mt-5"><JobTeamCard jobId={job.id} mode="OFFER" onChanged={() => void load()} /></div>
         ) : null}
       </Modal>
     </>);
@@ -506,7 +515,8 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                     <dd className="m-0 font-semibold text-slate-900">{typeof a.applicationData?.earliestArrivalAt === "string" ? new Date(a.applicationData.earliestArrivalAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : "Not provided"}</dd></div>
                   <div className="grid grid-cols-2 gap-3 py-2.5"><dt className="text-slate-500">Rate</dt><dd className="m-0 font-semibold text-slate-900">{rateOf(a) ?? "Not provided"}</dd></div>
                 </dl>
-                <Button size="sm" className="mt-3" onClick={() => openOffer(a)}>Send offer</Button>
+                <UnavailableBadge reason={a.unavailable} />
+                <Button size="sm" className="mt-3" disabled={!!a.unavailable} onClick={() => openOffer(a)}>Send offer</Button>
               </div>
             ))}
           </div>
@@ -559,12 +569,12 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
           const shortlisted = a.status === "SHORTLISTED";
           const sel = a.status === "SELECTED";
           return (
-            <div key={a.id} className="rounded-2xl border border-slate-200 p-5">
+            <div key={a.id} className={`rounded-2xl border border-slate-200 p-5 ${a.unavailable ? "bg-slate-50 opacity-60" : ""}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Avatar name={a.applicant.name} />
                   <div>
-                    <p className="m-0 text-base font-semibold text-slate-900">{a.applicant.name}</p>
+                    <p className="m-0 text-base font-semibold text-slate-900">{a.applicant.name}<UnavailableBadge reason={a.unavailable} /></p>
                     <p className="m-0 mt-0.5 text-sm text-slate-500">{[rateOf(a) ? `${rateOf(a)} / hr` : null, w?.experienceLevel ? w.experienceLevel.toLowerCase() : null, w?.suburb].filter(Boolean).join(" · ") || "Details not provided"}</p>
                   </div>
                 </div>
@@ -576,7 +586,7 @@ export function ApplicationsFlow({ job, start = "applications", onClose, onViewD
                 <Button variant="outline" size="sm" onClick={() => { setActive(a); setNotice(null); setError(null); setScreen("profile"); }}>Profile</Button>
                 {can(job, "AS") ? <Button variant="outline" size="sm" disabled={busy !== null || shortlisted || sel} onClick={() => act(a.id, "shortlist")}>{busy === `shortlist:${a.id}` ? "Saving…" : "Shortlist"}</Button> : null}
                 <Link href="/messages"><Button variant="outline" size="sm">Message</Button></Link>
-                {can(job, "OF") ? <Button size="sm" disabled={busy !== null || sel} onClick={() => openOffer(a)}>Send offer</Button> : null}
+                {can(job, "OF") ? <Button size="sm" disabled={busy !== null || sel || !!a.unavailable} onClick={() => openOffer(a)}>Send offer</Button> : null}
                 {can(job, "AJ") ? <Button variant="outline" size="sm" disabled={busy !== null || sel} onClick={() => act(a.id, "decline")}>Decline</Button> : null}
               </div>
             </div>

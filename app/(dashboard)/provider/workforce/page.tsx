@@ -12,7 +12,6 @@ import { PlanCapacityDialog } from "@/components/provider/PlanCapacityDialog";
 import { OrgCapacityBar } from "@/components/provider/OrgCapacityBar";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { SendInternalOfferFlow } from "@/components/provider/InternalOfferDialogs";
-import { TeamMemberDialog } from "@/components/provider/TeamMemberDialog";
 import { ProviderAreaTabs } from "@/components/provider/ProviderAreaTabs";
 import { PROVIDER_EXTRAS } from "@/lib/feature-flags";
 import { StatusFilter, type ProviderStatusFilter } from "@/components/provider/StatusFilter";
@@ -49,8 +48,6 @@ export default function InternalTeamPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [statusF, setStatusF] = useState<ProviderStatusFilter>("");
-  const [adding, setAdding] = useState(false);
-  const [editRosterId, setEditRosterId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Member | null>(null);
   const [offering, setOffering] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -76,7 +73,6 @@ export default function InternalTeamPage() {
     setRemoving(true); setError(null);
     try {
       if (m.kind === "MANAGED") await api.delete(`/linking/workers/${m.key.slice(2)}`);
-      else await api.delete(`/provider-org/team-members/${m.key.slice(2)}`);
       setProfile(null); setRefresh((n) => n + 1);
       setNotice(`${m.name} was removed from your Internal Team.`);
       await load();
@@ -97,7 +93,7 @@ export default function InternalTeamPage() {
             <p>Your internal team, Branches, compliance and personal access.</p>
           </div>
           <div className="pd-buttons">
-            <button type="button" className="pd-btn pd-btn-primary" onClick={() => { setAdding(true); setNotice(null); }}><Plus />Add Team Member</button>
+            <Link href="/provider/branches" className="pd-btn pd-btn-primary"><Plus />Link a worker to a branch</Link>
           </div>
         </div>
         {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
@@ -142,8 +138,7 @@ export default function InternalTeamPage() {
                   </div>
                   <div className="pd-tags">
                     <span className={`pd-badge ${st.cls}`}>{st.label}</span>
-                    {m.credentialStatus === "CURRENT" ? <span className="pd-badge pd-badge-blue">Checks current</span>
-                      : m.kind === "ROSTER" && <span className="pd-badge pd-badge-orange">Verification pending</span>}
+                    {m.credentialStatus === "CURRENT" && <span className="pd-badge pd-badge-blue">Checks current</span>}
                   </div>
                   {m.skills && m.skills.length > 0 && (
                     <div className="pd-tags">{m.skills.slice(0, 5).map((k) => <span key={k} className="pd-badge">{k}</span>)}</div>
@@ -163,8 +158,6 @@ export default function InternalTeamPage() {
           </div>
         )}
 
-        {adding && <TeamMemberDialog onClose={() => setAdding(false)} onSaved={(msg) => { setAdding(false); setNotice(msg); setRefresh((n) => n + 1); void load(); }} />}
-        {editRosterId && <TeamMemberDialog memberId={editRosterId} onClose={() => setEditRosterId(null)} onSaved={(msg) => { setEditRosterId(null); setNotice(msg); void load(); }} />}
         {offering && <SendInternalOfferFlow onClose={() => { setOffering(false); setProfile(null); }} onSent={() => { setOffering(false); setProfile(null); setNotice("Offer sent. A response is not a confirmed assignment."); }} />}
 
         {profile && !offering && (
@@ -205,7 +198,7 @@ export default function InternalTeamPage() {
               <div className="flex gap-2">
                 {profile.kind === "MANAGED"
                   ? <Link href={`/team/${profile.key.slice(2)}/edit`}><Button variant="outline">Edit Team Member</Button></Link>
-                  : <Button variant="outline" onClick={() => { setEditRosterId(profile.key.slice(2)); setProfile(null); }}>Edit Team Member</Button>}
+                  : null}
                 <Button onClick={() => setOffering(true)}>Offer shift</Button>
               </div>
             </div>

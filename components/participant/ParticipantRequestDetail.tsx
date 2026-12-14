@@ -3,6 +3,7 @@
 // Participant demo request page. Left: Next action, Request details, Responses & connections, Completion report,
 // Request messages, Approach a professional. Right: Activity timeline, Important distinctions, Changes & cancellation.
 // Every action calls the existing request endpoints; nothing here confirms support on its own.
+import { UnavailableBadge, type Unavailable } from "@/components/jobs/Unavailable";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -33,6 +34,7 @@ interface Job {
   _count?: { applications: number };
 }
 interface Application {
+  unavailable?: Unavailable;
   id: string; applicantUserId: string; status: string; applicantRole?: string; introduction?: string | null; proposedRate?: number | string | null;
   applicationData?: Record<string, unknown> | null;
   applicant: { id: string; name: string; providerProfile?: { businessName?: string | null } | null; documents?: unknown[] };
@@ -229,8 +231,9 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
                 const name = a.applicant.providerProfile?.businessName || a.applicant.name;
                 const isProvider = a.applicantRole === "PROVIDER";
                 return (
-                  <div key={a.id} className="border-b border-[#eef0f4] p-5 last:border-0">
+                  <div key={a.id} className={`border-b border-[#eef0f4] p-5 last:border-0 ${a.unavailable ? "bg-slate-50 opacity-60" : ""}`}>
                     <span className="pd-badge pd-badge-green">{isSelected ? (isProvider ? "Selected Provider" : "Selected worker") : "Connected"}</span>
+                    <UnavailableBadge reason={a.unavailable} />
                     <h3 className="m-0 mt-2 text-base font-bold text-[#17181d]">{name}</h3>
                     <Link href={`/profile/${a.applicantUserId}`} className="text-sm font-semibold text-[#c91355] hover:underline">View profile</Link>
                     {a.introduction && <p className="m-0 mt-1 text-sm text-[#555a68]">{a.introduction}</p>}
@@ -240,7 +243,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
                     <p className="m-0 mt-2 text-xs text-[#69707e]">{str(a.applicationData?.terms) || "Discuss agreed prerequisites before confirmation."}</p>
                     {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
                     {stage === "Responses received" && (
-                      <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy}
+                      <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy || !!a.unavailable}
                         onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), isProvider ? `Booked with ${a.applicant.name}.` : "Offer sent to the support worker.")}>
                         {isProvider ? "Agree & select Provider" : "Agree & select worker"}</button>
                     )}

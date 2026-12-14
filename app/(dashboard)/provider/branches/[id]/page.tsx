@@ -18,7 +18,7 @@ interface BranchDetail {
   serviceLines: string[];
   isActive: boolean;
   administrators: { id: string; rolePreset: string; status: string; user: { id: string; name: string; email: string } }[];
-  teamMembers: { id: string; name: string; mobile: string; skills: string[]; inviteStatus: "PENDING" | "VERIFIED"; locations: string[]; relationshipType: string | null }[];
+  workerLinks: { id: string; workerUserId: string; worker: { id: string; name: string } }[];
 }
 
 const ROLE_LABEL: Record<string, string> = {
@@ -55,7 +55,7 @@ export default function BranchWorkspacePage() {
                   {branch.isActive ? "Active" : "Inactive"}
                 </span>
                 <span className="text-slate-500">Manager: <strong className="text-slate-800">{branch.managerName ?? "Not set"}</strong></span>
-                <span className="text-slate-500">Team members: <strong className="text-slate-800">{branch.teamMembers.length}</strong></span>
+                <span className="text-slate-500">Linked workers: <strong className="text-slate-800">{branch.workerLinks.length}</strong></span>
                 <span className="text-slate-500">Administrators: <strong className="text-slate-800">{branch.administrators.length}</strong></span>
                 {branch.serviceLines.length > 0 && <span className="text-slate-500">Services: <strong className="text-slate-800">{branch.serviceLines.join(", ")}</strong></span>}
               </CardContent>
@@ -69,19 +69,13 @@ export default function BranchWorkspacePage() {
                 </div>
               </CardHeader>
               <CardContent className="py-2">
-                {branch.teamMembers.length === 0 ? (
+                {branch.workerLinks.length === 0 ? (
                   <p className="py-4 text-sm text-slate-500">No team members on this branch yet.</p>
                 ) : (
                   <ul className="m-0 list-none divide-y divide-slate-100 p-0">
-                    {branch.teamMembers.map((m) => (
-                      <li key={m.id} className="flex items-center justify-between gap-3 py-3">
-                        <div className="min-w-0">
-                          <p className="m-0 text-sm font-semibold text-slate-900">{m.name}</p>
-                          <p className="m-0 mt-0.5 truncate text-xs text-slate-500">{[m.mobile, m.locations.join(", "), m.skills.join(", ")].filter(Boolean).join(" · ")}</p>
-                        </div>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${m.inviteStatus === "VERIFIED" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                          {m.inviteStatus === "VERIFIED" ? "Verified" : "Pending verification"}
-                        </span>
+                    {branch.workerLinks.map((l) => (
+                      <li key={l.id} className="flex items-center justify-between gap-3 py-3">
+                        <p className="m-0 text-sm font-semibold text-slate-900">{l.worker.name}</p>
                       </li>
                     ))}
                   </ul>

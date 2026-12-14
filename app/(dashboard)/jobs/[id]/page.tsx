@@ -1,5 +1,7 @@
 "use client";
 
+import { JobTeamCard } from "@/components/provider/JobTeamCard";
+import { UnavailableBadge, type Unavailable } from "@/components/jobs/Unavailable";
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
 import { RebookCandidates } from "@/components/jobs/RebookCandidates";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -47,6 +49,7 @@ import { CounterDeclinedChoice, CounterOfferControls, offerRateFor } from "@/com
 
 interface Applicant {
   id: string; applicantUserId: string; status: string; createdAt: string;
+  unavailable?: Unavailable;
   applicantRole?: string; note?: string | null; introduction?: string | null;
   ownerNote?: string | null; decisionReason?: string | null;
   rateResponse?: string | null; proposedRate?: number | string | null; availabilityType?: string | null;
@@ -152,7 +155,6 @@ interface JobDetail {
   workerPrivateNote?: string | null;
 }
 
-interface TeamWorker { id: string; name: string | null; username: string; status?: string; }
 interface Review {
   id: string; raterUserId: string; revieweeUserId: string;
   rating: number; comment: string | null; createdAt: string;
@@ -270,13 +272,9 @@ function SharedJobDetailPage() {
   const [acting,    setActing]    = useState(false);
   const [showApply, setShowApply] = useState(false);
   const [providerEligible, setProviderEligible] = useState(true);
-  const [teamWorkers,    setTeamWorkers]    = useState<TeamWorker[]>([]);
-  const [assignError,    setAssignError]    = useState<string | null>(null);
-  const [pickedWorkerId, setPickedWorkerId] = useState("");
   const [justAccepted,   setJustAccepted]   = useState(false);
   const [offerUndo,      setOfferUndo]      = useState(false);
   const [repostAuthority, setRepostAuthority] = useState(false);
-  const [assigning,      setAssigning]      = useState(false);
   const [reviews,        setReviews]        = useState<Review[]>([]);
   const [reviewRating,   setReviewRating]   = useState(0);
   const [reviewComment,  setReviewComment]  = useState("");
@@ -309,7 +307,6 @@ function SharedJobDetailPage() {
   const [invites,        setInvites]        = useState<JobInvite[]>([]);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReasonCategory, setCancelReasonCategory] = useState("");
-  const [notifyReplacements, setNotifyReplacements] = useState(true);
   const [cancelSummary, setCancelSummary] = useState<{ promotedTitle: string | null; reopened?: boolean } | null>(null);
   const [compareView, setCompareView] = useState(false);
   // SC feature guide: compare up to three responses side by side.
@@ -414,13 +411,6 @@ function SharedJobDetailPage() {
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (activeRole !== "PROVIDER") return;
-    api.get<{ users: TeamWorker[] }>("/linking/workers")
-      .then(r => setTeamWorkers(r.users ?? []))
-      .catch(() => {});
-  }, [activeRole]);
-
   // Branch Manager and Workforce may assign only workers linked to their branches (D-b). The server's eligible-worker
   // list marks the others; leave them out of the picker. Owner and ADMINISTRATOR get no such marks.
   const [outOfScopeWorkerIds, setOutOfScopeWorkerIds] = useState<Set<string>>(new Set());
@@ -431,15 +421,6 @@ function SharedJobDetailPage() {
       .then(r => setOutOfScopeWorkerIds(new Set(r.workers.filter(w => w.reasons.some(x => /not linked to one of your branches/i.test(x))).map(w => w.id))))
       .catch(() => {});
   }, [canLoadRosterable, id]);
-
-  // The organisation already named a worker/team in its response — start the picker on that nominee.
-  useEffect(() => {
-    if (activeRole !== "PROVIDER" || pickedWorkerId || !job || teamWorkers.length === 0) return;
-    const mine = job.applications?.find(a => a.applicantUserId === user?.id);
-    const data = mine?.applicationData as { nominatedWorkerUserIds?: string[]; nominatedWorkers?: { id: string }[] } | undefined;
-    const nominated = data?.nominatedWorkerUserIds?.[0] ?? data?.nominatedWorkers?.[0]?.id;
-    if (nominated && teamWorkers.some(w => w.id === nominated && (!w.status || w.status === "ACTIVE"))) setPickedWorkerId(nominated);
-  }, [activeRole, job, teamWorkers, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Resume an in-progress incident report for this job instead of starting blank.
   useEffect(() => {
@@ -539,19 +520,6 @@ function SharedJobDetailPage() {
     finally { setBlocking(false); }
   }
 
-  // Provider was selected on this job and needs to hand it to one of their team
-  // workers — PATCH /jobs/:id/assign-worker existed on the backend with no UI.
-  async function assignWorker() {
-    if (!pickedWorkerId) return;
-    setAssigning(true);
-    setAssignError(null);
-    try {
-      await api.patch(`/jobs/${id}/assign-worker`, { workerUserId: pickedWorkerId });
-      await loadJob();
-    } catch (e: any) { setAssignError(e.message); }
-    finally { setAssigning(false); }
-  }
-
   const [questioning, setQuestioning] = useState(false);
   const [questionNote, setQuestionNote] = useState("");
   async function jobAction(action: string, payload: Record<string, any> = {}) {
@@ -571,7 +539,6 @@ function SharedJobDetailPage() {
       const res = await api.patch<{ job: { cancelled: any; promoted: { title: string } | null; reopened?: boolean } }>(`/jobs/${id}/cancel`, {
         reasonCategory: cancelReasonCategory || undefined,
         reason: cancelNote.trim() || undefined,
-        notifyReplacements,
       });
       const promoted = res.job.promoted;
       setCancelSummary({ promotedTitle: promoted?.title ?? null, reopened: !!res.job.reopened });
@@ -960,6 +927,10 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
     job.selectedApplicant?.id === user?.id &&
     !!job.workerConfirmedAt &&
     new Date(job.scheduledStartAt) > new Date(); // Part D: assign, or change the worker until the shift starts
+  // The organisation already named a worker in its response: the team card labels that person.
+  const ownResponse = job.applications?.find(a => a.applicantUserId === user?.id)?.applicationData as
+    { nominatedWorkerUserIds?: string[]; nominatedWorkers?: { id: string }[] } | undefined;
+  const nominatedWorkerId = ownResponse?.nominatedWorkerUserIds?.[0] ?? ownResponse?.nominatedWorkers?.[0]?.id;
   const workerPartyId = job.assignedWorker?.id ?? job.selectedApplicant?.id;
   const isReviewParty = job.status === "CONFIRMED" && (user?.id === job.postedBy.id || user?.id === workerPartyId);
   const otherPartyId = isOwner ? workerPartyId : job.postedBy.id;
@@ -1549,38 +1520,13 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </div>
         )}
 
-        {/* Provider: assign a team worker after being selected */}
+        {/* Provider: staff this request from the team (assign a booking, or offer its own open shift) */}
         {needsAssignment && canAssignRoster && (
-          <Card>
-            <CardHeader><CardTitle>{job.assignedWorker ? "Change worker" : "Allocate to your internal workforce"}</CardTitle></CardHeader>
-            <CardContent style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              {teamWorkers.length === 0 ? (
-                <span style={{ fontSize: 13, color: "var(--td-muted)" }}>
-                  No internal workers yet — add and activate one from Internal Workforce first.
-                </span>
-              ) : (
-                <>
-                  <select
-                    value={pickedWorkerId}
-                    onChange={e => setPickedWorkerId(e.target.value)}
-                    style={{ height: 36, padding: "0 10px", border: "1.5px solid var(--td-border)", borderRadius: 8, fontSize: 13 }}
-                  >
-                    <option value="">Select a worker...</option>
-                    {teamWorkers.filter(w => (!w.status || w.status === "ACTIVE") && !outOfScopeWorkerIds.has(w.id)).map(w => (
-                      <option key={w.id} value={w.id}>{w.name || w.username}</option>
-                    ))}
-                  </select>
-                  <Button size="sm" disabled={!pickedWorkerId || assigning} onClick={assignWorker}>
-                    {assigning ? "Sending..." : job.assignedWorker ? "Change worker" : "Send internal assignment"}
-                  </Button>
-                  {assignError && <p className="m-0 basis-full text-sm text-red-600" role="alert">{assignError}</p>}
-                  <p className="m-0 basis-full text-xs text-slate-500">
-                    The worker must be active and free at this time. The participant keeps seeing your organisation as the provider; if you replace the worker later the change is recorded.
-                  </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
+          <JobTeamCard jobId={job.id} mode="ASSIGN" currentWorkerId={job.assignedWorker?.id} nominatedId={nominatedWorkerId}
+            hiddenIds={outOfScopeWorkerIds} onChanged={() => void loadJob()} />
+        )}
+        {activeRole === "PROVIDER" && isOwner && job.status === "OPEN" && new Date(job.scheduledStartAt) > new Date() && canAssignRoster && (
+          <JobTeamCard jobId={job.id} mode="OFFER" hiddenIds={outOfScopeWorkerIds} onChanged={() => void loadJob()} />
         )}
 
         {/* Worker's 3-way response to a confirmed selection (SW doc Window 30) */}
@@ -2101,7 +2047,8 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                                     {app.status === "INTERESTED" && canShortlist && (
                                       <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "shortlist")} style={{ borderColor: "var(--td-muted-dark)", color: "var(--td-muted-dark)" }}>Shortlist</Button>
                                     )}
-                                    {canConfirmBookings && <Button size="sm" disabled={acting} onClick={() => setOfferFor(app)}>Send offer</Button>}
+                                    {canConfirmBookings && <Button size="sm" disabled={acting || !!app.unavailable} onClick={() => setOfferFor(app)}>Send offer</Button>}
+                                    <UnavailableBadge reason={app.unavailable} />
                                     {canDecline && <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "decline")} style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>Decline</Button>}
                                   </div>
                                 ) : "—"}
@@ -2212,10 +2159,11 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                           </Button>
                         )}
                         {canConfirmBookings && (
-                          <Button size="sm" disabled={acting} onClick={() => setOfferFor(app)}>
+                          <Button size="sm" disabled={acting || !!app.unavailable} onClick={() => setOfferFor(app)}>
                             Send offer
                           </Button>
                         )}
+                        <UnavailableBadge reason={app.unavailable} />
                         {canDecline && (
                           <Button size="sm" variant="outline" disabled={acting}
                             onClick={() => appAction(app.id, "decline")}
@@ -2514,10 +2462,6 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 <label className="text-xs font-semibold text-slate-500">Note (optional)</label>
                 <textarea rows={2} maxLength={500} value={cancelNote} onChange={e => setCancelNote(e.target.value)}
                   className="px-2.5 py-2 border border-slate-200 rounded-lg text-sm resize-y" placeholder="Anything the poster should know" />
-                {!(activeRole === "PROVIDER" && !isOwner) && <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input type="checkbox" checked={notifyReplacements} onChange={e => setNotifyReplacements(e.target.checked)} />
-                  Notify suitable replacement workers
-                </label>}
                 <div className="flex gap-2.5 justify-end mt-1">
                   <Button variant="ghost" onClick={() => setShowCancelModal(false)}>Back</Button>
                   <Button disabled={acting} onClick={submitCancel}>

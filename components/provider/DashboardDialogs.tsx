@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/jobs/post/shared";
 import { ProviderStaffingWizard } from "@/components/jobs/post/ProviderStaffingWizard";
 import { RequestDetailDialog } from "@/components/provider/RequestDialogs";
-import { TeamMemberDialog } from "@/components/provider/TeamMemberDialog";
 
 
 // Provider "Post a Shift" popup: choose how soon the worker is needed, then the staffing wizard opens in the same popup.
@@ -47,10 +46,8 @@ export function ServiceOrCapacityDialog({ onClose, onBack, onPick }: { onClose: 
 export function CreateDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [chooser, setChooser] = useState(false);
-  const [addingMember, setAddingMember] = useState(false);
   const go = (href: string) => { onClose(); router.push(href); };
 
-  if (addingMember) return <TeamMemberDialog onClose={onClose} onSaved={() => { onClose(); router.push("/provider/workforce"); }} />;
   if (chooser) return <ServiceOrCapacityDialog onClose={onClose} onBack={() => setChooser(false)} />;
 
   return (
@@ -59,7 +56,6 @@ export function CreateDialog({ onClose }: { onClose: () => void }) {
         <div className="pd-buttons">
           <button type="button" className="pd-btn pd-btn-primary" onClick={() => setChooser(true)}>Post services / capacity</button>
           <button type="button" className="pd-btn" onClick={() => go("/provider/housing?wizard=housing")}>List housing vacancy</button>
-          <button type="button" className="pd-btn" onClick={() => setAddingMember(true)}>Add internal team member</button>
         </div>
       </div>
       <div className="pd-modal-foot"><Button variant="outline" onClick={onClose}>Close</Button></div>

@@ -8,7 +8,7 @@ import { shiftText } from "@/lib/schedule";
 
 interface Row {
   id: string;
-  status: "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "CONFIRMED";
+  status: "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "CONFIRMED" | "CANCELLED";
   offeredRate: number | null;
   job: { id: string; title: string; suburb: string; scheduledStartAt: string; scheduledEndAt: string };
 }
@@ -19,6 +19,7 @@ const STATUS_LABEL: Record<Row["status"], { text: string; cls: string }> = {
   EXPIRED:  { text: "Expired",      cls: "bg-amber-100 text-amber-700" },
   PENDING:  { text: "Pending",      cls: "bg-slate-100 text-slate-600" },
   CONFIRMED: { text: "Confirmed by your organisation", cls: "bg-emerald-100 text-emerald-800" },
+  CANCELLED: { text: "Cancelled", cls: "bg-slate-100 text-slate-600" },
 };
 
 // A Provider-managed worker answers shift offers from their organisation. Accepting does not confirm the shift.

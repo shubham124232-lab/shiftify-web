@@ -154,6 +154,9 @@ const human = (key: string) => {
 };
 const DAY = (d: string) => d.charAt(0) + d.slice(1).toLowerCase();
 const isEmpty = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0) || (typeof v === "object" && !Array.isArray(v) && Object.keys(v as Rec).length === 0);
+// Internal ids, secrets, progress counters and map coordinates are never listed. Related records (documents, bookings, ...) have their own pages.
+const SKIP_KEYS = new Set(["id", "userId", "passwordHash", "profileStep", "updatedAt", "user", "adminTier", "lat", "lng", "parentUserId", "parent", "children", "roles", "notificationPreference", "sessions"]);
+const isRelation = (v: unknown) => Array.isArray(v) ? v.some((x) => x && typeof x === "object" && "id" in (x as Rec)) : !!v && typeof v === "object" && "id" in (v as Rec);
 
 function text(v: unknown): string {
   if (isEmpty(v)) return "";
@@ -199,6 +202,10 @@ export function AllDetails({ role, user, refreshKey = 0 }: { role: DetailsRole; 
   if (!u) return null;
   const profile = (u[PROFILE_KEY[role]] as Rec | null) ?? {};
   const sections: [string, Rec, FieldSpec[]][] = [[ACCOUNT[0], u, ACCOUNT[1]], ...SECTIONS[role].map(([t, f]) => [t, profile, f] as [string, Rec, FieldSpec[]])];
+  // Every other saved scalar on the account and the role profile, so nothing stored is left out of the list above.
+  const listed = new Set(sections.flatMap(([, , fields]) => fields.map((f) => (typeof f === "string" ? f : f[0]))));
+  const extra = (src: Rec) => Object.entries(src).filter(([k, v]) => !SKIP_KEYS.has(k) && !listed.has(k) && !isRelation(v) && !isEmpty(v));
+  const extras = [...extra(u), ...extra(profile)];
 
   return (
     <section className="pd-panel" aria-labelledby="all-details-title">
@@ -221,6 +228,17 @@ export function AllDetails({ role, user, refreshKey = 0 }: { role: DetailsRole; 
               })}
             </div>
           ))}
+          {extras.length > 0 && (
+            <div>
+              <h3 className="m-0 mb-1 text-base font-semibold text-[#17181d]">Other saved details</h3>
+              {extras.map(([key, value]) => (
+                <div key={key} className="pd-review-row">
+                  <span>{human(key)}</span>
+                  <span className="whitespace-pre-line text-[#17181d]">{show(value)}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

@@ -39,7 +39,7 @@
   display: grid;
   grid-template-columns: clamp(268px, 18vw, 344px) minmax(0, 1fr) clamp(268px, 18vw, 344px);
   grid-template-areas:
-    "intro   top  public"
+    "top     top  top"
     "filters main side";
   column-gap: 13px;
   row-gap: 13px;
@@ -67,29 +67,56 @@
 
 .sf-home .sf-sb-top { grid-area: top; min-width: 0; }
 
+/* Results-card header: title and subtitle on the left, live time card on the right, divider below. */
+.sf-home .sf-sb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--sf-line-soft);
+}
+.sf-home .sf-sb-head-text { min-width: 0; }
+.sf-home .sf-sb-head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.4vw, 35px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  color: var(--sf-heading);
+}
+.sf-home .sf-sb-head p {
+  margin-top: 8px;
+  font-size: var(--sb-fs-base);
+  line-height: 1.45;
+  color: var(--sf-soft);
+}
+
 /* Live time card: the visitor's Australian local time, e.g. "5:36 PM AEST". */
 .sf-home .sf-sb-clock {
-  grid-area: public;
-  align-self: center;
-  justify-self: stretch;
-  display: grid;
-  place-items: center;
-  min-height: 64px;
-  padding: 12px 16px;
-  background: var(--sf-white);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 18px;
+  background: #F4F5F6;
   border: 1px solid var(--sf-line-soft);
   border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(17, 19, 24, .06);
   font-family: var(--font-body);
-  font-size: 19px;
+  font-size: 25px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--sf-heading);
   white-space: nowrap;
 }
+.sf-home .sf-sb-clock time { display: inline-flex; align-items: baseline; gap: 8px; }
 .sf-home .sf-sb-clock b,
 .sf-home .sf-sb-clock small { font: inherit; color: inherit; margin: 0; }
 .sf-home .sf-sb-clock small { font-size: var(--sb-fs-xs); color: #8A8A86; }
+.sf-home .sf-sb-clock-icon { width: 17px; height: 17px; flex: none; align-self: center; color: var(--sf-pink); }
 
 /* ---- Platinum strip ---- */
 /* Platinum frame: a clean near-white face inside a thin polished-gold rim
@@ -1103,11 +1130,10 @@ html:has(.sf-sb-preview[open]) { overflow: hidden; }
   .sf-home .sf-sb-layout {
     grid-template-columns: clamp(260px, 24vw, 320px) minmax(0, 1fr);
     grid-template-areas:
-      "intro   top"
+      "top     top"
       "filters main"
       "filters side";
   }
-  .sf-home .sf-sb-clock { display: none; }
   .sf-home .sf-sb-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sf-home .sf-sb-tab-label { font-size: 15px; }
 }
@@ -1115,12 +1141,11 @@ html:has(.sf-sb-preview[open]) { overflow: hidden; }
 @media (max-width: 1100px) {
   .sf-home .sf-sb-layout {
     grid-template-areas:
-      "intro   intro"
       "top     top"
       "filters main"
       "filters side";
   }
-  .sf-home .sf-sb-intro p { max-width: 560px; }
+  .sf-home .sf-sb-head p { max-width: 560px; }
   .sf-home .sf-sb-row { flex-wrap: wrap; }
   .sf-home .sf-sb-row-body { flex-basis: calc(100% - 64px); }
   .sf-home .sf-sb-row-cta { margin-left: 60px; }
@@ -1130,7 +1155,7 @@ html:has(.sf-sb-preview[open]) { overflow: hidden; }
 @media (max-width: 900px) {
   .sf-home .sf-sb-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "intro" "top" "filters" "main" "side";
+    grid-template-areas: "top" "filters" "main" "side";
   }
   .sf-home .sf-sb-filters-toggle {
     display: inline-flex;
@@ -1179,6 +1204,9 @@ html:has(.sf-sb-preview[open]) { overflow: hidden; }
   }
   .sf-home .sf-sb-intro h1 { font-size: 22px; }
   .sf-home .sf-sb-intro p { margin-top: 6px; font-size: 12.5px; }
+  .sf-home .sf-sb-head h1 { font-size: 22px; }
+  .sf-home .sf-sb-head p { margin-top: 6px; font-size: 12.5px; }
+  .sf-home .sf-sb-clock { font-size: 20px; min-height: 44px; padding: 8px 14px; }
 
   /* Platinum: a swipeable strip. */
   .sf-home .sf-sb-plat-list {
@@ -1675,7 +1703,7 @@ html:has(.sf-sb-preview[open]) { overflow: hidden; }
   .sf-home .sf-sb-layout.sf-sb-layout--wide {
     grid-template-columns: clamp(268px, 18vw, 344px) minmax(0, 1fr);
     grid-template-areas:
-      "intro   top"
+      "top     top"
       "filters main";
   }
 }

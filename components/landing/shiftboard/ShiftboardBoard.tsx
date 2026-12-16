@@ -107,16 +107,9 @@ export function ShiftboardBoard() {
   return (
     <section className="sf-sb">
       <div className={`sf-sb-layout${sideHidden ? ' sf-sb-layout--wide' : ''}`}>
-        <header className="sf-sb-intro">
-          <h1>Live Shiftboard</h1>
-          <p>Explore support opportunities by timing, location and the work that suits you.</p>
-        </header>
-
         <div className="sf-sb-top">
           <PlatinumBusinesses />
         </div>
-
-        {!sideHidden && <LiveClock className="sf-sb-clock" />}
 
         <FiltersSidebar
           filters={filters}
@@ -130,6 +123,13 @@ export function ShiftboardBoard() {
         />
 
         <div className="sf-sb-main">
+          <div className="sf-sb-head">
+            <div className="sf-sb-head-text">
+              <h1>Live Shiftboard</h1>
+              <p>Explore support opportunities by timing, location and the work that suits you.</p>
+            </div>
+            <LiveClock className="sf-sb-clock" />
+          </div>
           {sideHidden && (
             <button type="button" className="sf-sb-outline-btn sf-sb-rail-hide sf-sb-rail-hide--show" onClick={() => setSideHidden(false)} aria-controls="sf-sb-side" aria-expanded="false">
               <PanelRightOpen aria-hidden="true" /> Show map &amp; saved search

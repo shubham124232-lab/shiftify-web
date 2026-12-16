@@ -181,8 +181,10 @@ export function HowItWorksButton({ className = "" }: { className?: string }) {
   );
 }
 
-export function WorkspacePage({ title, description, actions, participantView, children, providerCrumb }: {
+export function WorkspacePage({ title, description, actions, participantView, children, providerCrumb, hideHead }: {
   title: string; description: string; actions?: ReactNode;
+  /** Coordinator layout only: the page draws its own title block, so keep just the Participant view selector row. */
+  hideHead?: boolean;
   /** Pass to show the Participant view selector next to the actions. */
   participantView?: { value: string; onChange: (v: string) => void; participants: WorkspaceParticipant[] };
   children: ReactNode;
@@ -220,11 +222,13 @@ export function WorkspacePage({ title, description, actions, participantView, ch
   }
   return (
     <div className="container-page space-y-6 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-tight text-[#17181d]">{title}</h1>
-          <p className="mt-1 text-[13px] text-[#69707e]">{description}</p>
-        </div>
+      <div className={`flex flex-wrap items-start gap-4 ${hideHead ? "justify-end" : "justify-between"}`}>
+        {!hideHead && (
+          <div>
+            <h1 className="text-[28px] font-semibold leading-tight text-[#17181d]">{title}</h1>
+            <p className="mt-1 text-[13px] text-[#69707e]">{description}</p>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           {participantView ? <ParticipantViewSelect {...participantView} /> : <SharedParticipantView />}
           {actions}

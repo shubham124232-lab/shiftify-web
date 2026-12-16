@@ -3987,3 +3987,53 @@ html[data-messaging="off"] a[href*="#job-messages"],
 html[data-messaging="off"] a[href*="#messages"],
 html[data-messaging="off"] #job-messages,
 html[data-messaging="off"] [data-messaging-ui] { display: none !important; }
+
+/* Post support request wizard (client design, option 2): select chevron and square checkbox. */
+.pw-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236a6a6a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+}
+.pw-check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 2px solid #979797;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+.pw-check:checked {
+  border-color: #cd0c4d;
+  background-color: #cd0c4d;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+.pw-check:focus-visible { outline: 2px solid #cd0c4d; outline-offset: 2px; }
+
+/* Post support request wizards on a page: the shared form controls take the client design (rounded grey fields, bold labels). */
+.pw-form .pd-form-field { margin-bottom: 0; margin-top: 0; font-size: 13px; font-weight: 700; color: #363636; }
+.pw-form .grid { row-gap: 20px; }
+.pw-form .pd-form-field input:not([type="checkbox"]),
+.pw-form .pd-form-field select,
+.pw-form .pd-form-field textarea { margin-top: 8px; min-height: 48px; border: 2px solid transparent; border-radius: 14px; background: #f7f7f7; padding: 12px 20px; font-size: 14px; color: #373737; outline: none; }
+.pw-form .pd-form-field textarea { min-height: 96px; }
+.pw-form .pd-form-field input:focus, .pw-form .pd-form-field select:focus, .pw-form .pd-form-field textarea:focus { border-color: #cd0c4d; background: #fff; }
+.pw-form .pd-form-field select { appearance: none; padding-right: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23373737' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 18px center; }
+.pw-form input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex: none; border: 2px solid #979797; border-radius: 4px; background: #fff; cursor: pointer; }
+.pw-form input[type="checkbox"]:checked { background: #cd0c4d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat; border-color: #cd0c4d; }
+.pw-form .pd-checkline { margin: 0; padding: 14px 17px; border: 2px solid #e4e4e4; border-radius: 14px; align-items: flex-start; gap: 12px; color: #373737; }
+
+/* Staffing and legacy wizards use the same grey rounded fields inside the new design. */
+.pw-form input:is(:not([type]), [type="text"], [type="number"], [type="date"], [type="datetime-local"], [type="time"], [type="tel"], [type="email"], [type="search"]),
+.pw-form select,
+.pw-form textarea { border: 2px solid transparent; border-radius: 14px; background-color: #f7f7f7; color: #373737; outline: none; }
+.pw-form input:is(:not([type]), [type="text"], [type="number"], [type="date"], [type="datetime-local"], [type="time"], [type="tel"], [type="email"], [type="search"]):focus,
+.pw-form select:focus, .pw-form textarea:focus { border-color: #cd0c4d; background-color: #fff; }

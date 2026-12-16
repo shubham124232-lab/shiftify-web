@@ -7,6 +7,8 @@
 
 import { AU_STATES } from "@/lib/constants/states";
 import { JOB_TIMINGS, defaultStartFor, startFitsTiming, timingForStart, timingLabel, timingStartBounds, type JobTiming } from "@/lib/job-timing";
+import Link from "next/link";
+import { WizardHeader, WizardFooter, WizardSection, wizardCardCls } from "@/components/shared/PostWizardChrome";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { getPostAttemptId } from "@/lib/store/guestJobDraft";
@@ -15,7 +17,7 @@ import { SERVICE_CATALOGUE } from "@/lib/constants/support-catalogue";
 import { LiveRequestScreen } from "@/components/jobs/post/shared";
 import { useCoordinatorPlan } from "@/components/coordinator/useCoordinatorPlan";
 import {
-  WorkspacePage, Panel, SubTabs, OutlineButton, PrimaryButton, ErrorNote, fieldClass, BORDER, TIER_LABEL,
+  WorkspacePage, ErrorNote, BORDER, TIER_LABEL,
   useCoordinatorParticipants, useParticipantScope, shortName,
 } from "@/components/coordinator/workspace-ui";
 
@@ -83,43 +85,48 @@ export function tierForStart(startIso: string): "LAST_MINUTE" | "URGENT" | "SHOR
 }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  const required = label.endsWith(" *");
   return (
-    <label className="block text-[13px] font-medium text-[#17181d]">
-      {label}
-      <span className="mt-1.5 block font-normal">{children}</span>
-      {hint && <span className="mt-1 block text-xs font-normal text-[#69707e]">{hint}</span>}
+    <label className="block text-[13px] font-bold text-[#363636]">
+      {required ? label.slice(0, -2) : label}{required && <span className="ml-1 text-[#cc2c61]">*</span>}
+      <span className="mt-2 block font-normal">{children}</span>
+      {hint && <span className="mt-2 block text-xs font-normal text-[#6b6b6b]">{hint}</span>}
     </label>
   );
 }
 function Chips({ options, value, onToggle }: { options: string[]; value: string[]; onToggle: (o: string) => void }) {
   return (
-    <span className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button key={o} type="button" onClick={() => onToggle(o)}
-          className={`rounded-lg border px-3 py-2 text-[13px] font-semibold ${value.includes(o) ? "border-[#e5a5be] bg-[#fff0f5] text-[#c91355]" : `${BORDER} bg-white text-[#17181d] hover:bg-slate-50`}`}>{o}</button>
-      ))}
+    <span className="flex flex-wrap gap-2.5">
+      {options.map((o) => {
+        const on = value.includes(o);
+        return (
+          <button key={o} type="button" onClick={() => onToggle(o)} aria-pressed={on}
+            className={`inline-flex h-[38px] items-center gap-2 rounded-full border-2 px-[18px] text-[13.5px] font-bold ${on ? "border-[#f5d3df] bg-[#fbeff3] text-[#d10a4d]" : "border-[#e4e4e4] bg-white text-[#373737] hover:bg-[#fafafa]"}`}>
+            {on && <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}
+            {o}
+          </button>
+        );
+      })}
     </span>
   );
 }
+// Card styling from the client design (post support request, option 2): dark header, numbered white cards, dark footer bar.
+const cardCls = wizardCardCls;
+const chkRow = "flex items-start gap-3 rounded-[14px] border-2 border-[#e4e4e4] bg-white px-[17px] py-[14px] text-sm text-[#373737]";
 // Section and MoreToggle live at module level, not inside the wizard: a component defined inside another
 // component's body is a new type on every render, so React rebuilds its children and a typed-in field loses focus.
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-5 border-t border-[#e4e6ed] pt-6 first:border-0 first:pt-0">
-      <h3 className="m-0 text-[15px] font-semibold text-[#17181d]">{title}</h3>
-      {children}
-    </section>
-  );
-}
+const Section = WizardSection;
 function MoreToggle({ more, onToggle }: { more: boolean; onToggle: () => void }) {
   return (
-    <button type="button" onClick={onToggle} className="mt-4 text-sm font-semibold text-[#c91355] hover:underline">
+    <button type="button" onClick={onToggle} className="text-[13.5px] font-bold text-[#fd6e9b] underline underline-offset-2 hover:text-[#ff8fb2]">
       {more ? "Fewer details" : "Add more details"}
     </button>
   );
 }
 const toggle = (arr: string[], o: string) => (arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o]);
-const ctl = `${fieldClass} w-full`;
+const ctlBase = "w-full rounded-[14px] border-2 border-transparent bg-[#f7f7f7] px-5 text-[14px] text-[#373737] outline-none placeholder:text-[#9a9a9a] focus:border-[#cd0c4d] focus:bg-white";
+const ctl = `${ctlBase} h-[48px]`;
+const ctlSel = `${ctl} pw-select`;
 
 export function CoordinatorPostWizard() {
   const participants = useCoordinatorParticipants().filter((p) => !/Pending/.test(p.meta ?? ""));
@@ -441,90 +448,85 @@ export function CoordinatorPostWizard() {
       title="Post Support Request"
       description="Case-linked support, with private information kept separate."
       participantView={{ value: scope, onChange: setScope, participants }}
+      hideHead
     >
-      <SubTabs items={[
-        { label: "All requests", href: "/jobs/my" },
-        { label: "Responses", href: "/jobs/my?view=responses" },
-        { label: "Post support request", active: true },
-      ]} />
       <p className="sr-only" aria-live="polite">Step {step + 1} of 4 · {STEPS[step]}</p>
-      <div className="grid grid-cols-1 gap-[22px] lg:grid-cols-[260px_minmax(0,1fr)]">
-        <Panel bodyClassName="p-3">
-          <ol className="m-0 list-none p-0">
-            {STEPS.map((s, i) => (
-              <li key={s} className="border-b border-[#e4e6ed] last:border-0">
-                <button type="button" onClick={() => { if (i <= step) { setError(null); setMore(false); setStep(i); } }}
-                  className={`flex w-full items-center gap-3 px-3 py-3 text-left text-[15px] ${i === step ? "font-bold text-[#c91355]" : "text-[#69707e]"}`}>
-                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-sm ${i === step ? "border-[#c91355] bg-[#c91355] font-bold text-white" : i < step ? "border-[#c91355] text-[#c91355]" : `${BORDER} bg-white`}`}>{i + 1}</span>{s}
-                </button>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 px-3 text-[13px] text-[#69707e]">Progress saves on each step.</p>
-        </Panel>
+      <WizardHeader steps={STEPS} step={step} onStep={(i) => { setError(null); setMore(false); setStep(i); }}
+        eyebrow="Requests & Responses" title="Post a support request" subtitle="Case-linked support, with private information kept separate."
+        links={[{ href: "/jobs/my", label: "All requests" }, { href: "/jobs/my?view=responses", label: "Responses" }]} />
 
-        <Panel title={`${step + 1}. ${STEPS[step]}`} action={<span className="text-sm font-normal text-[#69707e]">{step + 1} / 4</span>} bodyClassName="p-6">
-          {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
-          <div className="space-y-6">
+      <div className="space-y-5">
+        {error && <ErrorNote>{error}</ErrorNote>}
+        <div className="space-y-5">
             {step === 0 && (<>
-              <Section title="Participant & authority">
+              <Section n="01" title="Participant & authority" caption="Who the support is for and your right to post it.">
+                <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Who is this support for? *" hint={selectedParticipant ? "Authority: Participant. Review permissions in the participant workspace." : undefined}>
-                  <select className={ctl} value={participantId} onChange={(e) => setParticipantId(e.target.value)}>
+                  <select className={ctlSel} value={participantId} onChange={(e) => setParticipantId(e.target.value)}>
                     <option value="">Choose participant</option>
                     {participants.map((p) => <option key={p.id} value={p.id}>{shortName(p.name)}{p.meta ? ` · ${p.meta}` : ""}</option>)}
                   </select>
                 </Field>
                 <Field label="Request purpose *">
-                  <select className={ctl} value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+                  <select className={ctlSel} value={purpose} onChange={(e) => setPurpose(e.target.value)}>
                     {PURPOSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </Field>
+                </div>
                 {more && <Field label="Private case / goal reference"><input className={ctl} value={caseRef} onChange={(e) => setCaseRef(e.target.value)} maxLength={120} /></Field>}
-                <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={authorised} onChange={(e) => setAuthorised(e.target.checked)} />I am currently authorised to post and manage this request for this participant.</label>
-                <OutlineButton href="/participants">Add or connect participant</OutlineButton>
+                <label className={chkRow}><input type="checkbox" className="pw-check" checked={authorised} onChange={(e) => setAuthorised(e.target.checked)} />I am currently authorised to post and manage this request for this participant.</label>
+                <Link href="/participants" className="inline-flex h-10 items-center rounded-full bg-[#fbeff3] px-[17px] text-sm font-bold text-[#d10a4d] hover:bg-[#f8e1e9]">+ Add or connect participant</Link>
               </Section>
 
-              <Section title="Support & tasks">
+              <Section n="02" title="Support & tasks" caption="What needs doing during the support.">
                 <Field label="Request title *" hint="Describe the support need. Do not include a participant’s full name, address or clinical details."><input className={ctl} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} /></Field>
-                <Field label="Primary support service *">
-                  <select className={ctl} value={service} onChange={(e) => { setService(e.target.value); setTasks([]); setAssist(""); }}>
-                    {SERVICE_CATALOGUE.map((c) => <option key={c.id} value={c.id}>{SERVICE_LABEL[c.id] ?? c.label}</option>)}
-                  </select>
-                </Field>
-                <Field label="Essential tasks *"><Chips options={taskOptions} value={tasks} onToggle={(o) => setTasks(toggle(tasks, o))} /></Field>
-                {needsAssist && (
-                  <Field label="Assistance / transfer requirement *">
-                    <select className={ctl} value={assist} onChange={(e) => setAssist(e.target.value)}>
-                      <option value="">Choose</option>
-                      {["Prompting / supervision", "One-person assistance", "Two-person assistance", "Hoist / equipment"].map((o) => <option key={o} value={o}>{o}</option>)}
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Field label="Primary support service *">
+                    <select className={ctlSel} value={service} onChange={(e) => { setService(e.target.value); setTasks([]); setAssist(""); }}>
+                      {SERVICE_CATALOGUE.map((c) => <option key={c.id} value={c.id}>{SERVICE_LABEL[c.id] ?? c.label}</option>)}
                     </select>
                   </Field>
-                )}
-                {more && <Field label="Additional public support description" hint="Optional. Keep the public description free of identifying or clinical information."><textarea className={`${ctl} h-24 py-2`} value={publicDesc} onChange={(e) => setPublicDesc(e.target.value)} maxLength={2000} /></Field>}
+                  {needsAssist && (
+                    <Field label="Assistance / transfer requirement *">
+                      <select className={ctlSel} value={assist} onChange={(e) => setAssist(e.target.value)}>
+                        <option value="">Choose</option>
+                        {["Prompting / supervision", "One-person assistance", "Two-person assistance", "Hoist / equipment"].map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </Field>
+                  )}
+                </div>
+                <Field label="Essential tasks *"><Chips options={taskOptions} value={tasks} onToggle={(o) => setTasks(toggle(tasks, o))} /></Field>
+                {more && <Field label="Additional public support description" hint="Optional. Keep the public description free of identifying or clinical information."><textarea className={`${ctlBase} h-24 py-3`} value={publicDesc} onChange={(e) => setPublicDesc(e.target.value)} maxLength={2000} /></Field>}
               </Section>
 
-              <Section title="Support & safety">
-                {more && <Field label="Communication, routine and cultural preferences (private)"><textarea className={`${ctl} h-20 py-2`} value={commPrefs} onChange={(e) => setCommPrefs(e.target.value)} /></Field>}
+              <Section n="03" title="Support & safety" caption="Public summary first; private details stay hidden until confirmed.">
+                {more && <Field label="Communication, routine and cultural preferences (private)"><textarea className={`${ctlBase} h-20 py-3`} value={commPrefs} onChange={(e) => setCommPrefs(e.target.value)} /></Field>}
                 <Field label="Support and safety considerations *">
-                  <select className={ctl} value={safety} onChange={(e) => setSafety(e.target.value)}>{SAFETY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                  <select className={ctlSel} value={safety} onChange={(e) => setSafety(e.target.value)}>{SAFETY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 </Field>
-                <Field label="Public suitability and capability summary" hint="Describe the capability required; do not identify the participant or disclose a diagnosis."><textarea className={`${ctl} h-20 py-2`} value={capability} onChange={(e) => setCapability(e.target.value)} maxLength={2000} /></Field>
-                <Field label="Detailed support / safety instructions (private)"><textarea className={`${ctl} h-24 py-2`} value={safetyDetail} onChange={(e) => setSafetyDetail(e.target.value)} maxLength={2000} /></Field>
-                <Field label="Private escalation contact"><input className={ctl} value={escalation} onChange={(e) => setEscalation(e.target.value)} maxLength={120} /></Field>
-                <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={safetyConfirmed} onChange={(e) => setSafetyConfirmed(e.target.checked)} />I have reviewed safety information and identified essential requirements before any professional accepts.</label>
+                <Field label="Public suitability and capability summary" hint="Describe the capability required; do not identify the participant or disclose a diagnosis."><textarea className={`${ctlBase} h-20 py-3`} value={capability} onChange={(e) => setCapability(e.target.value)} maxLength={2000} /></Field>
+                <div className="space-y-4 rounded-[22px] bg-[#fbeff3] p-[18px] [&_input]:bg-white [&_textarea]:bg-white">
+                  <p className="m-0 flex items-center gap-2 text-[13px] font-bold text-[#d10a4d]">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
+                    Private — shared only with the confirmed professional
+                  </p>
+                  <Field label="Detailed support / safety instructions"><textarea className={`${ctlBase} h-24 py-3`} value={safetyDetail} onChange={(e) => setSafetyDetail(e.target.value)} maxLength={2000} /></Field>
+                  <Field label="Private escalation contact"><input className={ctl} value={escalation} onChange={(e) => setEscalation(e.target.value)} maxLength={120} /></Field>
+                </div>
+                <label className={chkRow}><input type="checkbox" className="pw-check" checked={safetyConfirmed} onChange={(e) => setSafetyConfirmed(e.target.checked)} />I have reviewed safety information and identified essential requirements before any professional accepts.</label>
                 <p className="m-0 text-xs text-[#69707e]">Shiftify is a connection platform, not an emergency response service. Immediate danger or medical emergencies require emergency services.</p>
               </Section>
 
-              <Section title="Professional requirements">
-                <div className="grid gap-4 md:grid-cols-2">
+              <Section n="04" title="Professional requirements" caption="Who you're looking for and what they must hold.">
+                <div className="grid gap-4 md:grid-cols-3">
                   <Field label="Seeking *">
-                    <select className={ctl} value={seeking} onChange={(e) => setSeeking(e.target.value)}>
+                    <select className={ctlSel} value={seeking} onChange={(e) => setSeeking(e.target.value)}>
                       <option value="EITHER">Worker or provider</option><option value="WORKER">Independent Support Worker</option><option value="PROVIDER">Provider</option><option value="REGISTERED_PROVIDER">Registered provider</option>
                     </select>
                   </Field>
                   <Field label="Number of workers *"><input type="number" min={1} max={50} className={ctl} value={workers} onChange={(e) => setWorkers(e.target.value)} /></Field>
                   <Field label="Essential gender requirement">
-                    <select className={ctl} value={gender} onChange={(e) => setGender(e.target.value)}>
+                    <select className={ctlSel} value={gender} onChange={(e) => setGender(e.target.value)}>
                       <option value="NONE">No preference</option><option value="FEMALE">Female</option><option value="MALE">Male</option><option value="DISCUSS">Discuss privately</option>
                     </select>
                   </Field>
@@ -535,33 +537,37 @@ export function CoordinatorPostWizard() {
                 {more && <Field label="Continuity preference"><Chips options={CONTINUITY} value={continuity} onToggle={(o) => setContinuity(toggle(continuity, o))} /></Field>}
               </Section>
 
-              <Section title="Funding & agreement">
+              <Section n="05" title="Funding & agreement" caption="How the support is funded and confirmed.">
+                <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Funding management *">
-                  <select className={ctl} value={funding} onChange={(e) => setFunding(e.target.value)}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                  <select className={ctlSel} value={funding} onChange={(e) => setFunding(e.target.value)}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 </Field>
                 <Field label="Rate arrangement *">
-                  <select className={ctl} value={rateMode} onChange={(e) => setRateMode(e.target.value)}>
+                  <select className={ctlSel} value={rateMode} onChange={(e) => setRateMode(e.target.value)}>
                     <option value="OFFERED">Offered hourly rate</option>
                   </select>
                 </Field>
+                </div>
                 {rateMode === "OFFERED" && <Field label="Offered hourly rate ($) *"><input type="number" min={0} className={ctl} value={rate} onChange={(e) => setRate(e.target.value)} /></Field>}
                 {more && (
                   <Field label="Travel arrangement">
-                    <select className={ctl} value={travel} onChange={(e) => setTravel(e.target.value)}>
+                    <select className={ctlSel} value={travel} onChange={(e) => setTravel(e.target.value)}>
                       <option value="DISCUSS">Discuss directly</option><option value="INCLUDED">Included in agreed rate</option><option value="ADDITIONAL">Separate agreed travel</option><option value="NOT_REQUIRED">No travel reimbursement</option>
                     </select>
                   </Field>
                 )}
-                <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={needAgreement} onChange={(e) => setNeedAgreement(e.target.checked)} />Service agreement required before confirmation</label>
-                <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={needApproval} onChange={(e) => setNeedApproval(e.target.checked)} />Participant / representative approval required before confirmation</label>
-                {more && <Field label="Internal coordination note" hint="Visible only to authorised coordinators. Never sent with the public request."><textarea className={`${ctl} h-20 py-2`} value={internalNote} onChange={(e) => setInternalNote(e.target.value)} maxLength={2000} /></Field>}
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className={chkRow}><input type="checkbox" className="pw-check" checked={needAgreement} onChange={(e) => setNeedAgreement(e.target.checked)} />Service agreement required before confirmation</label>
+                  <label className={chkRow}><input type="checkbox" className="pw-check" checked={needApproval} onChange={(e) => setNeedApproval(e.target.checked)} />Participant / representative approval required before confirmation</label>
+                </div>
+                {more && <Field label="Internal coordination note" hint="Visible only to authorised coordinators. Never sent with the public request."><textarea className={`${ctlBase} h-20 py-3`} value={internalNote} onChange={(e) => setInternalNote(e.target.value)} maxLength={2000} /></Field>}
                 <p className="m-0 text-xs text-[#69707e]">Rates are indicative and agreed directly between the parties. Shiftify does not process support payments, invoices, claims or wages.</p>
               </Section>
             </>)}
 
-            {step === 1 && (<>
+            {step === 1 && (<div className={`${cardCls} space-y-5`}>
               <Field label="Job category *" hint="Choose this first. The start date and time are limited to its window.">
-                <select className={ctl} value={timing} onChange={(e) => pickTiming(e.target.value as JobTiming | "")}>
+                <select className={ctlSel} value={timing} onChange={(e) => pickTiming(e.target.value as JobTiming | "")}>
                   <option value="">Select...</option>
                   {JOB_TIMINGS.map((t) => <option key={t.key} value={t.key}>{t.label} (starts {t.range})</option>)}
                 </select>
@@ -581,7 +587,7 @@ export function CoordinatorPostWizard() {
                 <Field label="First support end *"><input type="datetime-local" className={ctl} value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
               </div>
               <Field label="Repeat pattern">
-                <select className={ctl} value={repeat} onChange={(e) => setRepeat(e.target.value)}>
+                <select className={ctlSel} value={repeat} onChange={(e) => setRepeat(e.target.value)}>
                   <option value="ONE_TIME">One-time</option><option value="WEEKLY">Weekly</option><option value="DAILY">Daily</option>
                 </select>
               </Field>
@@ -589,45 +595,45 @@ export function CoordinatorPostWizard() {
               {repeat !== "ONE_TIME" && <Field label="Repeat until *"><input type="date" className={ctl} value={repeatUntil} onChange={(e) => setRepeatUntil(e.target.value)} /></Field>}
               <Field label="Latest acceptable arrival" hint="Optional. A later arrival can still help only if the participant agrees. This does not change the timing category."><input type="datetime-local" className={ctl} value={latest} onChange={(e) => setLatest(e.target.value)} /></Field>
               <Field label="Timing flexibility">
-                <select className={ctl} value={flex} onChange={(e) => setFlex(e.target.value)}>
+                <select className={ctlSel} value={flex} onChange={(e) => setFlex(e.target.value)}>
                   <option value="EXACT">Exact start time</option><option value="FLEXIBLE_SLIGHT">Within 30 minutes</option><option value="FLEXIBLE_ANYTIME">Within 1 hour</option><option value="DISCUSS">Discuss with coordinator</option>
                 </select>
               </Field>
               <p className="m-0 rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-600">Job category windows: Last Minute 0–2 h; Urgent &gt;2–6 h; Short Notice &gt;6–48 h; Routine &gt;48 h. Chosen: <strong>{timing ? TIER_LABEL[timing] : "none yet"}</strong>. These labels do not guarantee a response.</p>
-            </>)}
+            </div>)}
 
             {step === 2 && (<>
-              <Section title="Location">
+              <Section n="01" title="Location">
                 <Field label="Delivery">
-                  <select className={ctl} value={delivery} onChange={(e) => setDelivery(e.target.value)}>
+                  <select className={ctlSel} value={delivery} onChange={(e) => setDelivery(e.target.value)}>
                     <option value="IN_PERSON">In person</option><option value="ONLINE">Online</option><option value="PHONE">Phone</option>
                   </select>
                 </Field>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Suburb *"><input className={ctl} value={suburb} onChange={(e) => setSuburb(e.target.value)} /></Field>
-                  <Field label="State *"><select className={ctl} value={jobState} onChange={(e) => setJobState(e.target.value)}><option value="">Select...</option>{AU_STATES.map((v) => <option key={v} value={v}>{v}</option>)}</select></Field>
+                  <Field label="State *"><select className={ctlSel} value={jobState} onChange={(e) => setJobState(e.target.value)}><option value="">Select...</option>{AU_STATES.map((v) => <option key={v} value={v}>{v}</option>)}</select></Field>
                   <Field label="Postcode *"><input className={ctl} value={postcode} onChange={(e) => setPostcode(e.target.value)} maxLength={4} /></Field>
                 </div>
                 <Field label="Support setting">
-                  <select className={ctl} value={setting} onChange={(e) => setSetting(e.target.value)}>
+                  <select className={ctlSel} value={setting} onChange={(e) => setSetting(e.target.value)}>
                     {SETTINGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </Field>
-                <Field label="Private address / meeting instructions *" hint="Shared only with the authorised confirmed professional after consent. Never published on the board or map."><textarea className={`${ctl} h-24 py-2`} value={privateAddress} onChange={(e) => setPrivateAddress(e.target.value)} maxLength={200} /></Field>
+                <Field label="Private address / meeting instructions *" hint="Shared only with the authorised confirmed professional after consent. Never published on the board or map."><textarea className={`${ctlBase} h-24 py-3`} value={privateAddress} onChange={(e) => setPrivateAddress(e.target.value)} maxLength={200} /></Field>
               </Section>
-              <Section title="Visibility">
+              <Section n="02" title="Visibility">
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Who can respond?">
-                    <select className={ctl} value={audience} onChange={(e) => setAudience(e.target.value)}>
+                    <select className={ctlSel} value={audience} onChange={(e) => setAudience(e.target.value)}>
                       <option value="ALL">Eligible workers and providers</option><option value="WORKERS_ONLY">Workers only</option><option value="PROVIDERS_ONLY">Providers only</option><option value="INVITE_ONLY">Invited professionals only</option>
                     </select>
                   </Field>
                   <Field label="Public participant identity">
-                    <select className={ctl} value={identity} onChange={(e) => setIdentity(e.target.value)}><option value="INITIALS">Initials only</option><option value="ANONYMOUS">Anonymous participant</option></select>
+                    <select className={ctlSel} value={identity} onChange={(e) => setIdentity(e.target.value)}><option value="INITIALS">Initials only</option><option value="ANONYMOUS">Anonymous participant</option></select>
                   </Field>
                   {more && (
                     <Field label="Search radius (km)">
-                      <select className={ctl} value={radius} onChange={(e) => setRadius(e.target.value)}>{["5", "10", "25", "50", "100"].map((r) => <option key={r}>{r}</option>)}</select>
+                      <select className={ctlSel} value={radius} onChange={(e) => setRadius(e.target.value)}>{["5", "10", "25", "50", "100"].map((r) => <option key={r}>{r}</option>)}</select>
                     </Field>
                   )}
                 </div>
@@ -647,7 +653,7 @@ export function CoordinatorPostWizard() {
               </Section>
             </>)}
 
-            {step === 3 && (<>
+            {step === 3 && (<div className={`${cardCls} space-y-5`}>
               <div>
                 <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#69707e]">Public request summary</p>
                 {row("Request", title)}
@@ -669,23 +675,17 @@ export function CoordinatorPostWizard() {
                 {row("Safety instructions", safetyDetail || "—")}
                 {row("Private note", internalNote || "—")}
               </div>
-              <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={confirmPrivacy} onChange={(e) => setConfirmPrivacy(e.target.checked)} />I confirm the public summary protects participant identity and I have consent to share necessary private information with authorised professionals.</label>
-              <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-1" checked={confirmAccurate} onChange={(e) => setConfirmAccurate(e.target.checked)} />I confirm this request reflects the participant’s needs and the essential support and safety information is accurate.</label>
+              <label className={chkRow}><input type="checkbox" className="pw-check" checked={confirmPrivacy} onChange={(e) => setConfirmPrivacy(e.target.checked)} />I confirm the public summary protects participant identity and I have consent to share necessary private information with authorised professionals.</label>
+              <label className={chkRow}><input type="checkbox" className="pw-check" checked={confirmAccurate} onChange={(e) => setConfirmAccurate(e.target.checked)} />I confirm this request reflects the participant’s needs and the essential support and safety information is accurate.</label>
               <p className="m-0 text-xs text-[#69707e]">{allowance?.applies && allowance.remaining <= 0 ? "Your free actions are used. Choose a subscription or a one-request Shift Pass before publishing." : allowance?.applies ? `Publishing uses one of your ${allowance.remaining} remaining free support-request posts.` : "Included in Shiftify Pro. Publishing uses no introductory action."}</p>
-            </>)}
+            </div>)}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#e4e6ed] pt-5">
-            <div className="flex gap-2">
-              {step === 0 ? <OutlineButton size="md" href="/jobs/my">Cancel</OutlineButton> : <OutlineButton size="md" onClick={() => { setError(null); setMore(false); setStep(step - 1); }}>Back</OutlineButton>}
-            </div>
-            <div className="flex gap-2">
-              <OutlineButton size="md" onClick={() => void submit(true)} disabled={busy}>Save draft</OutlineButton>
-              {step < 3 ? <PrimaryButton size="md" onClick={next}>Continue</PrimaryButton> : <PrimaryButton size="md" onClick={() => void submit(false)} disabled={busy}>{busy ? "Publishing…" : "Publish support request"}</PrimaryButton>}
-            </div>
-          </div>
-          {(step === 0 || step === 2) && <MoreToggle more={more} onToggle={() => setMore(!more)} />}
-        </Panel>
+        <WizardFooter steps={STEPS} step={step} busy={busy} cancelHref="/jobs/my"
+          onBack={() => { setError(null); setMore(false); setStep(step - 1); }}
+          onSaveDraft={() => void submit(true)} onNext={next} onPublish={() => void submit(false)}
+          publishLabel="Publish support request" publishingLabel="Publishing…"
+          extra={(step === 0 || step === 2) ? <MoreToggle more={more} onToggle={() => setMore(!more)} /> : undefined} />
       </div>
     </WorkspacePage>
   );

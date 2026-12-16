@@ -7,9 +7,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { WizardHeader, WizardFooter, WizardSection, wizardCardCls } from "@/components/shared/PostWizardChrome";
+import { ErrorNote } from "@/components/coordinator/workspace-ui";
 import { TierBadge } from "@/components/provider/timing";
-import { PmModal } from "@/components/pm/pm-shared";
 import { QuickSchedule } from "@/components/shared/QuickSchedule";
 import { TermHelp } from "@/components/shared/TermHelp";
 import { shiftText } from "@/lib/schedule";
@@ -64,6 +64,13 @@ function StateDetails({ empty, children }: { empty: boolean; children: React.Rea
       {children}
     </details>
   );
+}
+
+/** Each section is a numbered white card, like the Coordinator form; without a number it is a plain card.
+ *  Module level on purpose: a component defined inside the wizard would remount its fields on every key press. */
+function Sec({ n, title, caption, children }: { n?: string; title?: string; caption?: string; children: React.ReactNode }) {
+  if (!n || !title) return <div className={`${wizardCardCls} space-y-5`}>{children}</div>;
+  return <WizardSection n={n} title={title} caption={caption}>{children}</WizardSection>;
 }
 
 /** With onClose the wizard is the demo popup; `query` carries the draft or repost id of the link that opened it. */
@@ -218,15 +225,11 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
   const field = "pd-form-field";
   const content = (
     <>
-          <ol className="m-0 mb-5 grid list-none grid-cols-4 gap-2 p-0">
-            {STEPS.map((s, i) => (
-              <li key={s} className={`border-b-2 pb-2 text-xs ${i === step ? "border-[#c91355] font-semibold text-[#c91355]" : i < step ? "border-[#f3c1d3] text-[#69707e]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{i + 1}. {s}</li>
-            ))}
-          </ol>
-          {error && <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+          {error && <ErrorNote>{error}</ErrorNote>}
 
           {step === 0 && (
             <>
+              <Sec n="01" title="Support request" caption="Who the support is for and what it is.">
               <div className="grid gap-x-4 sm:grid-cols-2">
                 <label className={field}>Who needs support? *<input value={d.person} onChange={(e) => up({ person: e.target.value })} /></label>
                 <label className={field}>Acting as *
@@ -237,13 +240,12 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
                   <select value={d.service} onChange={(e) => up({ service: e.target.value })}>{SERVICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                   <TermHelp text={`Service ${SERVICES.map(([, l]) => l).join(" ")}`} />
                 </label>
+              </div>
+              </Sec>
+              <Sec n="02" title="Tasks & safety" caption="What needs doing and what the worker should know.">
+              <div className="grid gap-x-4 sm:grid-cols-2">
                 <label className={field}>Essential tasks *<textarea rows={3} maxLength={5000} value={d.tasks} onChange={(e) => up({ tasks: e.target.value })} /></label>
                 <label className={field}>Essential safety summary *<textarea rows={3} maxLength={2000} value={d.safety} onChange={(e) => up({ safety: e.target.value })} /></label>
-                <label className={field}>Funding *
-                  <select value={d.funding} onChange={(e) => up({ funding: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                  <TermHelp text={`Funding ${FUNDING.map(([, l]) => l).join(" ")}`} />
-                </label>
-                <label className={field}>Proposed hourly rate AUD *<input type="number" min={1} max={9999} step="0.01" value={d.rate} onChange={(e) => up({ rate: e.target.value })} /></label>
               </div>
               <fieldset className="m-0 border-0 p-0">
                 <legend className="mb-2 text-sm font-semibold text-[#17181d]">Essential worker requirements</legend>
@@ -253,11 +255,21 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
                   </label>
                 ))}</div>
               </fieldset>
+              </Sec>
+              <Sec n="03" title="Funding & rate" caption="How the support is funded and what you offer.">
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                <label className={field}>Funding *
+                  <select value={d.funding} onChange={(e) => up({ funding: e.target.value })}>{FUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                  <TermHelp text={`Funding ${FUNDING.map(([, l]) => l).join(" ")}`} />
+                </label>
+                <label className={field}>Proposed hourly rate AUD *<input type="number" min={1} max={9999} step="0.01" value={d.rate} onChange={(e) => up({ rate: e.target.value })} /></label>
+              </div>
+              </Sec>
             </>
           )}
 
           {step === 1 && (
-            <>
+            <Sec>
               <label className={field} style={{ maxWidth: 360 }}>Job category *
                 <select value={timing} onChange={(e) => pickTiming(e.target.value as JobTiming | "")}>
                   <option value="">Select…</option>
@@ -278,11 +290,11 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
               </details>
               {tier && <p className="m-0 mb-2 flex items-center gap-2 text-sm text-[#17181d]">Timing: <TierBadge urgency={tier} /></p>}
               <p className="m-0 text-sm text-[#69707e]">Choose the job category first; the start is limited to its window. Weekly support starts from the first occurrence.</p>
-            </>
+            </Sec>
           )}
 
           {step === 2 && (
-            <>
+            <Sec n="01" title="Location" caption="The suburb is public; the exact location stays private.">
               <div className="grid gap-x-4 sm:grid-cols-3">
                 <label className={field}>Public suburb *<input value={d.suburb} onChange={(e) => up({ suburb: e.target.value })} /></label>
                 <label className={field}>Private location *<input value={d.privateAddress} maxLength={200} onChange={(e) => up({ privateAddress: e.target.value })} /></label>
@@ -294,11 +306,11 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
               </StateDetails>
               <p className="m-0 text-sm text-[#69707e]">The exact location is private until authorised confirmation.</p>
               {PARTICIPANT_EXTRAS.sharePhoneInWizard && <label className="pd-checkline mt-3"><input type="checkbox" checked={d.sharePhone} onChange={(e) => up({ sharePhone: e.target.checked })} />Share my phone number with professionals I shortlist or select. Otherwise they use in-app messages only.</label>}
-            </>
+            </Sec>
           )}
 
           {step === 3 && (
-            <>
+            <Sec>
               <div className="mb-3 flex flex-wrap gap-2">{tier && <TierBadge urgency={tier} />}<span className="pd-badge pd-badge-green">Free participant posting</span></div>
               <dl className="m-0 mb-4">{[
                 ["Request", d.title], ["Service", label(SERVICES, d.service)], ["Start", when(d.start)], ["Finish", when(d.end)],
@@ -310,36 +322,30 @@ export function ParticipantPostWizard({ query, onClose }: { query?: string; onCl
               ))}</dl>
               <label className="pd-checkline"><input type="checkbox" checked={d.authority} onChange={(e) => up({ authority: e.target.checked })} />I am authorised to arrange this support and share necessary information.</label>
               <p className="m-0 mt-2 text-sm text-[#69707e]">Review private location and funding with the parties. Shiftify does not invoice for or pay for support.</p>
-            </>
+            </Sec>
           )}
     </>
   );
-  const buttons = (
-    <>
-      <div className="pd-buttons">
-        <button type="button" className="pd-btn" disabled={busy} onClick={() => submit(true)}>Save draft</button>
-        {step > 0 && <button type="button" className="pd-btn" disabled={busy} onClick={() => { setError(null); setStep(step - 1); }}>Back</button>}
-      </div>
-      <button type="button" className="pd-btn pd-btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : step === 3 ? "Post request — Free" : "Continue"}</button>
-    </>
+  // Same layout on the page and in the popup; the popup is the page laid over a dimmed backdrop.
+  const shell = (
+    <div className="pw-form space-y-5">
+      <p className="sr-only" aria-live="polite">Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
+      <WizardHeader steps={STEPS} step={step} onStep={(i) => { setError(null); setStep(i); }}
+        eyebrow="Requests & Responses" title="Post support request" subtitle="Free for participants. The exact location stays private until support is confirmed."
+        links={onClose ? [] : [{ href: "/jobs/my", label: "All requests" }, { href: "/jobs/my?view=responses", label: "Responses" }]} />
+      <div className="space-y-5">{content}</div>
+      <WizardFooter steps={STEPS} step={step} busy={busy} cancelHref="/jobs/my" onCancel={onClose}
+        onBack={() => { setError(null); setStep(step - 1); }} onSaveDraft={() => void submit(true)} onNext={next} onPublish={() => void submit(false)}
+        publishLabel="Post request — Free" publishingLabel="Saving…" />
+    </div>
   );
   if (onClose) {
     return (
-      <PmModal wide title="Post support request" subtitle="Free for participants. The exact location stays private until support is confirmed." onClose={onClose}
-        footer={<div className="flex w-full flex-wrap items-center justify-between gap-3">{buttons}</div>}>
-        {content}
-      </PmModal>
+      <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/55 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Post support request"
+        onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+        <div className="mx-auto w-full max-w-[1000px] rounded-[32px] bg-[#fafafa] p-4 sm:p-5">{shell}</div>
+      </div>
     );
   }
-  return (
-    <>
-      <PageHeader title="Post support request" description="Free for participants. The exact location stays private until support is confirmed." />
-      <div className="ws-page">
-        <section className="pd-panel pd-panel-pad" style={{ maxWidth: 860 }}>
-          {content}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f4] pt-4">{buttons}</div>
-        </section>
-      </div>
-    </>
-  );
+  return <div className="ws-page">{shell}</div>;
 }

@@ -10,9 +10,10 @@ import { GlossaryTips } from "@/components/a11y/HelpTip";
 import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Portal } from "@/components/ui/portal";
+import { WizardHeader, WizardBar, WizardSection } from "@/components/shared/PostWizardChrome";
+import { ErrorNote } from "@/components/coordinator/workspace-ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -338,86 +339,58 @@ export function WizardScreen({
   nextDisabled?: boolean;
   saving?: boolean;
 }) {
-  const accent = LANE_PANELS.find((l) => tierLabel.toLowerCase().includes(l.match))?.accent;
   const { activeRole } = useAuth();
   const pd = activeRole === "PROVIDER";
-  if (modal && pd) {
-    // Provider workspace: the demo's labelled, underlined step bar and form title.
-    return (
-      <ModalShell title={modal.title} subtitle={modal.subtitle} onClose={modal.onClose}>
-        <ol className="pd-steps">
-          {modal.tabs.map((t, i) => (
-            <li key={t} aria-current={i === step ? "step" : undefined} className={cn("pd-step", i === step ? "active" : i < step ? "done" : "")}>{i + 1}. {stepLabel(t)}</li>
-          ))}
-        </ol>
-        <div className="pd-modal-body">
-          <div className="pd-form-title"><h3>{screenTitle}</h3></div>
-          {error && !belowError && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
-          {belowError && <div className="mb-4">{belowError}</div>}
-          {children}
-        </div>
-        <div className="pd-modal-foot">
-          <div className="flex items-center gap-2">
-            {onSaveDraft && <button type="button" className="pd-btn pd-btn-sm" disabled={saving} onClick={onSaveDraft}>Save draft</button>}
-            {(step > 0 || modal.firstBack || !onSaveDraft) && (
-              <Button variant="outline" onClick={step === 0 ? (modal.firstBack ?? modal.onClose) : onBack}>{step === 0 ? (modal.firstBack ? "Back" : "Close") : "Back"}</Button>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="pd-step-count">{step + 1} of {total}</span>
-            <Button onClick={onNext} disabled={nextDisabled || saving} loading={saving}>{nextLabel}</Button>
-          </div>
-        </div>
-      </ModalShell>
-    );
-  }
+  const errorBox = error && !belowError ? <ErrorNote>{error}</ErrorNote> : null;
+  const card = (
+    <WizardSection n={String(step + 1).padStart(2, "0")} title={screenTitle}>
+      {belowError && <div>{belowError}</div>}
+      {children}
+    </WizardSection>
+  );
   if (modal) {
+    // Popup (Provider "Post a Shift", and other roles' staffing popups): the same dark-header design as the post-request pages.
     return (
-      <ModalShell title={modal.title} subtitle={modal.subtitle} onClose={modal.onClose}>
-        <ol className="m-0 flex w-full list-none items-center border-b border-slate-100 px-6 py-4">
-          {modal.tabs.map((t, i) => (
-            <li key={t} title={t} aria-current={i === step ? "step" : undefined} className={cn("flex items-center", i < modal.tabs.length - 1 ? "flex-1" : "")}>
-              <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold",
-                i === step ? "border-brand-600 bg-brand-600 text-white" : i < step ? "border-brand-600 bg-white text-brand-700" : "border-slate-300 bg-white text-slate-400")}>{i + 1}</span>
-              <span className="sr-only">{t}</span>
-              {i < modal.tabs.length - 1 ? <span className={cn("mx-2 h-0.5 flex-1 rounded-full", i < step ? "bg-brand-600" : "bg-slate-200")} /> : null}
-            </li>
-          ))}
-        </ol>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-          <h3 className="m-0 mb-4 text-2xl font-bold text-slate-900">{screenTitle}</h3>
-          {error && !belowError && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
-          {belowError && <div className="mb-4">{belowError}</div>}
-          {children}
+      <WizardModal label={modal.title} onClose={modal.onClose}>
+        <div className="pw-form space-y-5">
+          <WizardHeader steps={modal.tabs.map(stepLabel)} step={step} eyebrow={pd ? "Staffing" : "Requests & Responses"}
+            title={modal.title} subtitle={modal.subtitle ?? "Your address is shared only after you both confirm."} onClose={modal.onClose} />
+          {errorBox}
+          {card}
+          <WizardBar step={step} total={total} backLabel={step === 0 ? (modal.firstBack ? "Back" : "Close") : "Back"}
+            onBack={step === 0 ? (modal.firstBack ?? modal.onClose) : onBack} onNext={onNext} nextLabel={nextLabel}
+            nextDisabled={nextDisabled} saving={saving} onSaveDraft={onSaveDraft} backDisabled={false} />
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-4">
-          <Button variant="outline" onClick={step === 0 ? (modal.firstBack ?? modal.onClose) : onBack}>{step === 0 ? (modal.firstBack ? "Back" : "Close") : "Back"}</Button>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-slate-400">{step + 1} of {total}</span>
-            <Button onClick={onNext} disabled={nextDisabled || saving} loading={saving}>{nextLabel}</Button>
-          </div>
-        </div>
-      </ModalShell>
+      </WizardModal>
     );
   }
   return (
-    <>
-      <PageHeader title={tierLabel} description={screenTitle} />
-      <div className="mx-auto max-w-3xl px-5 py-6">
-        <div className="mx-auto w-full">
-          <WizardProgress step={step} total={total} accent={accent} stage={stage} />
-          <GlossaryTips text={screenTitle} />
-          <p className="mb-4 text-xs text-slate-500">{PANEL_POINTS[1]}.</p>
-          {error && !belowError && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
-          {belowError && <div className="mb-4">{belowError}</div>}
-          <Card><CardContent className="py-6">{children}</CardContent></Card>
-          <div className="flex justify-between mt-6">
-            <Button variant="outline" onClick={onBack} disabled={step === 0 && !backAtStart}>Back</Button>
-            <Button onClick={onNext} disabled={nextDisabled || saving} loading={saving}>{nextLabel}</Button>
-          </div>
-        </div>
+    <div className="pw-form mx-auto max-w-[1100px] space-y-5 px-5 py-6">
+      <WizardHeader steps={stage ? STAGE_ORDER.map((st) => (st === "More details" ? "More details" : st)) : []} step={stage ? STAGE_ORDER.indexOf(stage) : 0}
+        eyebrow="Post a request" title={tierLabel} subtitle="Your address is shared only after you both confirm."
+        note={`Step ${step + 1} of ${total}`} />
+      {errorBox}
+      <GlossaryTips text={screenTitle} />
+      {card}
+      <WizardBar step={step} total={total} backLabel="Back" backDisabled={step === 0 && !backAtStart} onBack={onBack} onNext={onNext}
+        nextLabel={nextLabel} nextDisabled={nextDisabled} saving={saving} />
+    </div>
+  );
+}
+
+/** Popup frame for the dark-header wizards: dimmed backdrop, Esc and outside click close it. */
+function WizardModal({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <Portal>
+      <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/55 p-4 sm:p-8" onClick={onClose}>
+        <div role="dialog" aria-modal="true" aria-label={label} className="mx-auto w-full max-w-[1000px] rounded-[32px] bg-[#fafafa] p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>{children}</div>
       </div>
-    </>
+    </Portal>
   );
 }
 

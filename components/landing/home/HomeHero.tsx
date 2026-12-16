@@ -23,6 +23,23 @@ const tabs = [
   { label: 'Routine',     board: 'Routine',     sub: 'Beyond 48 hours', key: 'routine', accent: 'var(--sf-routine)', urgency: 'ROUTINE'     },
 ] as const;
 
+/* "Continue as" role buttons — each links to sign-up with that role pre-selected. */
+const roleSvg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+const HERO_ROLES = [
+  { role: 'PROVIDER', label: 'Provider', icon: (
+    <svg {...roleSvg}><path d="M4 20V9l8-5 8 5v11" /><path d="M2.5 20h19" /><path d="M9 20v-6h6v6" /></svg>
+  ) },
+  { role: 'COORDINATOR', label: 'Support Coordinator', icon: (
+    <svg {...roleSvg}><circle cx="12" cy="5.2" r="2.2" /><circle cx="5.5" cy="18.8" r="2.2" /><circle cx="18.5" cy="18.8" r="2.2" /><path d="M12 7.4v5M12 12.4l-5 4.4M12 12.4l5 4.4" /></svg>
+  ) },
+  { role: 'SUPPORT_WORKER', label: 'Worker', icon: (
+    <svg {...roleSvg}><rect x="4" y="3.5" width="16" height="17" rx="3.5" /><circle cx="12" cy="10" r="2.6" /><path d="M7.4 18c.8-2.2 2.5-3.3 4.6-3.3s3.8 1.1 4.6 3.3" /></svg>
+  ) },
+  { role: 'PARTICIPANT', label: 'Participant', icon: (
+    <svg {...roleSvg}><path d="M12 20.2s-7.6-4.6-7.6-10.3A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.6 2.5c0 5.7-7.6 10.3-7.6 10.3Z" /></svg>
+  ) },
+] as const;
+
 type LaneKey = (typeof tabs)[number]['key'];
 const laneByKey = Object.fromEntries(tabs.map((t) => [t.key, t])) as Record<LaneKey, (typeof tabs)[number]>;
 
@@ -136,6 +153,20 @@ export default function HomeHero() {
                 <strong>{home.totalOpen}</strong> open support {home.totalOpen === 1 ? 'request' : 'requests'} on the board right now.
               </p>
             )}
+            <p className="sf-hero-roles-label" id="sf-hero-roles-label">Continue as</p>
+            <ul className="sf-role-row" aria-labelledby="sf-hero-roles-label">
+              {HERO_ROLES.map((r) => (
+                <li key={r.role}>
+                  <a className="sf-role-btn" href={`/register?role=${r.role}`}>
+                    <span className="sf-role-tile" aria-hidden="true">{r.icon}</span>
+                    {r.label}
+                    <svg className="sf-role-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
             <p className="sf-hero-sub" style={{ marginTop: 6, fontSize: 13 }}>
               Verified profiles · Permission-based information sharing · 0% commission
             </p>

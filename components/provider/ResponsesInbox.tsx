@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useAuth } from "@/hooks/useAuth";
@@ -210,6 +211,7 @@ export type InboxView = "all" | "enquiries" | "responses";
 //   enquiries  -> Enquiries & Applications (worker applications, enquiries, Home and Living enquiries)
 //   responses  -> My Responses (replies to the Provider's own proposals)
 export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
+  const router = useRouter();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>(view === "responses" ? "opportunities" : view === "enquiries" ? "enquiries" : "workers");
   const [received, setReceived] = useState<Inquiry[]>([]);
@@ -464,7 +466,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
       />
       )}
       {mapOpen && <NearbyRequestsDialog mode="opportunity" requests={filteredOpps.map((o) => ({ id: o.job.id, title: o.job.title, urgency: o.job.urgency as never, suburb: o.job.suburb ?? "", scheduledStartAt: o.job.scheduledStartAt ?? "", status: o.job.status as never, state: null }))}
-        onClose={() => setMapOpen(false)} onOpen={(id) => { setMapOpen(false); setViewJob({ id, own: false }); }} />}
+        onClose={() => setMapOpen(false)} onOpen={(id) => { setMapOpen(false); router.push(`/jobs/${id}`); }} />}
       <div className={pdView ? "" : "max-w-3xl mx-auto px-5 py-6"}>
         {view === "all" && <div className="flex gap-2 flex-wrap mb-5">
           {tabs.length > 1 && tabs.map((t) => (
@@ -498,7 +500,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
                       <div className="pd-small pd-muted">{w.job.title}{w.job.suburb ? ` · ${w.job.suburb}` : ""}</div>
                       <div className="pd-small pd-muted">{[w.availabilityType ? AVAILABILITY[w.availabilityType] : null, w.rateResponse ? RATE[w.rateResponse] : null].filter(Boolean).join(" · ") || "Open the request to compare and confirm."}</div>
                     </div>
-                    <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setViewJob({ id: w.job.id, own: true })}>View request</button>
+                    <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => router.push(`/jobs/${w.job.id}`)}>View request</button>
                   </article>
                 ))}
               </div>
@@ -506,7 +508,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
           ) : (
             <div className="flex flex-col gap-2.5">
               {workers.map((w) => (
-                <button key={w.id} type="button" onClick={() => setViewJob({ id: w.job.id, own: true })} className="w-full text-left bg-white border border-slate-200 rounded-xl px-4 py-3.5 block hover:border-slate-300">
+                <button key={w.id} type="button" onClick={() => router.push(`/jobs/${w.job.id}`)} className="w-full text-left bg-white border border-slate-200 rounded-xl px-4 py-3.5 block hover:border-slate-300">
                   <div className="flex items-center justify-between gap-3 mb-1">
                     <span className="text-sm font-bold text-slate-800">{w.applicantName ?? "Worker"}</span>
                     <StatusPill label={staffingLabel(w)} />
@@ -530,7 +532,7 @@ export function ResponsesInbox({ view = "all" }: { view?: InboxView }) {
                   <h2>{o.job.title}</h2>
                   <div className="pd-card-body">Submitted as Provider{o.job.suburb ? ` · ${o.job.suburb}` : ""}<br />Updated {new Date(o.updatedAt).toLocaleDateString("en-AU")}</div>
                   <div className="pd-buttons">
-                    <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewJob({ id: o.job.id, own: false })}>View response</button>
+                    <button type="button" className="pd-btn pd-btn-sm" onClick={() => router.push(`/jobs/${o.job.id}`)}>View response</button>
                     <Link href="/messages" className="pd-btn pd-btn-sm pd-btn-primary">Message</Link>
                   </div>
                 </article>

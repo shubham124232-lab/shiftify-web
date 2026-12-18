@@ -77,13 +77,13 @@ export function ApplicantOwnerTools({
       )}
       {app.decisionReason && <p className="m-0 text-slate-500">Reason recorded: {app.decisionReason}</p>}
       {canNote && <div className="flex flex-wrap items-center gap-2">
-        <input className="min-w-[180px] flex-1 rounded-md border border-slate-200 px-2 py-1" placeholder="Private note (only you see this)"
+        <input className="min-w-[180px] flex-1 rounded-md border border-slate-200 px-2 py-1 text-xs" style={{ fontSize: 12 }} placeholder="Private note (only you see this)"
           value={note} onChange={(e) => { setNote(e.target.value); setSaved(false); }} maxLength={1000} />
         <Button size="sm" variant="outline" disabled={saving || note === (app.ownerNote ?? "")} onClick={saveNote}>{saved ? "Saved" : saving ? "Saving…" : "Save note"}</Button>
       </div>}
       {noteError && <p className="m-0 text-red-600">{noteError}</p>}
       {canAct && (
-        <select className="rounded-md border border-slate-200 px-2 py-1" value={declineReason} onChange={(e) => onDeclineReason(e.target.value)} aria-label="Reason if you pass on this response">
+        <select className="rounded-md border border-slate-200 px-2 py-1 text-xs" value={declineReason} onChange={(e) => onDeclineReason(e.target.value)} aria-label="Reason if you pass on this response">
           <option value="">Reason if you pass on this response (optional)</option>
           {DECLINE_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>

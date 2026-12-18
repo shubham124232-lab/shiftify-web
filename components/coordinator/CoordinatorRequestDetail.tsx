@@ -18,11 +18,13 @@ import { UndoBar } from "@/components/booking/UndoBar";
 import { RespondBy } from "@/components/booking/RespondBy";
 import { MakeOfferDialog, type OfferTermsValues } from "@/components/jobs/MakeOfferDialog";
 import { CounterOfferControls, offerRateFor } from "@/components/jobs/CounterOffer";
+import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 import { CancelChoices, otherResponders, runCancel, type CancelMode } from "@/components/jobs/CancelChoices";
 import { AddToCalendarButton } from "@/components/jobs/AddToCalendarButton";
 import { EditDetailsCard } from "@/components/jobs/EditDetailsCard";
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
 import { RebookCandidates } from "@/components/jobs/RebookCandidates";
+import { WhoResponded, type Responder } from "@/components/jobs/WhoResponded";
 
 interface Job {
   id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
@@ -41,7 +43,7 @@ interface Application {
   proposedRate?: number | string | null; rate?: number | null; rating?: number | null; createdAt: string; note?: string | null;
   applicationData?: Record<string, unknown> | null;
   applicant: {
-    id: string; name: string;
+    id: string; name: string; documents?: unknown[];
     workerProfile?: { rating: number | null; totalReviews: number; hourlyRate: number | string | null; suburb: string | null; state: string | null; travelRadiusKm: number | null } | null;
     providerSummary?: { businessName: string | null; ndisRegistered: boolean; rating: number | null; completedJobs: number } | null;
   };
@@ -91,6 +93,17 @@ const isProvider = (a: Application) => a.applicantRole === "PROVIDER";
 const roleLabel = (a: Application) => (isProvider(a) ? "Provider" : "Support Worker");
 const ndisLabel = (a: Application) => (a.applicant.providerSummary?.ndisRegistered ? "NDIS registered" : null);
 
+const toResponder = (a: Application): Responder => ({
+  id: a.id, name: a.applicant.name, isProvider: isProvider(a), roleLabel: roleLabel(a),
+  businessName: isProvider(a) ? a.applicant.providerSummary?.businessName ?? null : null,
+  ndisLabel: ndisLabel(a),
+  meta: [ratingLabel(a), rateLabel(rateOf(a)), coverageOf(a), `Responded ${agoLabel(a.createdAt)}`].filter(Boolean).join(" · "),
+  rateNum: rateOf(a) == null ? null : Number(rateOf(a)),
+  ratingNum: (a.applicant.providerSummary ? a.applicant.providerSummary.rating : a.applicant.workerProfile?.rating) ?? null,
+  respondedAt: a.createdAt, unavailable: a.unavailable,
+  compare: { rate: rateLabel(rateOf(a)), rating: ratingLabel(a), coverage: coverageOf(a) ?? ndisLabel(a) ?? "—", status: a.status === "SELECTED" ? "Offer sent" : "Waiting" },
+});
+
 type Stage = "responses" | "offer" | "confirmed" | "other";
 function stageFor(job: Job): Stage {
   if (job.workerConfirmedAt && (job.status === "ASSIGNED" || job.status === "CONFIRMED" || job.status === "IN_PROGRESS")) return "confirmed";
@@ -139,7 +152,6 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [offerFor, setOfferFor] = useState<Application | null>(null);
   const [offerUndo, setOfferUndo] = useState(false);
-  const [sort, setSort] = useState<"best" | "rate" | "rating">("best");
   const [dialog, setDialog] = useState<null | "cancel" | "close" | "incident" | "compare" | "block" | "concern">(null);
   const [profileFor, setProfileFor] = useState<Application | null>(null);
   const [blockChoice, setBlockChoice] = useState<"messages" | "profile" | "report">("messages");
@@ -193,13 +205,6 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
   const tasks = Array.isArray(job.workerPreferences?.requirements) ? (job.workerPreferences!.requirements as string[]) : [];
   const stageIdx = stage === "responses" ? 1 : stage === "offer" ? 2 : stage === "confirmed" ? 4 : 1;
 
-  const sorted = [...live].sort((x, y) => {
-    if (!x.unavailable !== !y.unavailable) return x.unavailable ? 1 : -1; // booked applicants go last
-    if (sort === "rate") return Number(rateOf(x) ?? Infinity) - Number(rateOf(y) ?? Infinity);
-    if (sort === "rating") return Number(x.applicant.workerProfile?.rating ?? x.applicant.providerSummary?.rating ?? 0) > Number(y.applicant.workerProfile?.rating ?? y.applicant.providerSummary?.rating ?? 0) ? -1 : 1;
-    return 0;
-  });
-
   // Share of the respond-by window still left, for the offer countdown bar.
   const offerSentAt = (offered?.applicationData as { offerSentAt?: string } | null | undefined)?.offerSentAt;
   const remainingPct = offerSentAt && job.respondBy
@@ -249,49 +254,35 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           {stage === "responses" && (
-            <Card>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="m-0 text-xl font-bold">Who responded <span className="text-slate-400">({live.length})</span></h2>
-                  <p className="m-0 mt-1 text-sm text-slate-500">Check each profile, then accept one. The booking is confirmed straight away.</p>
-                </div>
-                {live.length >= 2 && <button type="button" onClick={() => setDialog("compare")} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Compare</button>}
-              </div>
-              <label className="mt-4 flex items-center gap-2 text-sm">Sort by
-                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="rounded-lg border border-[#d8dce6] px-3 py-2">
-                  <option value="best">Best match</option><option value="rate">Lowest rate</option><option value="rating">Highest rating</option>
-                </select>
-              </label>
-              <ul className="mt-4 space-y-3 p-0">
-                {sorted.map((a, i) => (
-                  <li key={a.id} className={`flex flex-wrap items-center gap-4 rounded-xl border p-4 ${i === 0 ? "border-2 border-[#c91355]" : "border-[#e4e6ed]"} ${a.unavailable ? "bg-slate-50 opacity-60" : ""}`}>
-                    <Initials name={a.applicant.name} tone={i === 0 ? "rose" : isProvider(a) ? "dark" : "light"} />
-                    <div className="min-w-0 flex-1 basis-48">
-                      <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{a.applicant.name}</strong><UnavailableBadge reason={a.unavailable} />
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{roleLabel(a)}</span>
-                        {ndisLabel(a) && <span className="rounded-full bg-[#e3f5f0] px-2 py-0.5 text-xs font-semibold text-[#17805f]">{ndisLabel(a)}</span>}
-                        {i === 0 && !a.unavailable && <span className="rounded-full bg-[#fbe6ee] px-2 py-0.5 text-xs font-semibold text-[#c91355]">Best match</span>}
-                      </div>
-                      {isProvider(a) && a.applicant.providerSummary?.businessName && <p className="m-0 mt-1 text-sm text-slate-500">{a.applicant.providerSummary.businessName}</p>}
-                      <p className="m-0 mt-1 text-sm text-slate-500">{[ratingLabel(a), rateLabel(rateOf(a)), coverageOf(a), `Responded ${agoLabel(a.createdAt)}`].filter(Boolean).join(" · ")}</p>
-                      <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={busy || !!a.unavailable} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Accept</button>
-                      {/* Approved PDF: worker cards offer Message, Provider cards View profile. */}
-                      {isProvider(a)
-                        ? <button type="button" onClick={() => setProfileFor(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>
-                        : <>
-                            <Link href={`/profile/${a.applicantUserId}`} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</Link>
-                            <button type="button" data-messaging-ui onClick={() => openMessage(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Message</button>
-                          </>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {live.length === 0 && <p className="mt-4 text-sm text-slate-500">No responses yet.</p>}
-              <p className="m-0 mt-4 rounded-lg bg-[#f4f5f8] p-3 text-sm text-slate-600">Accepting a response books them at once. You have 15 seconds to undo. The others stay here until then.</p>
-            </Card>
+            <WhoResponded
+              items={live.map(toResponder)}
+              subtitle="Check each profile, then accept one. The booking is confirmed straight away."
+              footer="Accepting a response books them at once. You have 15 seconds to undo. The others stay here until then."
+              renderBody={(r) => {
+                const a = live.find((x) => x.id === r.id)!;
+                return (
+                  <div className="mt-2 space-y-2">
+                    <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
+                    {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
+                  </div>
+                );
+              }}
+              renderActions={(r, i) => {
+                const a = live.find((x) => x.id === r.id)!;
+                return (
+                  <>
+                    <button type="button" disabled={busy || !!a.unavailable} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Accept</button>
+                    {/* Approved PDF: worker cards offer Message, Provider cards View profile. */}
+                    {isProvider(a)
+                      ? <button type="button" onClick={() => setProfileFor(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>
+                      : <>
+                          <Link href={`/profile/${a.applicantUserId}`} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</Link>
+                          <button type="button" data-messaging-ui onClick={() => openMessage(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Message</button>
+                        </>}
+                  </>
+                );
+              }}
+            />
           )}
 
           {stage === "offer" && offered && (

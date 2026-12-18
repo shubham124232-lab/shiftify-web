@@ -23,11 +23,13 @@ import { ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { SAFETY_CHECKLIST } from "@/lib/constants/safety";
 import { RequestDetailsCard } from "@/components/jobs/request-details-card";
 import { URGENCY_STYLE, urgencyLabel } from "@/lib/constants/job-filters";
+import { WhoResponded } from "@/components/jobs/WhoResponded";
 import { OAHeader, OAChip, OAStatusChip, OAWhenWhere, OAInfo, OAProviderNote, OAOfferCard, optionAWhen, optionAStage, placeLine, TIME_TO_ACCEPT } from "@/components/jobs/OptionAFrame";
 import { bookingStateLabel } from "@/lib/constants/job-status";
 import { cn } from "@/lib/utils";
 import { ProviderLiveRequestPanel } from "@/components/jobs/ProviderLiveRequestPanel";
 import { ApplicantOwnerTools } from "@/components/jobs/ApplicantOwnerTools";
+import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 import { AddToCalendarButton } from "@/components/jobs/AddToCalendarButton";
 import type { LucideIcon } from "lucide-react";
 import { ShieldAlert, HeartPulse, Users, KeyRound, PhoneCall, ListChecks, Flag, Send, MessageSquare } from "lucide-react";
@@ -960,6 +962,227 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
       <div className="mx-auto max-w-[1200px] px-6 py-5">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
+
+        {/* Applicants (owner only): the shared Option A "Who responded" card, at the top of the page. */}
+        {isOwner && (mergedApps.length > 0 || !!filteredApps) && (
+          <WhoResponded
+            id="responses"
+            items={allApps.map((app) => {
+              const { rating, reviewCount, rate, coverage } = applicantDisplay(app);
+              const prov = app.applicantRole === "PROVIDER";
+              const name = prov ? (app.applicant.providerProfile?.businessName || app.applicant.name) : app.applicant.name;
+              const status = app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status);
+              return {
+                id: app.id, name, avatarUrl: app.applicant.avatarUrl ?? null, isProvider: prov, roleLabel: prov ? "Organisation response" : "Support Worker",
+                meta: [reviewCount > 0 ? `★ ${rating.toFixed(1)} (${reviewCount} reviews)` : "No reviews yet", rate != null ? `$${Number(rate).toFixed(0)}/hr` : null, `Responded ${new Date(app.createdAt).toLocaleDateString("en-AU")}`].filter(Boolean).join(" · "),
+                rateNum: rate != null ? Number(rate) : null, ratingNum: reviewCount > 0 ? rating : null, respondedAt: app.createdAt, unavailable: app.unavailable,
+                compare: { rate: rate != null ? `$${Number(rate).toFixed(0)}/hr` : "—", rating: reviewCount > 0 ? `★ ${rating.toFixed(1)}` : "—", coverage: coverage ?? "—", status },
+              };
+            })}
+            count={job._count?.applications ?? allApps.length}
+            subtitle="Check each response, then send an offer. The booking is confirmed when they accept."
+            sort={{ value: appFilters.sort, options: [["best", "Best match"], ["rating", "Rating"], ["rate", "Rate (lowest)"], ["newest", "Newest"]], onChange: (v) => changeAppFilters({ ...appFilters, sort: v }) }}
+            toolbar={<div className="flex flex-wrap items-center gap-2">
+                {([["", "All"], ["SUPPORT_WORKER", "Support Workers"], ["PROVIDER", "Providers"]] as const).map(([v, l]) => (
+                  <button key={`role-${v || "all"}`} type="button" onClick={() => changeAppFilters({ ...appFilters, role: v })}
+                    className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${appFilters.role === v ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600"}`}>{l}</button>
+                ))}
+                {([["", "Any hours"], ["FULL", "Full hours"], ["PARTIAL", "Partial hours"]] as const).map(([v, l]) => (
+                  <button key={`av-${v || "any"}`} type="button" onClick={() => changeAppFilters({ ...appFilters, availability: v })}
+                    className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${appFilters.availability === v ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600"}`}>{l}</button>
+                ))}
+              </div>}
+            onCompare={() => setCompareView((v) => !v)}
+            compareLabel={compareView ? "List view" : "Compare"}
+            emptyText="No responses match these filters."
+            listOverride={compareView && allApps.length > 1 ? (
+              <div className="mt-4">
+              /* SC journey M03 — side-by-side comparison of up to three responses */
+                <div className="overflow-x-auto">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-slate-600">Compare up to three:</span>
+                    {allApps.map((a) => {
+                      const picked = (compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id)).includes(a.id);
+                      const current = compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id);
+                      return (
+                        <button key={a.id} type="button"
+                          onClick={() => setCompareIds(picked ? current.filter((x) => x !== a.id) : current.length >= 3 ? current : [...current, a.id])}
+                          disabled={!picked && current.length >= 3}
+                          className={`rounded-full border px-3 py-1 ${picked ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 disabled:opacity-40"}`}>
+                          {a.applicant.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <table className="w-full text-sm border-collapse min-w-[560px]">
+                    <thead>
+                      <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
+                        <th className="py-2 pr-3 font-semibold">Responder</th>
+                        <th className="py-2 pr-3 font-semibold">Rating</th>
+                        <th className="py-2 pr-3 font-semibold">Rate</th>
+                        <th className="py-2 pr-3 font-semibold">Coverage</th>
+                        <th className="py-2 pr-3 font-semibold">Skills</th>
+                        <th className="py-2 pr-3 font-semibold">Responded</th>
+                        <th className="py-2 pr-3 font-semibold">Status</th>
+                        {job.status === "OPEN" && <th className="py-2 pr-3 font-semibold">Action</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {allApps.filter((a) => (compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id)).includes(a.id)).map(app => {
+                        const { rating, reviewCount, rate, skillLabels, coverage } = applicantDisplay(app);
+                        return (
+                          <tr key={app.id} className="border-b border-slate-100 align-top">
+                            <td className="py-2.5 pr-3">
+                              <Link href={`/profile/${app.applicantUserId}`} className="font-semibold text-slate-800 hover:underline">{app.applicant.name}</Link>
+                            </td>
+                            <td className="py-2.5 pr-3 whitespace-nowrap">{reviewCount > 0 ? `★ ${rating.toFixed(1)} (${reviewCount})` : "—"}</td>
+                            <td className="py-2.5 pr-3 whitespace-nowrap">{rate != null ? `$${Number(rate).toFixed(0)}/hr` : "—"}</td>
+                            <td className="py-2.5 pr-3 text-xs text-slate-600">{coverage ?? "—"}</td>
+                            <td className="py-2.5 pr-3">
+                              <div className="flex gap-1 flex-wrap">
+                                {skillLabels.length > 0 ? skillLabels.map(l => (
+                                  <span key={l} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{l}</span>
+                                )) : "—"}
+                              </div>
+                            </td>
+                            <td className="py-2.5 pr-3 text-xs whitespace-nowrap">{new Date(app.createdAt).toLocaleDateString("en-AU")}</td>
+                            <td className="py-2.5 pr-3 font-semibold whitespace-nowrap" style={{ color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>{app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}
+                              {app.status === "SELECTED" && !job.workerConfirmedAt && app.applicationData?.offerSentAt && !app.applicationData?.offerAcceptedAt && (
+                                <RespondBy deadline={offerDeadline(app.applicationData.offerSentAt, job.scheduledStartAt)} />
+                              )}</td>
+                            {job.status === "OPEN" && (
+                              <td className="py-2.5 pr-3">
+                                {["INTERESTED", "SHORTLISTED"].includes(app.status) ? (
+                                  <div className="flex gap-1.5">
+                                    {app.status === "INTERESTED" && canShortlist && (
+                                      <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "shortlist")} style={{ borderColor: "var(--td-muted-dark)", color: "var(--td-muted-dark)" }}>Shortlist</Button>
+                                    )}
+                                    {canConfirmBookings && <Button size="sm" disabled={acting || !!app.unavailable} onClick={() => setOfferFor(app)}>Send offer</Button>}
+                                    <UnavailableBadge reason={app.unavailable} />
+                                    {canDecline && <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "decline")} style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>Decline</Button>}
+                                  </div>
+                                ) : "—"}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                            </div>
+            ) : undefined}
+            renderBody={(r) => {
+              const app = allApps.find((x) => x.id === r.id)!;
+              const { skillLabels } = applicantDisplay(app);
+              const open = job.status === "OPEN" && ["INTERESTED", "SHORTLISTED"].includes(app.status);
+              const wp = app.applicant.workerProfile;
+              const docCount = app.applicant.documents?.length ?? 0;
+              return (
+                <div className="mt-1">
+                  <CounterOfferControls jobId={job.id} app={app} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={() => void loadJob()} />
+                  {docCount > 0 && canOpenDocs && canOpenApplicantDocuments(app.status) && (
+                    <div className="mt-2"><ApplicantDocuments jobId={job.id} applicationId={app.id} count={docCount} /></div>
+                  )}
+                  <details className="mt-2 text-xs">
+                    <summary className="cursor-pointer font-semibold text-slate-500">More details and tools</summary>
+                    <div className="mt-2 space-y-2">
+                      {skillLabels.length > 0 && (
+                        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                          {skillLabels.map(label => (
+                            <span key={label} style={{ fontSize: 10, fontWeight: 600, padding: "2px 8px", borderRadius: 10, background: "var(--td-grey)", color: "var(--td-dark-text-soft)" }}>{label}</span>
+                          ))}
+                        </div>
+                      )}
+                      {app.applicationData?.providerResponse && (
+                        <div style={{ fontSize: 12, color: "var(--td-ink-700)", display: "flex", flexDirection: "column", gap: 2 }}>
+                          <span>Delivery: {PROVIDER_DELIVERY_LABEL[app.applicationData.deliveryOption ?? ""] ?? "Organisation response"}
+                            {(app.applicationData.nominatedWorkers?.length ?? 0) > 0 && ` — ${app.applicationData.nominatedWorkers!.map(w => w.name).join(", ")}`}
+                          </span>
+                          {app.availabilityType && <span>Response: {AVAILABILITY_LABEL[app.availabilityType] ?? app.availabilityType}</span>}
+                          {app.applicationData.alternativeTime && <span>Alternative time: {app.applicationData.alternativeTime}</span>}
+                          {app.applicationData.partialTasks && <span>Can cover: {app.applicationData.partialTasks}</span>}
+                          {app.applicationData.clarificationQuestion && <span>Needs clarification: {app.applicationData.clarificationQuestion}</span>}
+                          {app.applicationData.alternativeProposal && <span>Alternative service proposal (differs from the request): {app.applicationData.alternativeProposal}</span>}
+                          {app.rateResponse && (
+                            <span>Rate: {app.rateResponse === "OFFER_OWN" && app.proposedRate != null ? `$${Number(app.proposedRate).toFixed(2)}/hr proposed` : (RATE_RESPONSE_LABEL[app.rateResponse] ?? app.rateResponse)}</span>
+                          )}
+                          {Object.entries(app.applicationData.serviceCapability ?? {}).filter(([, v]) => v).map(([k, v]) => (
+                            <span key={k}>{CAPABILITY_LABEL[k] ?? k}: {v}</span>
+                          ))}
+                        </div>
+                      )}
+                      {!app.applicationData?.providerResponse && (app.availabilityType || app.rateResponse) && (
+                        <div style={{ fontSize: 12, color: "var(--td-ink-700)", display: "flex", flexDirection: "column", gap: 2 }}>
+                          {app.availabilityType && <span>Availability: {AVAILABILITY_LABEL[app.availabilityType] ?? app.availabilityType}</span>}
+                          {app.rateResponse && (
+                            <span>Rate: {app.rateResponse === "OFFER_OWN" && app.proposedRate != null ? `$${Number(app.proposedRate).toFixed(2)}/hr proposed` : (RATE_RESPONSE_LABEL[app.rateResponse] ?? app.rateResponse)}</span>
+                          )}
+                        </div>
+                      )}
+                      {(app.introduction || app.note) && (
+                        <div style={{ fontSize: 12, color: "var(--td-ink-700)", fontStyle: "italic" }}>“{app.introduction || app.note}”</div>
+                      )}
+                      <ApplicantOwnerTools jobId={job.id} app={app} jobCategory={job.category} jobSuburb={job.suburb}
+                        canAct={job.status === "OPEN" && canDecline && ["INTERESTED", "SHORTLISTED"].includes(app.status)}
+                        declineReason={declineReasons[app.id] ?? ""} onDeclineReason={(v) => setDeclineReasons((p) => ({ ...p, [app.id]: v }))}
+                        canNote={canNote} canOpenDocs={false} summaryOnly={!hasCap("AP")} onSaved={loadJob} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        {open && app.status === "INTERESTED" && canShortlist && (
+                          <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "shortlist")}
+                            style={{ borderColor: "var(--td-muted-dark)", color: "var(--td-muted-dark)" }}>Shortlist</Button>
+                        )}
+                        {open && canDecline && (
+                          <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "decline")}
+                            style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>Decline</Button>
+                        )}
+                        {wp && canAssignRoster && !["DRAFT", "CANCELLED", "CONFIRMED"].includes(job.status) &&
+                          !assignments.some(a => a.workerUserId === app.applicantUserId) && (
+                          <Button size="sm" variant="outline" disabled={rosterActing} onClick={() => addToRoster(app.applicantUserId)}>+ Add to Roster</Button>
+                        )}
+                        {canMessage && open && (
+                          <button type="button" className="text-xs font-semibold underline" style={{ color: "var(--td-pink)" }}
+                            onClick={() => setMsgBody(`Hi ${app.applicant.name.split(" ")[0]}, could you clarify: `)}>
+                            Request clarification
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              );
+            }}
+            renderActions={(r) => {
+              const app = allApps.find((x) => x.id === r.id)!;
+              const open = job.status === "OPEN" && ["INTERESTED", "SHORTLISTED"].includes(app.status);
+              return (
+                <>
+                  {app.status !== "INTERESTED" && (
+                    <span style={{ fontSize: 12, fontWeight: 600, color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>
+                      {app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}
+                    </span>
+                  )}
+                  {app.status === "SELECTED" && !job.workerConfirmedAt && app.applicationData?.offerSentAt && !app.applicationData?.offerAcceptedAt && (
+                    <RespondBy deadline={offerDeadline(app.applicationData.offerSentAt, job.scheduledStartAt)} />
+                  )}
+                  {open && canConfirmBookings && (
+                    <Button size="sm" disabled={acting || !!app.unavailable} onClick={() => setOfferFor(app)}>Send offer</Button>
+                  )}
+                  <Link href={`/profile/${app.applicantUserId}`} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</Link>
+                </>
+              );
+            }}
+            after={<>
+              {(filteredApps ? filteredTotal : (job._count?.applications ?? 0)) > allApps.length && (
+                <div style={{ marginTop: 12, textAlign: "center" }}>
+                  <Button size="sm" variant="outline" disabled={loadingMoreApps} onClick={loadMoreApps}>
+                    {loadingMoreApps ? "Loading…" : `Show more responses (${(filteredApps ? filteredTotal : (job._count?.applications ?? 0)) - allApps.length} more)`}
+                  </Button>
+                </div>
+              )}
+            </>}
+          />
+        )}
 
         {job.description && (
           <Card><CardContent className="pt-5"><p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-slate-700">{job.description}</p></CardContent></Card>
@@ -1917,244 +2140,6 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
-        {/* Applicants (owner only) */}
-        {isOwner && (mergedApps.length > 0 || !!filteredApps) && (
-          <Card>
-            <CardHeader className="flex items-center justify-between flex-row">
-              <CardTitle>Responses ({job._count?.applications ?? allApps.length})</CardTitle>
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                {([["", "All"], ["SUPPORT_WORKER", "Support Workers"], ["PROVIDER", "Providers"]] as const).map(([v, l]) => (
-                  <button key={`role-${v || "all"}`} type="button" onClick={() => changeAppFilters({ ...appFilters, role: v })}
-                    className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${appFilters.role === v ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600"}`}>{l}</button>
-                ))}
-                {([["", "Any hours"], ["FULL", "Full hours"], ["PARTIAL", "Partial hours"]] as const).map(([v, l]) => (
-                  <button key={`av-${v || "any"}`} type="button" onClick={() => changeAppFilters({ ...appFilters, availability: v })}
-                    className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${appFilters.availability === v ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600"}`}>{l}</button>
-                ))}
-                <select aria-label="Sort responses" value={appFilters.sort} onChange={e => changeAppFilters({ ...appFilters, sort: e.target.value })}
-                  className="min-h-[36px] rounded-lg border border-slate-200 px-2 text-xs">
-                  <option value="best">Best match</option>
-                  <option value="rating">Rating</option>
-                  <option value="rate">Rate (lowest)</option>
-                  <option value="newest">Newest</option>
-                </select>
-              </div>
-              {allApps.length > 1 && (
-                <Button size="sm" variant="outline" onClick={() => setCompareView(v => !v)}>
-                  {compareView ? "List view" : "Compare"}
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent>
-              {compareView && allApps.length > 1 ? (
-                /* SC journey M03 — side-by-side comparison of up to three responses */
-                <div className="overflow-x-auto">
-                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold text-slate-600">Compare up to three:</span>
-                    {allApps.map((a) => {
-                      const picked = (compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id)).includes(a.id);
-                      const current = compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id);
-                      return (
-                        <button key={a.id} type="button"
-                          onClick={() => setCompareIds(picked ? current.filter((x) => x !== a.id) : current.length >= 3 ? current : [...current, a.id])}
-                          disabled={!picked && current.length >= 3}
-                          className={`rounded-full border px-3 py-1 ${picked ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 disabled:opacity-40"}`}>
-                          {a.applicant.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <table className="w-full text-sm border-collapse min-w-[560px]">
-                    <thead>
-                      <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
-                        <th className="py-2 pr-3 font-semibold">Responder</th>
-                        <th className="py-2 pr-3 font-semibold">Rating</th>
-                        <th className="py-2 pr-3 font-semibold">Rate</th>
-                        <th className="py-2 pr-3 font-semibold">Coverage</th>
-                        <th className="py-2 pr-3 font-semibold">Skills</th>
-                        <th className="py-2 pr-3 font-semibold">Responded</th>
-                        <th className="py-2 pr-3 font-semibold">Status</th>
-                        {job.status === "OPEN" && <th className="py-2 pr-3 font-semibold">Action</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {allApps.filter((a) => (compareIds.length ? compareIds : allApps.slice(0, 3).map((x) => x.id)).includes(a.id)).map(app => {
-                        const { rating, reviewCount, rate, skillLabels, coverage } = applicantDisplay(app);
-                        return (
-                          <tr key={app.id} className="border-b border-slate-100 align-top">
-                            <td className="py-2.5 pr-3">
-                              <Link href={`/profile/${app.applicantUserId}`} className="font-semibold text-slate-800 hover:underline">{app.applicant.name}</Link>
-                            </td>
-                            <td className="py-2.5 pr-3 whitespace-nowrap">{reviewCount > 0 ? `★ ${rating.toFixed(1)} (${reviewCount})` : "—"}</td>
-                            <td className="py-2.5 pr-3 whitespace-nowrap">{rate != null ? `$${Number(rate).toFixed(0)}/hr` : "—"}</td>
-                            <td className="py-2.5 pr-3 text-xs text-slate-600">{coverage ?? "—"}</td>
-                            <td className="py-2.5 pr-3">
-                              <div className="flex gap-1 flex-wrap">
-                                {skillLabels.length > 0 ? skillLabels.map(l => (
-                                  <span key={l} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{l}</span>
-                                )) : "—"}
-                              </div>
-                            </td>
-                            <td className="py-2.5 pr-3 text-xs whitespace-nowrap">{new Date(app.createdAt).toLocaleDateString("en-AU")}</td>
-                            <td className="py-2.5 pr-3 font-semibold whitespace-nowrap" style={{ color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>{app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}
-                              {app.status === "SELECTED" && !job.workerConfirmedAt && app.applicationData?.offerSentAt && !app.applicationData?.offerAcceptedAt && (
-                                <RespondBy deadline={offerDeadline(app.applicationData.offerSentAt, job.scheduledStartAt)} />
-                              )}</td>
-                            {job.status === "OPEN" && (
-                              <td className="py-2.5 pr-3">
-                                {["INTERESTED", "SHORTLISTED"].includes(app.status) ? (
-                                  <div className="flex gap-1.5">
-                                    {app.status === "INTERESTED" && canShortlist && (
-                                      <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "shortlist")} style={{ borderColor: "var(--td-muted-dark)", color: "var(--td-muted-dark)" }}>Shortlist</Button>
-                                    )}
-                                    {canConfirmBookings && <Button size="sm" disabled={acting || !!app.unavailable} onClick={() => setOfferFor(app)}>Send offer</Button>}
-                                    <UnavailableBadge reason={app.unavailable} />
-                                    {canDecline && <Button size="sm" variant="outline" disabled={acting} onClick={() => appAction(app.id, "decline")} style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>Decline</Button>}
-                                  </div>
-                                ) : "—"}
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {allApps.length === 0 && <p className="m-0 text-sm text-slate-500">No responses match these filters.</p>}
-                {allApps.map(app => {
-                  const { rating, reviewCount, rate, skillLabels, coverage } = applicantDisplay(app);
-                  const wp = app.applicant.workerProfile;
-                  const reviews = reviewCount;
-                  return (
-                  <div key={app.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", border: "1.5px solid var(--td-border)", borderRadius: 10 }}>
-                    {app.applicant.avatarUrl ? (
-                      <img src={app.applicant.avatarUrl} alt={app.applicant.name} style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
-                    ) : (
-                      <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--td-border)", color: "var(--td-muted-dark)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, flexShrink: 0 }}>
-                        {app.applicant.name.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <Link href={`/profile/${app.applicantUserId}`} style={{ fontSize: 14, fontWeight: 600, color: "var(--td-ink-800)", textDecoration: "none" }} className="hover:underline">
-                        {app.applicantRole === "PROVIDER" ? (app.applicant.providerProfile?.businessName || app.applicant.name) : app.applicant.name}
-                      </Link>
-                      {app.applicantRole === "PROVIDER" && (
-                        <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: "var(--td-grey)", color: "var(--td-dark-text-soft)" }}>Organisation response</span>
-                      )}
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
-                        {reviews > 0 && (
-                          <span style={{ fontSize: 12, color: "var(--td-ink-700)", fontWeight: 600 }}>★ {rating.toFixed(1)} ({reviews})</span>
-                        )}
-                        {rate != null && (
-                          <span style={{ fontSize: 12, color: "var(--td-ink-700)", fontWeight: 600 }}>${Number(rate).toFixed(0)}/hr</span>
-                        )}
-                        <span style={{ fontSize: 12, color: "var(--td-muted)" }}>{new Date(app.createdAt).toLocaleDateString("en-AU")}</span>
-                      </div>
-                      {coverage && (
-                        <div style={{ fontSize: 11, color: "var(--td-muted-dark)", marginTop: 2 }}>📍 {coverage}</div>
-                      )}
-                      {skillLabels.length > 0 && (
-                        <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 4 }}>
-                          {skillLabels.map(label => (
-                            <span key={label} style={{ fontSize: 10, fontWeight: 600, padding: "2px 8px", borderRadius: 10, background: "var(--td-grey)", color: "var(--td-dark-text-soft)" }}>{label}</span>
-                          ))}
-                        </div>
-                      )}
-                      {app.applicationData?.providerResponse && (
-                        <div style={{ fontSize: 12, color: "var(--td-ink-700)", marginTop: 4, display: "flex", flexDirection: "column", gap: 2 }}>
-                          <span>Delivery: {PROVIDER_DELIVERY_LABEL[app.applicationData.deliveryOption ?? ""] ?? "Organisation response"}
-                            {(app.applicationData.nominatedWorkers?.length ?? 0) > 0 && ` — ${app.applicationData.nominatedWorkers!.map(w => w.name).join(", ")}`}
-                          </span>
-                          {app.availabilityType && <span>Response: {AVAILABILITY_LABEL[app.availabilityType] ?? app.availabilityType}</span>}
-                          {app.applicationData.alternativeTime && <span>Alternative time: {app.applicationData.alternativeTime}</span>}
-                          {app.applicationData.partialTasks && <span>Can cover: {app.applicationData.partialTasks}</span>}
-                          {app.applicationData.clarificationQuestion && <span>Needs clarification: {app.applicationData.clarificationQuestion}</span>}
-                          {app.applicationData.alternativeProposal && <span>Alternative service proposal (differs from the request): {app.applicationData.alternativeProposal}</span>}
-                          {app.rateResponse && (
-                            <span>Rate: {app.rateResponse === "OFFER_OWN" && app.proposedRate != null ? `$${Number(app.proposedRate).toFixed(2)}/hr proposed` : (RATE_RESPONSE_LABEL[app.rateResponse] ?? app.rateResponse)}</span>
-                          )}
-                          {Object.entries(app.applicationData.serviceCapability ?? {}).filter(([, v]) => v).map(([k, v]) => (
-                            <span key={k}>{CAPABILITY_LABEL[k] ?? k}: {v}</span>
-                          ))}
-                        </div>
-                      )}
-                      {!app.applicationData?.providerResponse && (app.availabilityType || app.rateResponse) && (
-                        <div style={{ fontSize: 12, color: "var(--td-ink-700)", marginTop: 4, display: "flex", flexDirection: "column", gap: 2 }}>
-                          {app.availabilityType && <span>Availability: {AVAILABILITY_LABEL[app.availabilityType] ?? app.availabilityType}</span>}
-                          {app.rateResponse && (
-                            <span>Rate: {app.rateResponse === "OFFER_OWN" && app.proposedRate != null ? `$${Number(app.proposedRate).toFixed(2)}/hr proposed` : (RATE_RESPONSE_LABEL[app.rateResponse] ?? app.rateResponse)}</span>
-                          )}
-                        </div>
-                      )}
-                      {(app.introduction || app.note) && (
-                        <div style={{ fontSize: 12, color: "var(--td-ink-700)", marginTop: 4, fontStyle: "italic" }}>“{app.introduction || app.note}”</div>
-                      )}
-                      <CounterOfferControls jobId={job.id} app={app} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={() => void loadJob()} />
-                      <ApplicantOwnerTools jobId={job.id} app={app} jobCategory={job.category} jobSuburb={job.suburb}
-                        canAct={job.status === "OPEN" && canDecline && ["INTERESTED", "SHORTLISTED"].includes(app.status)}
-                        declineReason={declineReasons[app.id] ?? ""} onDeclineReason={(v) => setDeclineReasons((p) => ({ ...p, [app.id]: v }))}
-                        canNote={canNote} canOpenDocs={canOpenDocs} summaryOnly={!hasCap("AP")} onSaved={loadJob} />
-                      {canMessage && ["INTERESTED", "SHORTLISTED"].includes(app.status) && (
-                        <button type="button" className="mt-1 text-xs font-semibold underline" style={{ color: "var(--td-pink)" }}
-                          onClick={() => setMsgBody(`Hi ${app.applicant.name.split(" ")[0]}, could you clarify: `)}>
-                          Request clarification
-                        </button>
-                      )}
-                    </div>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: APP_STATUS_COLOR[app.status] ?? "var(--td-muted)" }}>
-                      {app.status === "SELECTED" && !job.workerConfirmedAt ? "Offer sent" : (APP_STATUS_LABEL[app.status] ?? app.status)}
-                    </span>
-                    {app.status === "SELECTED" && !job.workerConfirmedAt && app.applicationData?.offerSentAt && !app.applicationData?.offerAcceptedAt && (
-                      <RespondBy deadline={offerDeadline(app.applicationData.offerSentAt, job.scheduledStartAt)} />
-                    )}
-                    {job.status === "OPEN" && ["INTERESTED", "SHORTLISTED"].includes(app.status) && (
-                      <div style={{ display: "flex", gap: 6 }}>
-                        {app.status === "INTERESTED" && canShortlist && (
-                          <Button size="sm" variant="outline" disabled={acting}
-                            onClick={() => appAction(app.id, "shortlist")}
-                            style={{ borderColor: "var(--td-muted-dark)", color: "var(--td-muted-dark)" }}>
-                            Shortlist
-                          </Button>
-                        )}
-                        {canConfirmBookings && (
-                          <Button size="sm" disabled={acting || !!app.unavailable} onClick={() => setOfferFor(app)}>
-                            Send offer
-                          </Button>
-                        )}
-                        <UnavailableBadge reason={app.unavailable} />
-                        {canDecline && (
-                          <Button size="sm" variant="outline" disabled={acting}
-                            onClick={() => appAction(app.id, "decline")}
-                            style={{ borderColor: "var(--td-pink)", color: "var(--td-pink)" }}>
-                            Decline
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                    {wp && canAssignRoster && !["DRAFT", "CANCELLED", "CONFIRMED"].includes(job.status) &&
-                      !assignments.some(a => a.workerUserId === app.applicantUserId) && (
-                      <Button size="sm" variant="outline" disabled={rosterActing}
-                        onClick={() => addToRoster(app.applicantUserId)}>
-                        + Add to Roster
-                      </Button>
-                    )}
-                  </div>
-                  );
-                })}
-              </div>
-              )}
-              {(filteredApps ? filteredTotal : (job._count?.applications ?? 0)) > allApps.length && (
-                <div style={{ marginTop: 12, textAlign: "center" }}>
-                  <Button size="sm" variant="outline" disabled={loadingMoreApps} onClick={loadMoreApps}>
-                    {loadingMoreApps ? "Loading…" : `Show more responses (${(filteredApps ? filteredTotal : (job._count?.applications ?? 0)) - allApps.length} more)`}
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
 
         {/* Participant demo: Activity timeline for the participant's own request. */}
         {isOwner && activeRole === "PARTICIPANT" && <JobActivity jobId={job.id} />}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { LayoutGrid } from "lucide-react";
 import { URGENCY_BADGE } from "@/components/provider/RequestCard";
@@ -125,6 +126,7 @@ function ManageIntakeDialog({ row, members, onClose, onSaved }: { row: StartRow;
 }
 
 export default function ProviderConfirmedStartsPage() {
+  const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [manage, setManage] = useState<StartRow | null>(null);
@@ -143,16 +145,16 @@ export default function ProviderConfirmedStartsPage() {
   // Provider doc P66 actions on a confirmed start: Update the intake record, Message, Calendar. (Cancel/Close needs a closing status the backend does not have yet.)
   const startActions = (r: StartRow) => (
     <>
-      <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewId(r.id)}>View</button>
+      <button type="button" className="pd-btn pd-btn-sm" onClick={() => router.push(`/jobs/${r.id}`)}>View</button>
       <button type="button" className="pd-btn pd-btn-sm" onClick={() => setManage(r)}>Update</button>
       <Link href="/messages" className="pd-btn pd-btn-sm">Message</Link>
       <Link href="/provider/calendar" className="pd-btn pd-btn-sm">Calendar</Link>
     </>
   );
-  const view = (label: string) => (r: StartRow) => <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewId(r.id)}>{label}</button>;
+  const view = (label: string) => (r: StartRow) => <button type="button" className="pd-btn pd-btn-sm" onClick={() => router.push(`/jobs/${r.id}`)}>{label}</button>;
   const intakeActions = (r: StartRow) => (
     <>
-      <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewId(r.id)}>View request</button>
+      <button type="button" className="pd-btn pd-btn-sm" onClick={() => router.push(`/jobs/${r.id}`)}>View request</button>
       <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setManage(r)}>Manage intake and start</button>
     </>
   );

@@ -21,6 +21,7 @@ import { RebookCandidates } from "@/components/jobs/RebookCandidates";
 import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs/ApplicantDocuments";
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
 import { CounterOfferControls } from "@/components/jobs/CounterOffer";
+import { WhoResponded, type Responder } from "@/components/jobs/WhoResponded";
 import { CancelChoices, otherResponders, runCancel, type CancelMode } from "@/components/jobs/CancelChoices";
 import { OAHeader, OAChip, OAStatusChip, OAWhenWhere, OAInfo, optionAStage, placeLine } from "@/components/jobs/OptionAFrame";
 
@@ -38,7 +39,12 @@ interface Application {
   unavailable?: Unavailable;
   id: string; applicantUserId: string; status: string; applicantRole?: string; introduction?: string | null; proposedRate?: number | string | null;
   applicationData?: Record<string, unknown> | null;
-  applicant: { id: string; name: string; providerProfile?: { businessName?: string | null } | null; documents?: unknown[] };
+  createdAt?: string; rate?: number | null;
+  applicant: {
+    id: string; name: string; avatarUrl?: string | null; providerProfile?: { businessName?: string | null } | null; documents?: unknown[];
+    workerProfile?: { rating: number | null; totalReviews: number; hourlyRate: number | string | null; suburb: string | null; travelRadiusKm: number | null } | null;
+    providerSummary?: { businessName: string | null; ndisRegistered: boolean; rating: number | null } | null;
+  };
 }
 interface Message { id: string; senderId: string; senderName: string; body: string; createdAt: string }
 interface ActivityEvent { type: string; at: string; name: string | null; category?: string | null }
@@ -68,6 +74,34 @@ const FUNDING: Record<string, string> = { SELF_MANAGED: "Self-managed", PLAN_MAN
 const money = (v: unknown) => (v == null || v === "" ? "—" : new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(Number(v)));
 const date = (v?: string | null) => shiftText(v, (v ? new Date(v).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"));
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+// Normalise a response for the shared "Who responded" card.
+const toResponder = (a: Application, selectedId: string | undefined): Responder => {
+  const wp = a.applicant.workerProfile;
+  const isProv = a.applicantRole === "PROVIDER";
+  const rating = (a.applicant.providerSummary ? a.applicant.providerSummary.rating : wp?.rating) ?? null;
+  const rate = a.proposedRate ?? a.rate ?? wp?.hourlyRate ?? null;
+  const ratingText = rating ? `★ ${Number(rating).toFixed(1)}${wp ? ` (${wp.totalReviews} reviews)` : ""}` : "No reviews yet";
+  const rateText = rate == null || rate === "" ? "Rate on intake" : `${money(rate)}/hr`;
+  const coverage = wp?.suburb ? `Covers ${wp.suburb}${wp.travelRadiusKm ? ` (${wp.travelRadiusKm} km)` : ""}` : null;
+  const ndis = a.applicant.providerSummary?.ndisRegistered ? "NDIS registered" : null;
+  const picked = selectedId === a.applicantUserId;
+  return {
+    id: a.id, name: a.applicant.providerProfile?.businessName || a.applicant.name, avatarUrl: a.applicant.avatarUrl ?? null,
+    isProvider: isProv, roleLabel: isProv ? "Provider" : "Support Worker", businessName: null, ndisLabel: ndis,
+    meta: [ratingText, rateText, coverage, a.createdAt ? `Responded ${ago(a.createdAt)}` : null].filter(Boolean).join(" · "),
+    rateNum: rate == null || rate === "" ? null : Number(rate), ratingNum: rating == null ? null : Number(rating),
+    respondedAt: a.createdAt ?? "", unavailable: a.unavailable,
+    statusLabel: picked ? (isProv ? "Selected Provider" : "Selected worker") : null,
+    compare: { rate: rateText, rating: ratingText, coverage: coverage ?? ndis ?? "—", status: picked ? "Selected" : "Waiting" },
+  };
+};
+const ago = (iso: string) => {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 60) return `${Math.max(mins, 1)} min ago`;
+  const hours = Math.round(mins / 60);
+  return hours < 24 ? `${hours} h ago` : new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+};
 
 function stageFor(job: Job, apps: Application[]): string {
   const selected = apps.find((a) => a.applicantUserId === job.selectedApplicant?.id);
@@ -212,6 +246,37 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
         <div>
           <Panel title="Next action"><div className="p-5">{next}</div></Panel>
           {job.status === "CANCELLED" && <div className="mt-5"><RebookCandidates jobId={id} onBooked={() => void load()} /></div>}
+          {live.length > 0 && (
+            <WhoResponded
+              id="responses"
+              items={live.map((a) => toResponder(a, job.selectedApplicant?.id))}
+              subtitle={stage === "Responses received" ? "Check each profile, then accept one. The booking is confirmed straight away." : "Responses and connections for this request."}
+              footer={stage === "Responses received" ? "Accepting a response books them at once. You have 15 seconds to undo. The others stay here until then." : undefined}
+              renderBody={(r) => {
+                const a = live.find((x) => x.id === r.id)!;
+                return (
+                  <div className="mt-2 space-y-2">
+                    <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
+                    {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
+                  </div>
+                );
+              }}
+              renderActions={(r, i) => {
+                const a = live.find((x) => x.id === r.id)!;
+                return (
+                  <>
+                    {stage === "Responses received" && (
+                      <button type="button" disabled={busy || !!a.unavailable}
+                        onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), `Booked with ${a.applicant.name}.`)}
+                        className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Accept</button>
+                    )}
+                    <Link href={`/profile/${a.applicantUserId}`} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</Link>
+                  </>
+                );
+              }}
+            />
+          )}
+
           <Panel title="Request details"><div className="px-5 py-2">
             <Row k="Person" v={str(job.responsePreferences?.whoNeedsSupport) || job.forParticipant?.name || job.postedBy.name} />
             <Row k="Service" v={service} />
@@ -225,35 +290,6 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
             <Row k="Funding" v={FUNDING[job.fundingType ?? ""] ?? "—"} />
             <Row k="Proposed rate" v={job.budgetPerHour ? `${money(job.budgetPerHour)}/hr` : "—"} />
           </div></Panel>
-
-          {live.length > 0 && (
-            <Panel title="Responses & connections">
-              {live.map((a) => {
-                const isSelected = job.selectedApplicant?.id === a.applicantUserId;
-                const name = a.applicant.providerProfile?.businessName || a.applicant.name;
-                const isProvider = a.applicantRole === "PROVIDER";
-                return (
-                  <div key={a.id} className={`border-b border-[#eef0f4] p-5 last:border-0 ${a.unavailable ? "bg-slate-50 opacity-60" : ""}`}>
-                    <span className="pd-badge pd-badge-green">{isSelected ? (isProvider ? "Selected Provider" : "Selected worker") : "Connected"}</span>
-                    <UnavailableBadge reason={a.unavailable} />
-                    <h3 className="m-0 mt-2 text-base font-bold text-[#17181d]">{name}</h3>
-                    <Link href={`/profile/${a.applicantUserId}`} className="text-sm font-semibold text-[#c91355] hover:underline">View profile</Link>
-                    {a.introduction && <p className="m-0 mt-1 text-sm text-[#555a68]">{a.introduction}</p>}
-                    <Row k="Proposed arrival" v={str(a.applicationData?.earliestArrivalAt) ? date(str(a.applicationData?.earliestArrivalAt)) : date(job.scheduledStartAt)} />
-                    <Row k="Proposed rate" v={a.proposedRate ? `${money(a.proposedRate)}/hr` : job.budgetPerHour ? `${money(job.budgetPerHour)}/hr` : "—"} />
-                    <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
-                    <p className="m-0 mt-2 text-xs text-[#69707e]">{str(a.applicationData?.terms) || "Discuss agreed prerequisites before confirmation."}</p>
-                    {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
-                    {stage === "Responses received" && (
-                      <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy || !!a.unavailable}
-                        onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), `Booked with ${a.applicant.name}.`)}>
-                        {isProvider ? "Agree & select Provider" : "Agree & select worker"}</button>
-                    )}
-                  </div>
-                );
-              })}
-            </Panel>
-          )}
 
           {completion && (
             <Panel title="Completion report"><div className="p-5">

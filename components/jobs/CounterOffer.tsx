@@ -7,7 +7,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 
 type CounterStatus = "ACCEPTED" | "DECLINED" | "POSTED_RATE_ACCEPTED";
-export type CounterApp = { id: string; status: string; proposedRate?: number | string | null; applicationData?: unknown };
+export type CounterApp = { id: string; status: string; proposedRate?: number | string | null; rateResponse?: string | null; applicationData?: unknown };
 
 const money = (v: unknown) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : `$${Number(v).toFixed(2)}/hr`);
 export const counterStatusOf = (a: CounterApp): CounterStatus | null =>
@@ -39,7 +39,9 @@ export function CounterOfferControls({ jobId, app, postedRate, jobOpen, onDone }
   if (saved != null) postedRate = saved;
   const posted = money(postedRate) ?? "the posted rate";
   if (st === "POSTED_RATE_ACCEPTED") return <p className={`${box} border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]`}>Agreed to your posted rate ({posted}) after you declined their counter.</p>;
-  if (!counter) return null;
+  if (!counter) return app.rateResponse === "ACCEPT"
+    ? <p className={`${box} border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]`}>Accepts your posted rate ({posted}).</p>
+    : null;
   if (st === "ACCEPTED") return <p className={`${box} border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]`}>Counter offer accepted: {counter}. An offer to them uses this rate.<Reason app={app} /></p>;
   if (st === "DECLINED") return <p className={`${box} border-[#f3dcc0] bg-[#fff8ee] text-[#8a5a00]`}>Counter offer of {counter} declined. Waiting for them to accept {posted} or withdraw.<Reason app={app} /></p>;
   const canAnswer = jobOpen && ["INTERESTED", "SHORTLISTED"].includes(app.status);

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { MapPin, Zap, Clock, CalendarDays, Timer, ShieldCheck, RefreshCw, Check, LayoutGrid, List } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -84,6 +84,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
   const [showHidden, setShowHidden] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [why, setWhy] = useState<ProviderRequestRow | null>(null);
+  const router = useRouter();
   const [viewId, setViewId] = useState<string | null>(null);
   const [respondId, setRespondId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -241,7 +242,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
                 </div>
                 <div className="pd-buttons">
                   <button type="button" className="pd-btn pd-btn-sm" onClick={() => setWhy(r)}>Why this match</button>
-                  <button type="button" className="pd-btn pd-btn-sm" onClick={() => setViewId(r.id)}>View request</button>
+                  <button type="button" className="pd-btn pd-btn-sm" onClick={() => router.push(`/jobs/${r.id}`)}>View request</button>
                   {mode === "saved" && <button type="button" className="pd-btn pd-btn-sm pd-btn-ghost" disabled={busyId === r.id} onClick={() => void toggleSave(r)}>{saved ? "Unsave" : "Save"}</button>}
                   {isOpen && (canRespondAgain(r.responseStatus) && r.viewerCapabilities?.includes("BR")) && <button type="button" className="pd-btn pd-btn-sm pd-btn-primary" onClick={() => setRespondId(r.id)}>Respond as Provider</button>}
                 </div>
@@ -257,7 +258,7 @@ export function OpportunityBoard({ mode, crumb, title, description, headerExtra 
           mode="opportunity"
           requests={list.filter((r) => r.open !== false)}
           onClose={() => setMapOpen(false)}
-          onOpen={(id) => { setMapOpen(false); setViewId(id); }}
+          onOpen={(id) => { setMapOpen(false); router.push(`/jobs/${id}`); }}
           onRespond={(id) => { setMapOpen(false); setRespondId(id); }}
         />
       )}

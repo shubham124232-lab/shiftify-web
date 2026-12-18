@@ -203,10 +203,10 @@ export default function ProviderDashboardPage() {
       )}
 
       {postOpen && <PostShiftDialog onClose={() => setPostOpen(false)} />}
-      {nearbyOpen && <NearbyRequestsDialog mode="opportunity" requests={opportunities} onClose={() => setNearbyOpen(false)} onOpen={(id) => { setNearbyOpen(false); setDetail({ id, own: false }); }} onRespond={(id) => { setNearbyOpen(false); setRespondJob(opportunities.find((o) => o.id === id) ?? null); }} />}
+      {nearbyOpen && <NearbyRequestsDialog mode="opportunity" requests={opportunities} onClose={() => setNearbyOpen(false)} onOpen={(id) => { setNearbyOpen(false); router.push(`/jobs/${id}`); }} onRespond={(id) => { setNearbyOpen(false); setRespondJob(opportunities.find((o) => o.id === id) ?? null); }} />}
       {respondJob && <ProviderRespondModal job={{ id: respondJob.id, title: respondJob.title, suburb: respondJob.suburb, state: respondJob.state ?? "", scheduledStartAt: respondJob.scheduledStartAt }} onClose={() => setRespondJob(null)} onSuccess={() => setRespondJob(null)} />}
       {detail && <RequestDetailDialog jobId={detail.id} own={detail.own} onClose={() => setDetail(null)} />}
-      {reviewJob && <ApplicationsFlow job={reviewJob} onClose={() => setReviewJob(null)} onViewDetails={() => { const id = reviewJob.id; setReviewJob(null); setDetail({ id, own: reviewJob.viewerRelation === "POSTER" }); }} />}
+      {reviewJob && <ApplicationsFlow job={reviewJob} onClose={() => setReviewJob(null)} onViewDetails={() => { const id = reviewJob.id; setReviewJob(null); router.push(`/jobs/${id}`); }} />}
 
       {whyJob && (
         <ModalShell title="Why this suggestion" onClose={() => setWhyJob(null)}>
@@ -299,13 +299,13 @@ export default function ProviderDashboardPage() {
               {shown.length === 0 ? (
                 <div className="pd-quiet-empty text-center">No open staffing requests in this timing category.</div>
               ) : shown.slice(0, 3).map((j) => (
-                <StaffingRequestRow key={j.id} job={j} onView={() => setDetail({ id: j.id, own: j.viewerRelation === "POSTER" })} onManage={() => setManageJob(j)} />
+                <StaffingRequestRow key={j.id} job={j} onView={() => router.push(`/jobs/${j.id}`)} onManage={() => setManageJob(j)} />
               ))}
             </div>
           </section>
         );
       })()}
-      {manageJob && <ApplicationsFlow job={manageJob} start="manage" onClose={() => setManageJob(null)} onViewDetails={() => { const id = manageJob.id; setManageJob(null); setDetail({ id, own: manageJob.viewerRelation === "POSTER" }); }} />}
+      {manageJob && <ApplicationsFlow job={manageJob} start="manage" onClose={() => setManageJob(null)} onViewDetails={() => { const id = manageJob.id; setManageJob(null); router.push(`/jobs/${id}`); }} />}
 
       <div className="pd-home-grid">
         <div className="pd-home-main">
@@ -335,7 +335,7 @@ export default function ProviderDashboardPage() {
                       <strong>{j.title}</strong>
                       <p>{`${startsIn(j.scheduledStartAt)} · ${Math.max(0, (j.staffing?.workersRequired ?? 1) - (j.staffing?.filled ?? 0))} unfilled slot${Math.max(0, (j.staffing?.workersRequired ?? 1) - (j.staffing?.filled ?? 0)) === 1 ? "" : "s"}`}</p>
                     </div>
-                    <button type="button" className="pd-btn" onClick={() => setDetail({ id: j.id, own: j.viewerRelation === "POSTER" })}>{j.viewerRelation === "POSTER" ? "Review post" : "View request"}</button>
+                    <button type="button" className="pd-btn" onClick={() => router.push(`/jobs/${j.id}`)}>{j.viewerRelation === "POSTER" ? "Review post" : "View request"}</button>
                   </div>
                 ))}
                 {expiring.length > 0 && (
@@ -378,7 +378,7 @@ export default function ProviderDashboardPage() {
                         onNotRelevant={() => { recordMatchFeedback(j.id, "notRelevant"); setHiddenIds((ids) => [...ids, j.id]); setMatchNote("Suggestion hidden for this session."); }}
                       />
                     </div>
-                    <button type="button" className="pd-btn" onClick={() => setDetail({ id: j.id, own: false })}>View request</button>
+                    <button type="button" className="pd-btn" onClick={() => router.push(`/jobs/${j.id}`)}>View request</button>
                   </div>
                 );
               })
@@ -405,7 +405,7 @@ export default function ProviderDashboardPage() {
                     <strong>{s.title}</strong>
                     <p>{shiftText(s.scheduledStartAt, new Date(s.scheduledStartAt).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}<br />{[s.selectedApplicant?.name ?? s.assignedWorker?.name, s.suburb].filter(Boolean).join(" · ")}</p>
                   </div>
-                  <button type="button" className="pd-btn" onClick={() => setDetail({ id: s.id, own: false })}>View</button>
+                  <button type="button" className="pd-btn" onClick={() => router.push(`/jobs/${s.id}`)}>View</button>
                 </div>
               ))
             )}

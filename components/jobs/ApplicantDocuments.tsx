@@ -65,7 +65,7 @@ export function ApplicantDocuments({ jobId, applicationId, count }: { jobId: str
 
   return (
     <div className="mt-2 text-xs">
-      <Button size="sm" variant="outline" onClick={() => void toggle()} aria-expanded={open}>
+      <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={() => void toggle()} aria-expanded={open}>
         {open ? "Hide documents" : count === undefined ? "View documents" : `View documents (${count})`}
       </Button>
       {open && (

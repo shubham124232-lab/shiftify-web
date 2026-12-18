@@ -22,9 +22,10 @@ import { ApplicantDocuments, canOpenApplicantDocuments } from "@/components/jobs
 import { RaiseConcernDialog } from "@/components/jobs/RaiseConcernDialog";
 import { CounterOfferControls } from "@/components/jobs/CounterOffer";
 import { CancelChoices, otherResponders, runCancel, type CancelMode } from "@/components/jobs/CancelChoices";
+import { OAHeader, OAChip, OAStatusChip, OAWhenWhere, OAInfo, optionAStage, placeLine } from "@/components/jobs/OptionAFrame";
 
 interface Job {
-  id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
+  id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string; postcode?: string | null;
   scheduledStartAt: string; scheduledEndAt: string | null; addressLine?: string | null; riskSafetyNotes?: string | null;
   fundingType?: string | null; budgetPerHour?: number | string | null; workerConfirmedAt?: string | null; respondBy?: string | null;
   visibilityTarget?: string | null;
@@ -190,19 +191,20 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
 
   return (
     <div className="ws-page pt-6">
-      <p className="m-0 mb-3 text-xs text-[#9095a0]">Participant / Request detail</p>
-      <div className="pd-page-head">
-        <div><h1>{job.title}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">{job.id.slice(0, 8).toUpperCase()} · {job.suburb}</p></div>
-        <Link href="/jobs/my" className="pd-btn">Back to requests</Link>
+      <div className="mb-4 flex items-center justify-between gap-3"><p className="m-0 text-xs text-[#9095a0]">Participant / Request detail</p><Link href="/jobs/my" className="pd-btn">Back to requests</Link></div>
+      <div className="mb-5">
+        <OAHeader
+          chips={<><TierBadge urgency={job.urgency} /><OAChip>{service}</OAChip>{paused && <OAChip tone="amber">Paused · not taking new responses</OAChip>}</>}
+          title={job.title}
+          byline={`${job.id.slice(0, 8).toUpperCase()} · ${placeLine(job)}`}
+          status={<OAStatusChip tone={stage === "Completed" || stage === "Confirmed" ? "green" : ["Offer sent", "Worker offer sent"].includes(stage) ? "rose" : ["Cancelled", "Expired"].includes(stage) ? "grey" : "amber"}>{stage === "Confirmed" ? bookingStateLabel({ status: job.status, workerConfirmedAt: job.workerConfirmedAt, assignedWorkerName: job.bookedWorkerName ?? null }) : stage === "Responses received" ? `${live.length} ${live.length === 1 ? "response" : "responses"} · choose who to offer` : stage}</OAStatusChip>}
+          stage={optionAStage(job, ["Offer sent", "Worker offer sent"].includes(stage))}
+          responses={live.length}
+        />
+        <p className="m-0 mt-3 text-sm text-[#555a68]">{STATUS_HELP[stage] ?? "Review the current arrangement."}</p>
       </div>
       {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <div className="mb-2 flex flex-wrap gap-2"><TierBadge urgency={job.urgency} />{paused && <span className="pd-badge">Paused · not taking new responses</span>}<span className={`pd-badge ${stage === "Completed" ? "pd-badge-green" : "pd-badge-routine"}`}>{stage === "Confirmed" ? bookingStateLabel({ status: job.status, workerConfirmedAt: job.workerConfirmedAt, assignedWorkerName: job.bookedWorkerName ?? null }) : stage}</span></div>
-      <p className="m-0 mb-3 text-sm text-[#555a68]">{STATUS_HELP[stage] ?? "Review the current arrangement."}</p>
-      <div className="mb-5 flex flex-wrap gap-1.5">{STAGES.map((s, i) => (
-        <span key={s} className={`rounded-full border px-2.5 py-1 text-xs ${s === stage ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < STAGES.indexOf(stage) ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>
-      ))}</div>
-
       {/* A Plan Manager proposal waits for the participant here; renders nothing otherwise. */}
       <div className="mb-5 empty:hidden"><HandoffActions jobId={id} onAnswered={() => void load()} /></div>
 
@@ -219,7 +221,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
             <Row k="Tasks" v={job.description || "—"} />
             <Row k="Essential requirements" v={req.join(", ") || "Review task suitability"} />
             <Row k="Safety summary" v={job.riskSafetyNotes || "No additional safety information recorded"} />
-            <Row k="Private location" v={job.addressLine || "—"} />
+            <Row k="Location" v={job.addressLine ? `${job.addressLine} · ${placeLine(job)}` : placeLine(job)} />
             <Row k="Funding" v={FUNDING[job.fundingType ?? ""] ?? "—"} />
             <Row k="Proposed rate" v={job.budgetPerHour ? `${money(job.budgetPerHour)}/hr` : "—"} />
           </div></Panel>
@@ -284,7 +286,11 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
           )}
         </div>
 
-        <div>
+        <div className="space-y-5">
+          <OAWhenWhere job={job} where={job.addressLine ? `${job.addressLine} · ${placeLine(job)}` : placeLine(job)} />
+          {!job.workerConfirmedAt && !["Cancelled", "Expired", "Completed", "Offer sent", "Worker offer sent"].includes(stage) && (
+            <OAInfo title="How booking works">Choose who to offer. Once the booking is confirmed, the exact address and contact details are shared.</OAInfo>
+          )}
           <Panel title="Activity timeline">
             <div className="space-y-3 p-5">{[...events].reverse().map((e, i) => (
               <div key={i} className="border-l-2 border-[#f3c1d3] pl-3 text-sm text-[#17181d]">{ACTIVITY[e.type] ?? e.type}{e.type === "CONCERN_RAISED" ? (e.category ? ` · ${CONCERN_CATEGORY[e.category] ?? e.category}` : "") : e.name ? ` · ${e.name}` : ""}<small className="block text-xs text-[#69707e]">{date(e.at)}</small></div>

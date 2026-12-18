@@ -20,10 +20,11 @@ import { undoable } from "@/lib/undoable";
 import { timeLeftLabel } from "@/components/booking/offer-window";
 import { HandoffActions } from "@/components/pm/HandoffActions";
 import { CounterDeclinedChoice } from "@/components/jobs/CounterOffer";
+import { OAHeader, OAChip, OAStatusChip, OAWhenWhere, OAInfo, optionAStage, placeLine, TIME_TO_ACCEPT } from "@/components/jobs/OptionAFrame";
 
 interface App { id: string; applicantUserId: string; status: string; applicationData?: unknown; proposedRate?: number | string | null }
 interface Job {
-  id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string;
+  id: string; title: string; description: string | null; category: string; urgency: string; status: string; suburb: string; state: string; postcode?: string | null;
   scheduledStartAt: string; scheduledEndAt: string | null; totalHours?: number | string | null; isRecurring?: boolean; budgetPerHour?: number | string | null;
   addressLine?: string | null; locationNotes?: string | null; riskSafetyNotes?: string | null; workerConfirmedAt?: string | null; startedAt?: string | null;
   selectedApplicant?: { id: string } | null; assignedWorker?: { id: string } | null; postedByRoleLabel?: string; respondBy?: string | null;
@@ -152,7 +153,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
         </div>
         <div className="rounded-xl bg-[#f4f5f8] p-4">
           <p className="m-0 text-xs uppercase text-[#69707e]">Where</p>
-          <p className="m-0 mt-1 font-semibold">{job.suburb}</p>
+          <p className="m-0 mt-1 font-semibold">{placeLine(job)}</p>
           <p className="m-0 text-sm text-[#69707e]">Exact address after you accept</p>
         </div>
         <div className="rounded-xl bg-[#f4f5f8] p-4">
@@ -178,7 +179,6 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const offerSide = (
     <>
       <Panel title="Questions first?"><p className="m-0 text-sm text-[#555a68]">Message {posterFirst} before the offer expires.</p><div className="pd-buttons mt-3"><Link href={`/messages?job=${id}`} className="pd-btn pd-btn-primary">Message {posterFirst}</Link></div></Panel>
-      <section className="rounded-2xl bg-[#17181d] p-5 text-white"><p className="m-0 text-xs font-bold uppercase tracking-wider text-slate-300">Accepting as a provider?</p><p className="m-0 mt-2 text-sm">It&apos;s the same single button. You choose which team member attends after the booking is confirmed, from Confirmed starts.</p></section>
     </>
   );
   const stayConnected = (
@@ -211,18 +211,21 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   return (
     <div className="ws-page pt-6">
       <WorkerAccessStrip />
-      <div className="pd-page-head"><div><h1>{showConnection ? "Your connection" : label(job.category)}</h1><p className="m-0 mt-2 text-sm text-[#69707e]">{showConnection ? `${label(job.category)} · ${job.suburb}` : selected ? when(job.scheduledStartAt) : `${job.suburb} · Posted by ${job.postedByRoleLabel ?? "a poster"}`}</p></div>{back}</div>
+      <div className="mb-4 flex items-center justify-between gap-3">{back}</div>
+      <div className="mb-5">
+        <OAHeader
+          chips={<><TierBadge urgency={job.urgency} /><OAChip>{label(job.category)}</OAChip></>}
+          title={showConnection ? "Your connection" : label(job.category)}
+          byline={`${placeLine(job)} · Posted by ${job.postedByRoleLabel ?? "a poster"}${poster ? ` (${poster})` : ""}`}
+          status={<OAStatusChip tone={selected ? (job.workerConfirmedAt ? "green" : "rose") : app ? "amber" : "grey"}>{selected ? (supportStatus ?? "Offer") : app ? "Connected" : "Open"}</OAStatusChip>}
+          stage={optionAStage(job, offerOpen)}
+        />
+      </div>
       {toast && <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{toast}</p>}
       {app && job.status === "OPEN" && <CounterDeclinedChoice jobId={id} app={app} postedRate={job.budgetPerHour} onDone={(m) => { setToast(m); void load(); }} />}
       {error && <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {/* A Plan Manager handoff waits for the professional's answer here; renders nothing otherwise. */}
       <div className="mb-5 empty:hidden"><HandoffActions jobId={id} onAnswered={() => void load()} /></div>
-      {!selected && !showConnection && (
-        <div className="mb-5 flex flex-wrap gap-1.5">{["Review", "Connect", "Discuss", "Offer", "Accept"].map((s, i) => (
-          <span key={s} className={`rounded-full border px-3 py-1 text-xs ${i === stageIdx ? "border-[#c91355] bg-[#fff0f5] font-semibold text-[#c91355]" : i < stageIdx ? "border-[#cfe9dc] bg-[#effaf4] text-[#1e7a4c]" : "border-[#e4e6ed] text-[#9095a0]"}`}>{s}</span>
-        ))}</div>
-      )}
-
       {showConnection ? <div className="grid items-start gap-5 lg:grid-cols-2">{connectionPanels}</div> : (
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
@@ -254,7 +257,8 @@ export function WorkerRequestDetail({ id }: { id: string }) {
                   <KV k="Tasks" v={job.description || "—"} />
                   <KV k="Requirements" v={reqs.join("; ") || "—"} />
                   <KV k="Environment" v={job.locationNotes || job.riskSafetyNotes || "—"} />
-                  <KV k="Location" v={`${job.suburb} · Exact address protected`} />
+                  <KV k="Location" v={`${placeLine(job)} · Exact address shared after booking`} />
+                  <KV k="Funding" v={fundingText} />
                   <KV k="Rate" v={`${rate} · Travel to be agreed`} />
                   <KV k="Contact" v={phone ? "Phone shared after consent and connection" : "In-app messages only"} />
                 </div>
@@ -264,7 +268,9 @@ export function WorkerRequestDetail({ id }: { id: string }) {
           )}
         </div>
 
-        <div>
+        <div className="space-y-5">
+          <OAWhenWhere job={job} where={job.workerConfirmedAt && job.addressLine ? job.addressLine : `${placeLine(job)} · Exact address shared after booking`} />
+          {!selected && !connected && job.postedByRoleLabel === "Provider" && <OAInfo title="Time to accept">{TIME_TO_ACCEPT}</OAInfo>}
           {selected ? (offerOpen ? (<>{offerSide}{stayConnected}</>) : (
             <>
               <Panel title="Your next action">

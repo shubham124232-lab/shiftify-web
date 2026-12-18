@@ -23,6 +23,7 @@ import { ShiftPassPrompt } from "@/components/jobs/post/shared";
 import { SAFETY_CHECKLIST } from "@/lib/constants/safety";
 import { RequestDetailsCard } from "@/components/jobs/request-details-card";
 import { URGENCY_STYLE, urgencyLabel } from "@/lib/constants/job-filters";
+import { OAHeader, OAChip, OAStatusChip, OAWhenWhere, OAInfo, OAProviderNote, OAOfferCard, optionAWhen, optionAStage, placeLine, TIME_TO_ACCEPT } from "@/components/jobs/OptionAFrame";
 import { bookingStateLabel } from "@/lib/constants/job-status";
 import { cn } from "@/lib/utils";
 import { ProviderLiveRequestPanel } from "@/components/jobs/ProviderLiveRequestPanel";
@@ -170,15 +171,6 @@ interface Assignment {
   workerUser: { id: string; name: string; avatarUrl?: string | null };
 }
 
-// One tint per hero fact, drawn from the existing accent tokens so the four
-// tiles are told apart at a glance without introducing new colours.
-const HERO_TILE_TONES = [
-  { bg: "var(--td-lastmin-soft)", ink: "var(--td-lastmin)" },
-  { bg: "var(--td-routine-soft)", ink: "var(--td-routine)" },
-  { bg: "var(--td-urgent-soft)",  ink: "var(--td-urgent)" },
-  { bg: "var(--td-chip-soft)",    ink: "var(--td-chip-ink)" },
-  { bg: "var(--td-rapid-soft)",   ink: "var(--td-rapid)" },
-];
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
   OPEN:         { bg: "var(--td-pink-tint)", color: "var(--td-pink-hover)" },
   OFFERED:      { bg: "var(--td-grey)", color: "var(--td-ink-700)" },
@@ -936,91 +928,47 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
   const otherPartyId = isOwner ? workerPartyId : job.postedBy.id;
   const myReview = reviews.find(r => r.raterUserId === user?.id);
 
-  const heroFacts = [
-    { label: "Location", value: job.addressLine || `${job.suburb}, ${job.state}` },
-    { label: "Starts", value: shiftText(job.scheduledStartAt, new Date(job.scheduledStartAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })) },
-    ...(job.scheduledEndAt
-      ? [{ label: "Ends", value: shiftText(job.scheduledEndAt, new Date(job.scheduledEndAt).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })) }]
-      : []),
-    ...(job.totalHours ? [{ label: "Duration", value: `${job.totalHours} hours` }] : []),
-    ...(job.assignedWorker ? [{ label: "Assigned to", value: job.assignedWorker.name }] : []),
-  ];
+  // Option A frame (client PDF): same header, progress strip and When/Where card as the Coordinator page.
+  const myOfferPending = job.myOfferStage === "PENDING";
+  const oaStage = optionAStage(job, myOfferPending);
+  const oaStatusTone = ["COMPLETED", "CONFIRMED"].includes(job.status) || job.workerConfirmedAt ? "green" : job.status === "OFFERED" || myOfferPending ? "rose" : job.status === "CANCELLED" ? "grey" : "amber";
+  const oaWhere = job.addressLine ? job.addressLine : `${placeLine(job)} · Exact address shared after booking`;
 
   return (
     <>
-      {/* Hero — carries identity, status and the shift's key facts. */}
-      <header className="border-b border-slate-200 bg-slate-50">
-        <div className="mx-auto max-w-[1100px] px-6 py-8">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900"
-          >
-            <span aria-hidden>&larr;</span> Back
-          </button>
+      <div className="mx-auto max-w-[1200px] px-6 pb-0 pt-6">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900"
+        >
+          <span aria-hidden>&larr;</span> Back
+        </button>
+        <OAHeader
+          chips={<>
+            <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: urg.solid }}>{urgencyLabel(job.urgency)}</span>
+            <OAChip>{catLabel}</OAChip>
+          </>}
+          title={job.title}
+          byline={<>Posted by <span className="font-medium text-slate-900">{job.postedBy.name}</span>{job.postedByRoleLabel && <span> · {job.postedByRoleLabel}</span>}</>}
+          status={<OAStatusChip tone={oaStatusTone}>{bookingStateLabel({ ...job, assignedWorkerName: job.bookedWorkerName ?? null })}</OAStatusChip>}
+          stage={oaStage}
+          responses={isOwner ? (job._count?.applications ?? null) : null}
+        />
+      </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="inline-flex items-center rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.07em] text-white"
-              style={{ background: urg.solid }}
-            >
-              {urgencyLabel(job.urgency)}
-            </span>
-            <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-700 ring-1 ring-inset ring-slate-200">
-              {bookingStateLabel({ ...job, assignedWorkerName: job.bookedWorkerName ?? null })}
-            </span>
-            <span className="inline-flex items-center rounded-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-slate-500 ring-1 ring-inset ring-slate-200">
-              {catLabel}
-            </span>
-          </div>
+      <div className="mx-auto max-w-[1200px] px-6 py-5">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
 
-          <h1 className="mt-4 max-w-3xl text-[30px] font-bold leading-[1.2] tracking-[-0.02em] text-slate-900">
-            {job.title}
-          </h1>
-          <p className="mt-2 text-[13px] text-slate-500">
-            Posted by <span className="font-medium text-slate-900">{job.postedBy.name}</span>
-            {job.postedByRoleLabel && <span> · {job.postedByRoleLabel}</span>}
-          </p>
+        {job.description && (
+          <Card><CardContent className="pt-5"><p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-slate-700">{job.description}</p></CardContent></Card>
+        )}
 
-          {job.description && (
-            <p className="mt-5 max-w-3xl whitespace-pre-wrap text-[15px] leading-relaxed text-slate-600">
-              {job.description}
-            </p>
-          )}
+        {["ASSIGNED", "IN_PROGRESS"].includes(job.status) && job.workerConfirmedAt && (isOwner || workerPartyId === user?.id) && (
+          <div><AddToCalendarButton id={job.id} title={job.title} start={job.scheduledStartAt} end={job.scheduledEndAt} suburb={job.suburb} /></div>
+        )}
 
-          {/* Each fact gets its own tint so the four read as separate facts, not one block. */}
-          <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {heroFacts.map((f, i) => {
-              const tone = HERO_TILE_TONES[i % HERO_TILE_TONES.length];
-              return (
-                <div key={f.label} className="rounded-xl px-4 py-3.5 ring-1 ring-inset ring-black/[0.04]" style={{ background: tone.bg }}>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={{ color: tone.ink }}>
-                    {f.label}
-                  </p>
-                  <p className="mt-1 text-[14px] font-semibold leading-snug text-slate-900">{f.value}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          {["ASSIGNED", "IN_PROGRESS"].includes(job.status) && job.workerConfirmedAt && (isOwner || workerPartyId === user?.id) && (
-            <div className="mt-4"><AddToCalendarButton id={job.id} title={job.title} start={job.scheduledStartAt} end={job.scheduledEndAt} suburb={job.suburb} /></div>
-          )}
-
-          {["OFFERED", "ASSIGNED"].includes(job.status) && !job.addressLine && (isOwner || workerPartyId === user?.id) && (
-            <p className="mt-4 text-[12px] font-medium text-slate-500">
-              {job.workerConfirmedAt
-                ? "Confirmed — full address released above"
-                : isOwner
-                  ? "Offer sent — waiting for them to accept. The exact address stays hidden until the booking is confirmed"
-                  : "Accept the assignment below to see the exact address"}
-            </p>
-          )}
-        </div>
-      </header>
-
-      <div className="bg-white">
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-5 px-6 py-7">
 
         {error && (
           <div className="rounded-xl border border-[var(--td-rapid-soft)] bg-[var(--td-rapid-soft)] px-4 py-3 text-[13px] text-[var(--td-rapid)]">
@@ -1541,26 +1489,38 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </Card>
         )}
 
-        {isWorker && hasCap("BR") && user?.accountType !== "MANAGED" && job.status === "OPEN" && (job.myOfferStage === "PENDING" || job.myOfferStage === "ACCEPTED") && (
+        {isWorker && hasCap("BR") && user?.accountType !== "MANAGED" && job.status === "OPEN" && job.myOfferStage === "PENDING" && (() => {
+          const w = optionAWhen(job);
+          const live = !job.respondBy || new Date(job.respondBy) > new Date();
+          const rateNum = job.myOfferTerms?.rate ?? job.budgetPerHour;
+          const funding = ({ SELF_MANAGED: "Self-managed NDIS", PLAN_MANAGED: "Plan-managed NDIS", NDIA_MANAGED: "NDIA-managed", PRIVATE: "Privately paid" } as Record<string, string>)[job.fundingType ?? ""] ?? "Funding to be confirmed";
+          return (
+            <OAOfferCard
+              title={catLabel}
+              from={`From ${job.postedBy.name}${job.postedByRoleLabel ? ` · ${job.postedByRoleLabel}` : ""}`}
+              respondBy={job.respondBy}
+              live={live}
+              facts={[
+                { label: "When", value: `${w.day}, ${w.range}`, sub: w.hours != null ? `${w.hours} hours · ${urgencyLabel(job.urgency)}` : urgencyLabel(job.urgency) },
+                { label: "Where", value: placeLine(job), sub: "Exact address shared after you accept" },
+                { label: "Tasks", value: job.description || catLabel },
+                { label: "Rate & funding", value: rateNum ? `$${Number(rateNum)}/hr` : "Applicable NDIS rate", sub: funding },
+              ]}
+              actions={<>
+                <Button size="lg" className="min-h-[44px] min-w-[180px] flex-1" disabled={acting} onClick={async () => { await jobAction("confirm-assignment"); setJustAccepted(true); }}>{acting ? "Accepting..." : "Accept offer"}</Button>
+                {job.applications?.find((a) => a.applicantUserId === user?.id) && (
+                  <Button variant="outline" disabled={acting} className="min-h-[44px] border-red-500 text-red-500 hover:bg-red-50" onClick={() => { const mine = job.applications?.find((a) => a.applicantUserId === user?.id); if (mine) void jobAction(`applications/${mine.id}/withdraw`); }}>Decline</Button>
+                )}
+              </>}
+              note="Accepting confirms the booking straight away. Overlapping work is checked when you accept. The exact address and care details are released once the booking is confirmed."
+            />
+          );
+        })()}
+        {isWorker && hasCap("BR") && user?.accountType !== "MANAGED" && job.status === "OPEN" && job.myOfferStage === "ACCEPTED" && (
           <Card>
-            <CardHeader><CardTitle>{job.myOfferStage === "PENDING" ? "You've been offered this shift" : "Offer accepted"}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Offer accepted</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              {job.myOfferStage === "PENDING" ? (
-                <>
-                  <RespondBy deadline={job.respondBy} />
-                  <p className="m-0 text-[15px] text-slate-700">
-                    Accepting confirms the booking straight away. Overlapping work is checked when you accept. The exact address and care details are released once the booking is confirmed.
-                  </p>
-                  <div className="flex flex-wrap gap-2.5">
-                    <Button size="lg" className="min-h-[44px]" disabled={acting || (!!job.respondBy && new Date(job.respondBy) <= new Date())} onClick={async () => { await jobAction("confirm-assignment"); setJustAccepted(true); }}>{acting ? "Accepting..." : "Accept offer"}</Button>
-                    {job.applications?.find((a) => a.applicantUserId === user?.id) && (
-                      <Button variant="outline" disabled={acting} onClick={() => { const mine = job.applications?.find((a) => a.applicantUserId === user?.id); if (mine) void jobAction(`applications/${mine.id}/withdraw`); }}>Decline offer</Button>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <p className="m-0 text-sm text-slate-700">You accepted this offer before the 3-step booking flow. The organisation will finalise it — you'll be notified when it's confirmed.</p>
-              )}
+              <p className="m-0 text-sm text-slate-700">You accepted this offer before the 3-step booking flow. The organisation will finalise it, and you will be notified when it is confirmed.</p>
             </CardContent>
           </Card>
         )}
@@ -2402,6 +2362,21 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
           </div>
         </section>
 
+        </div>
+        <aside className="flex min-w-0 flex-col gap-5">
+          <OAWhenWhere job={job} where={oaWhere} />
+          {job.status === "OPEN" && (job.postedByRoleLabel === "Provider" || !!job.myOfferStage) && (
+            <OAInfo title="Time to accept">{TIME_TO_ACCEPT}</OAInfo>
+          )}
+          {!job.workerConfirmedAt && !myOfferPending && !["CANCELLED", "COMPLETED", "CONFIRMED", "OFFERED"].includes(job.status) && (
+            <OAInfo title="How booking works">
+              {isOwner
+                ? "Choose who to offer. They have a short time to accept, then the booking is confirmed and the exact address is shared."
+                : "Review the full request, then respond. If you are offered the shift, accept to confirm it and see the exact address."}
+            </OAInfo>
+          )}
+          {activeRole === "PROVIDER" && !isOwner && job.status !== "CANCELLED" && <OAProviderNote />}
+        </aside>
         </div>
       </div>
 

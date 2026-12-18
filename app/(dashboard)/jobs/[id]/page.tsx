@@ -1526,7 +1526,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
         )}
 
         {/* Providers no longer accept or decline: the poster's pick books them at once. */}
-        {isWorker && activeRole !== "PROVIDER" && hasCap("BR") && user?.accountType !== "MANAGED" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && job.status === "OFFERED" && (
+        {isWorker && activeRole !== "PROVIDER" && hasCap("BR") && user?.accountType !== "MANAGED" && job.postedByRoleLabel === "Provider" && (job.assignedWorker?.id === user?.id || job.selectedApplicant?.id === user?.id) && job.status === "OFFERED" && (
           <Card>
             <CardHeader><CardTitle>You&apos;ve been offered this support</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -2375,7 +2375,7 @@ Price: $${info.priceAud.toFixed(2)}. Non-refundable once the promotion begins. C
                 : "Review the full request, then respond. If you are offered the shift, accept to confirm it and see the exact address."}
             </OAInfo>
           )}
-          {activeRole === "PROVIDER" && !isOwner && job.status !== "CANCELLED" && <OAProviderNote />}
+          {activeRole === "PROVIDER" && !isOwner && (job.status === "OPEN" || myOfferPending) && <OAProviderNote />}
         </aside>
         </div>
       </div>

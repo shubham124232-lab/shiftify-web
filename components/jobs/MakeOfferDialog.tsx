@@ -14,7 +14,9 @@ const toLocalInput = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-export function MakeOfferDialog({ applicantName, postedStart, postedEnd, postedRate, proposedStartAt, proposedEndAt, proposedRate, onConfirm, onClose, busy }: {
+export function MakeOfferDialog({ direct = false, applicantName, postedStart, postedEnd, postedRate, proposedStartAt, proposedEndAt, proposedRate, onConfirm, onClose, busy }: {
+  /** Participant and Coordinator picks book at once, so the dialog says "Book" instead of "Make offer". */
+  direct?: boolean;
   applicantName: string;
   postedStart: string;
   postedEnd: string;
@@ -34,7 +36,7 @@ export function MakeOfferDialog({ applicantName, postedStart, postedEnd, postedR
   const changed = (proposedStartAt || proposedEndAt || proposedRate) != null;
 
   return (
-    <ModalShell title={`Make offer to ${applicantName}`} subtitle={changed ? "They proposed different terms. Check the final terms before sending." : "Posted terms."} onClose={() => { if (!busy) onClose(); }}>
+    <ModalShell title={direct ? `Book ${applicantName}` : `Make offer to ${applicantName}`} subtitle={changed ? `They proposed different terms. Check the final terms before ${direct ? "booking" : "sending"}.` : "Posted terms."} onClose={() => { if (!busy) onClose(); }}>
       <div className="flex flex-col gap-4 px-6 py-5">
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-semibold text-slate-700">Start</span>
@@ -56,7 +58,7 @@ export function MakeOfferDialog({ applicantName, postedStart, postedEnd, postedR
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button loading={busy} disabled={!valid || busy}
             onClick={() => onConfirm({ offerStartAt: new Date(start).toISOString(), offerEndAt: new Date(end).toISOString(), ...(rate ? { offerRate: Number(rate) } : {}) })}>
-            Send offer
+            {direct ? "Confirm booking" : "Send offer"}
           </Button>
         </div>
       </div>

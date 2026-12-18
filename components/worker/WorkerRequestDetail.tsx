@@ -123,7 +123,8 @@ export function WorkerRequestDetail({ id }: { id: string }) {
   const back = selected ? <Link href="/my-support" className="pd-btn">All support</Link> : app ? <Link href="/connections/my" className="pd-btn">All connections</Link> : <Link href="/jobs" className="pd-btn">← Back</Link>;
 
   // Offer screen (PDF page 3): offer card first, then Agreed arrangement and Essential instructions as before.
-  const offerOpen = selected && supportStatus === "Awaiting acceptance";
+  // Only a Provider-posted shift sends an offer to accept. A Participant or Coordinator pick books the worker at once and notifies them.
+  const offerOpen = selected && supportStatus === "Awaiting acceptance" && job.postedByRoleLabel === "Provider";
   const poster = job.postedBy?.name ?? null;
   const posterFirst = poster ? poster.split(" ")[0] : "the poster";
   const minsLeft = job.respondBy ? Math.max(0, Math.round((new Date(job.respondBy).getTime() - Date.now()) / 60000)) : null;
@@ -295,8 +296,7 @@ export function WorkerRequestDetail({ id }: { id: string }) {
             </>
           ) : (
             <Panel title="Apply for this shift">
-              <details className="my-2 rounded-lg border border-[#e4e6ed] px-3 py-2"><summary className="cursor-pointer text-sm font-semibold">Add an optional note</summary>
-                <label className="pd-form-field mt-2">Short message or question (optional)<textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label></details>
+              <label className="pd-form-field">Short message or question (optional)<textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
               {asksArrival && <label className="pd-form-field">Earliest feasible arrival *<input type="datetime-local" value={arrival} onChange={(e) => setArrival(e.target.value)} /><small className="font-normal text-[#69707e]">Include preparation and travel time. The poster must agree to any later start.</small></label>}
               <p className="pd-info-banner">Your saved services, experience, document status, availability and rate are shared. No repeated application questionnaire.</p>
               <button type="button" className="pd-btn pd-btn-primary" disabled={busy || (asksArrival && !(arrival && new Date(arrival) > new Date()))}

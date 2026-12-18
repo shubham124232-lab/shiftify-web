@@ -88,10 +88,6 @@ const coverageOf = (a: Application) => {
   return `Covers ${wp.suburb}${wp.travelRadiusKm ? ` (${wp.travelRadiusKm} km)` : ""}`;
 };
 const isProvider = (a: Application) => a.applicantRole === "PROVIDER";
-// Offer acceptance window by timing band (mirrors components/booking/offer-window.ts).
-const OFFER_WINDOW_TEXT: Record<string, [string, string]> = {
-  LAST_MINUTE: ["a Last Minute", "30 minutes"], URGENT: ["an Urgent", "2 hours"], SHORT_NOTICE: ["a Short Notice", "12 hours"], ROUTINE: ["a Routine", "24 hours"],
-};
 const roleLabel = (a: Application) => (isProvider(a) ? "Provider" : "Support Worker");
 const ndisLabel = (a: Application) => (a.applicant.providerSummary?.ndisRegistered ? "NDIS registered" : null);
 
@@ -214,7 +210,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
     ? <span className="rounded-full bg-[#e3f5f0] px-4 py-2 text-sm font-semibold text-[#17805f]">● Confirmed</span>
     : stage === "offer"
       ? <span className="rounded-full bg-[#fbe6ee] px-4 py-2 text-sm font-semibold text-[#c91355]">● Offer sent · waiting to accept</span>
-      : <span className="rounded-full bg-[#fff3e0] px-4 py-2 text-sm font-semibold text-[#b45309]">● {live.length} responses · choose who to offer</span>;
+      : <span className="rounded-full bg-[#fff3e0] px-4 py-2 text-sm font-semibold text-[#b45309]">● {live.length} responses · choose who to accept</span>;
 
 
   return (
@@ -225,10 +221,10 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
       {job.status === "CANCELLED" && <RebookCandidates jobId={job.id} onBooked={() => { setToast("Booked with the applicant you chose."); void load(); }} />}
       {offerUndo && (
         <UndoBar
-          message={offered?.applicantRole === "PROVIDER" ? `Booked with ${offered.applicant.name}.` : `Offer sent to ${offered?.applicant.name ?? "the worker"}.`}
+          message={offered?.applicantRole === "PROVIDER" ? `Booked with ${offered.applicant.name}.` : `Booked with ${offered?.applicant.name ?? "the worker"}.`}
           endpoint={`/jobs/${job.id}/undo-offer`}
           onDone={() => setOfferUndo(false)}
-          onUndone={() => { setOfferUndo(false); setToast("Offer withdrawn."); void load(); }}
+          onUndone={() => { setOfferUndo(false); setToast("Booking undone."); void load(); }}
         />
       )}
 
@@ -257,7 +253,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="m-0 text-xl font-bold">Who responded <span className="text-slate-400">({live.length})</span></h2>
-                  <p className="m-0 mt-1 text-sm text-slate-500">Check each profile, then make an offer. Accepting the offer confirms the booking.</p>
+                  <p className="m-0 mt-1 text-sm text-slate-500">Check each profile, then accept one. The booking is confirmed straight away.</p>
                 </div>
                 {live.length >= 2 && <button type="button" onClick={() => setDialog("compare")} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">Compare</button>}
               </div>
@@ -281,7 +277,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                       <CounterOfferControls jobId={id} app={a} postedRate={job.budgetPerHour} jobOpen={job.status === "OPEN"} onDone={(m) => { setToast(m); void load(); }} />
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={busy || !!a.unavailable} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Make offer</button>
+                      <button type="button" disabled={busy || !!a.unavailable} onClick={() => setOfferFor(a)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-[#c91355] text-white" : "border border-[#c91355] text-[#c91355]"}`}>Accept</button>
                       {/* Approved PDF: worker cards offer Message, Provider cards View profile. */}
                       {isProvider(a)
                         ? <button type="button" onClick={() => setProfileFor(a)} className="rounded-lg border border-[#d8dce6] px-4 py-2 text-sm">View profile</button>
@@ -294,7 +290,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
                 ))}
               </ul>
               {live.length === 0 && <p className="mt-4 text-sm text-slate-500">No responses yet.</p>}
-              <p className="m-0 mt-4 rounded-lg bg-[#f4f5f8] p-3 text-sm text-slate-600">One offer at a time. For {OFFER_WINDOW_TEXT[job.urgency]?.[0] ?? "this"} request they have <strong>{OFFER_WINDOW_TEXT[job.urgency]?.[1] ?? "until the offer deadline"}</strong> to accept. If they decline or time runs out, the others are still here to offer next.</p>
+              <p className="m-0 mt-4 rounded-lg bg-[#f4f5f8] p-3 text-sm text-slate-600">Accepting a response books them at once. You have 15 seconds to undo. The others stay here until then.</p>
             </Card>
           )}
 
@@ -427,7 +423,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
           )}
           {stage === "responses" && (
             <Card><h2 className="m-0 text-base font-bold">How booking works</h2>
-              <ol className="m-0 mt-3 space-y-2 pl-5 text-sm"><li>Request posted</li><li><strong>You make an offer</strong></li><li>They accept, and the booking is confirmed</li></ol></Card>
+              <ol className="m-0 mt-3 space-y-2 pl-5 text-sm"><li>Request posted</li><li><strong>You accept a response</strong></li><li>The booking is confirmed and the address is shared</li></ol></Card>
           )}
           {stage === "confirmed" && (
             <Card><p className="m-0 text-3xl font-extrabold text-[#c91355]">0%</p><p className="m-0 mt-1 font-semibold">Shiftify commission</p>
@@ -459,6 +455,7 @@ export function CoordinatorRequestDetail({ id }: { id: string }) {
 
       {offerFor && (
         <MakeOfferDialog
+          direct
           applicantName={offerFor.applicant.name}
           postedStart={job.scheduledStartAt}
           postedEnd={job.scheduledEndAt ?? job.scheduledStartAt}

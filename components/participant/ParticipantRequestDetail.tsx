@@ -197,7 +197,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
           chips={<><TierBadge urgency={job.urgency} /><OAChip>{service}</OAChip>{paused && <OAChip tone="amber">Paused · not taking new responses</OAChip>}</>}
           title={job.title}
           byline={`${job.id.slice(0, 8).toUpperCase()} · ${placeLine(job)}`}
-          status={<OAStatusChip tone={stage === "Completed" || stage === "Confirmed" ? "green" : ["Offer sent", "Worker offer sent"].includes(stage) ? "rose" : ["Cancelled", "Expired"].includes(stage) ? "grey" : "amber"}>{stage === "Confirmed" ? bookingStateLabel({ status: job.status, workerConfirmedAt: job.workerConfirmedAt, assignedWorkerName: job.bookedWorkerName ?? null }) : stage === "Responses received" ? `${live.length} ${live.length === 1 ? "response" : "responses"} · choose who to offer` : stage}</OAStatusChip>}
+          status={<OAStatusChip tone={stage === "Completed" || stage === "Confirmed" ? "green" : ["Offer sent", "Worker offer sent"].includes(stage) ? "rose" : ["Cancelled", "Expired"].includes(stage) ? "grey" : "amber"}>{stage === "Confirmed" ? bookingStateLabel({ status: job.status, workerConfirmedAt: job.workerConfirmedAt, assignedWorkerName: job.bookedWorkerName ?? null }) : stage === "Responses received" ? `${live.length} ${live.length === 1 ? "response" : "responses"} · choose who to accept` : stage}</OAStatusChip>}
           stage={optionAStage(job, ["Offer sent", "Worker offer sent"].includes(stage))}
           responses={live.length}
         />
@@ -246,7 +246,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
                     {canOpenApplicantDocuments(a.status) && <ApplicantDocuments jobId={id} applicationId={a.id} count={a.applicant.documents?.length} />}
                     {stage === "Responses received" && (
                       <button type="button" className="pd-btn pd-btn-primary mt-3" disabled={busy || !!a.unavailable}
-                        onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), isProvider ? `Booked with ${a.applicant.name}.` : "Offer sent to the support worker.")}>
+                        onClick={() => run(() => undoable(() => api.patch(`/jobs/${id}/applications/${a.id}/select`, {})), `Booked with ${a.applicant.name}.`)}>
                         {isProvider ? "Agree & select Provider" : "Agree & select worker"}</button>
                     )}
                   </div>
@@ -289,7 +289,7 @@ export function ParticipantRequestDetail({ id }: { id: string }) {
         <div className="space-y-5">
           <OAWhenWhere job={job} where={job.addressLine ? `${job.addressLine} · ${placeLine(job)}` : placeLine(job)} />
           {!job.workerConfirmedAt && !["Cancelled", "Expired", "Completed", "Offer sent", "Worker offer sent"].includes(stage) && (
-            <OAInfo title="How booking works">Choose who to offer. Once the booking is confirmed, the exact address and contact details are shared.</OAInfo>
+            <OAInfo title="How booking works">Choose who to accept. The booking is confirmed straight away and the exact address and contact details are shared.</OAInfo>
           )}
           <Panel title="Activity timeline">
             <div className="space-y-3 p-5">{[...events].reverse().map((e, i) => (
